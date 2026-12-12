@@ -1472,6 +1472,21 @@
    ]
   },
   {
+   "id": "M-OPS-lead-db-ignores-state-dir",
+   "task": "OPS-STATE-PATH",
+   "edits": [
+    {
+     "file": "ops/statepath.py",
+     "find": "    return Path(environ.get('LEAD_DB') or state_dir(environ) / 'leads.db')\n",
+     "replace": "    return Path(environ.get('LEAD_DB') or ROOT / 'data' / 'leads.db')\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ops_state_path.py::test_the_rule_state_directory_then_database_holds_for_every_combination"
+   ],
+   "note": "База заявок шукається в <сайт>/data попри PBT_DATA_DIR: на живій копії restore й стан черги дивляться не в живу базу (аудит 12.12)."
+  },
+  {
    "id": "M-QUOTE-unknown-delivery-as-zero",
    "task": "WEB-07.T",
    "edits": [
