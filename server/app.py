@@ -787,24 +787,41 @@ MEDIA_PER_CLIENT = int(ENV('MEDIA_PER_CLIENT') or 12)
 if not (math.isfinite(MEDIA_BASE_S) and MEDIA_BASE_S > 0 and math.isfinite(MEDIA_MIN_RATE) and MEDIA_MIN_RATE > 0
         and 1 <= MEDIA_PER_CLIENT <= 200):
     raise ValueError('MEDIA_BASE_S, MEDIA_MIN_RATE must be positive; MEDIA_PER_CLIENT 1..200')
-_media_open, _media_lock = {}, threading.Lock()
 
 
-def media_acquire(who):
-    with _media_lock:
-        if _media_open.get(who, 0) >= MEDIA_PER_CLIENT:
-            return False
-        _media_open[who] = _media_open.get(who, 0) + 1
-        return True
+class PerClient:
+    """Не більше limit одночасних відповідей на одну ідентичність клієнта. Запис живе, лише поки відповідь відкрита,
+    тож пам'ять обмежена числом з'єднань сервера."""
+    def __init__(self, limit):
+        self.limit, self.open, self.lock = limit, {}, threading.Lock()
+
+    def acquire(self, who):
+        with self.lock:
+            if self.open.get(who, 0) >= self.limit:
+                return False
+            self.open[who] = self.open.get(who, 0) + 1
+            return True
+
+    def release(self, who):
+        with self.lock:
+            n = self.open.get(who, 0) - 1
+            if n > 0:
+                self.open[who] = n
+            else:
+                self.open.pop(who, None)
 
 
-def media_release(who):
-    with _media_lock:
-        n = _media_open.get(who, 0) - 1
-        if n > 0:
-            _media_open[who] = n
-        else:
-            _media_open.pop(who, None)
+_media = PerClient(MEDIA_PER_CLIENT)                           # спільний лічильник /media/ і тайлів карти
+media_acquire, media_release = _media.acquire, _media.release
+
+# Запити карти, що йдуть у рушій маршрутів (до 12 с на слот), мають стелю одночасності: від одного клієнта й з усього
+# сайту. Понад стелю — негайна відмова, а не черга: потік-з'єднання повертається статиці й заявкам (аудит 12.12).
+GEO_ENGINE_CALLS = frozenset({'route', 'locate', 'iso'})
+GEO_PER_CLIENT = int(ENV('GEO_PER_CLIENT') or 6)                # клік = locate + route, далі зона; запас на швидкі кліки
+GEO_PARALLEL = int(ENV('GEO_PARALLEL') or 12)
+if not (1 <= GEO_PER_CLIENT <= GEO_PARALLEL <= 64):
+    raise ValueError('GEO_PER_CLIENT 1..GEO_PARALLEL, GEO_PARALLEL ..64')
+_geo_clients, _geo_slots = PerClient(GEO_PER_CLIENT), threading.BoundedSemaphore(GEO_PARALLEL)
 
 
 class _Slice(io.RawIOBase):
@@ -1425,6 +1442,28 @@ class Handler(SimpleHTTPRequestHandler):
         ip = self.client_ip()
         if not rate_ok(ip, 'geo'):
             return self.rate_limited(ip)
+        if name not in GEO_ENGINE_CALLS:
+            return self.send_json(*self.geo_answer(name, ip))
+        who = rate_identity(ip)
+        if not _geo_clients.acquire(who):
+            return self.geo_busy(429, who)
+        try:
+            if not _geo_slots.acquire(blocking=False):
+                return self.geo_busy(503, who)
+            try:
+                answer = self.geo_answer(name, ip)
+            finally:
+                _geo_slots.release()
+        finally:
+            _geo_clients.release(who)
+        return self.send_json(*answer)                          # відповідь пишемо вже без слота: повільний читач його не тримає
+
+    def geo_busy(self, code, who):
+        log.warning('geo refused: busy code=%s ip_hash=%s', code, _ip_hash(who))
+        return self.send_json(code, {'ok': False, 'error': 'busy'}, headers=(('Retry-After', '2'),))
+
+    def geo_answer(self, name, ip):
+        """(код, тіло JSON) для /api/geo/<name>; жоден вхід не дає винятку назовні."""
         try:
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query, max_num_fields=8))
             if name == 'meta':
@@ -1439,18 +1478,18 @@ class Handler(SimpleHTTPRequestHandler):
                 out = _geo.isochrone(_geo.point(q.get('at')), int(q.get('min') or 0), q.get('profile') or 'auto', _geo.truck(q),
                                      _geo.reach(q.get('km')))
             else:
-                return self.send_json(404, {'ok': False, 'error': 'not_found'})
+                return 404, {'ok': False, 'error': 'not_found'}
         except _geo.BadRequest as e:
-            return self.send_json(400, {'ok': False, 'error': str(e)})
+            return 400, {'ok': False, 'error': str(e)}
         except ValueError:
-            return self.send_json(400, {'ok': False, 'error': 'query'})
+            return 400, {'ok': False, 'error': 'query'}
         except _geo.Unavailable as e:
             log.warning('geo unavailable: %s', e)
-            return self.send_json(503, {'ok': False, 'error': 'geo'})
+            return 503, {'ok': False, 'error': 'geo'}
         except Exception as e:  # noqa: BLE001 — запобіжник: жоден вхід не валить обробник
             log.error('geo crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
-            return self.send_json(500, {'ok': False, 'error': 'geo'})
-        return self.send_json(200, {'ok': True, **out})
+            return 500, {'ok': False, 'error': 'geo'}
+        return 200, {'ok': True, **out}
 
     def geo_layer(self, name):
         """Шар даних із GEO_DIR цілим файлом: gzip (кеш за mtime і розміром), ETag → 304. Немає файла → 404 JSON."""
@@ -1492,13 +1531,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def geo_tiles(self):
         """Векторні тайли одним файлом PMTiles: лише один діапазон ≤ GEO_RANGE_MAX (клієнт PMTiles інакше не просить).
-        Увесь файл (≈1 ГБ) одним запитом не віддаємо — 416. Тіло читається в пам'ять у межах стелі."""
+        Увесь файл (≈1 ГБ) одним запитом не віддаємо — 416. Тіло йде потоком, як медіа (_Slice): у пам'яті лише буфер
+        копіювання, відповідь має абсолютний дедлайн, а один клієнт — не більше MEDIA_PER_CLIENT відповідей одночасно.
+        До 12.12 діапазон читався в пам'ять цілком: кількадесят повільних читачів по 8 МіБ вичерпували MemoryMax."""
         try:
-            fd = os.open(GEO_DIR / 'ukraine.pmtiles', os.O_RDONLY)
+            f = open(GEO_DIR / 'ukraine.pmtiles', 'rb')
         except OSError:
             return self.send_json(404, {'ok': False, 'error': 'geo'})
         try:
-            st = os.fstat(fd)
+            st = os.fstat(f.fileno())
             etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
             head = [('ETag', etag), ('Accept-Ranges', 'bytes'), ('Cache-Control', 'public, max-age=3600')]
             if self.command == 'HEAD':
@@ -1513,17 +1554,29 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_response(416); self.send_header('Content-Range', f'bytes */{st.st_size}')
                 self.send_header('Content-Length', '0')
                 return self.end_headers()
-            raw = os.pread(fd, end - start + 1, start)
+            who = rate_identity(self.client_ip())
+            if not media_acquire(who):
+                log.warning('tiles rejected: %s concurrent responses ip_hash=%s', MEDIA_PER_CLIENT, _ip_hash(who))
+                self.send_response(429); self.send_header('Retry-After', '2'); self.send_header('Content-Length', '0')
+                self.end_headers(); self.close_connection = True
+                return None
+            length = end - start + 1
+            f.seek(start)
+            body, f = _Slice(f, length, time.monotonic() + MEDIA_BASE_S + length / MEDIA_MIN_RATE, lambda: media_release(who)), None
         finally:
-            os.close(fd)
-        self.send_response(206)
-        self.send_header('Content-Type', 'application/octet-stream')
-        self.send_header('Content-Range', f'bytes {start}-{start + len(raw) - 1}/{st.st_size}')
-        self.send_header('Content-Length', str(len(raw)))
-        for k, v in head:
-            self.send_header(k, v)
-        self.end_headers()
-        self.wfile.write(raw)
+            if f is not None:
+                f.close()
+        try:                                                    # файл і слот клієнта тепер закриває body
+            self.send_response(206)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Range', f'bytes {start}-{end}/{st.st_size}')
+            self.send_header('Content-Length', str(length))
+            for k, v in head:
+                self.send_header(k, v)
+            self.end_headers()
+            self.copyfile(body, self.wfile)
+        finally:
+            body.close()
 
     def rate_limited(self, ip):
         log.warning('lead rejected: rate ip_hash=%s', _ip_hash(ip))
