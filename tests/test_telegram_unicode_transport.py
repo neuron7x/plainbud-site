@@ -73,5 +73,5 @@ def test_a_multiline_comment_cannot_forge_a_field_line_in_the_operator_message(s
     text = json.loads(receiver.hits[0][1])['text']
     starts = [line.split(':', 1)[0] for line in text.splitlines()[1:] if not line.startswith(' ')]
     assert starts.count('contact') == 1 and starts.count('name') <= 1 and starts.count('method') == 1, text   # кожне поле — один раз
-    assert '\n    contact: +380991112233\n    name: Бухгалтерія\n    method: viber' in text, text
-    assert f"contact: {LEAD['contact']}" in text and 'comment: ок\n' in text
+    assert '\n  contact: +380991112233\n  name: Бухгалтерія\n  method: viber' in text, text
+    assert 'comment: ок\n' in text and [line for line in text.splitlines() if line.startswith('contact: ')] == ['contact: +380671234567'], text

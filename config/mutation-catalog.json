@@ -1552,7 +1552,7 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "    return '\\n    '.join(_TG_BREAKS.split(str(v)))\n",
+     "find": "    return '\\n  '.join(_TG_BREAKS.split(str(v)))\n",
      "replace": "    return str(v)\n"
     }
    ],
