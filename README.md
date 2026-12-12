@@ -35,17 +35,9 @@ make bundle         # dist/plainbud-site.html (один файл, без сер�
 `config/business.json` — єдине джерело контактів і JSON-LD; `null` = не вигадувати.
 
 ## Структура
-```
-web/        index.html · 404.html · css/ (fonts, site) · js/ (data, site) · fonts/ · media/ (video, park, mat, logo, map)
-server/     app.py — статика, /api/config, /api/health, /api/lead
-config/     business.json · env.template
-content/    site.json (дані інтерфейсу поза каталогом; web/js/data.js генерується: tools/data_build.py)
-data/       catalog.json (парк і матеріали з публічного прайсу) · leads.db (створюється сервером)
-tests/      test_api · test_leads · test_hardening · test_site · contracts/lead_vectors.json · vendor/axe.min.js
-tools/      media.py · shots.py · inline.py
-ops/        systemd/ (pbt-site, health, backup) · install.sh · health.py · backup.py · restore.py
-docs/       DESIGN.md · PROVENANCE.md · RELEASE_STATUS.md
-```
+
+Карта репозиторію — `docs/MAP.md`: теки й файли, потік заявки й карти, що працює наживо, згенеровані файли, порядок
+перевірки зміни. Її повноту тримає тест `tests/test_agent_map.py`.
 
 ## Assurance
 
