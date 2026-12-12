@@ -22,7 +22,7 @@ PLACES = [['Харків', 'city', 49.9935, 36.2304, 1421125, 'UA631202700100961
 class Engine:
     """Підставний рушій: запам'ятовує запити; route — довжина за costing; locate — одне ребро."""
 
-    def __init__(self, fail=None, shapes=('shape-auto', 'shape-truck'), truck_fail=False, fail_actions=()):
+    def __init__(self, fail=None, shapes=('shape-auto', 'shape-truck'), truck_fail=False, fail_actions=(), empty_trace=False):
         self.seen, outer = [], self
 
         class H(BaseHTTPRequestHandler):
@@ -37,6 +37,8 @@ class Engine:
                     truck = req['costing'] == 'truck'
                     out = {'trip': {'summary': {'length': 151.234 if truck else 144.96, 'time': 9100 if truck else 6840},
                                     'legs': [{'shape': shapes[truck]}]}}
+                elif action == 'trace_attributes' and empty_trace:
+                    out = {'edges': []}
                 elif action == 'trace_attributes':                 # форма маршруту ребро за ребром: лінія 882849313 двома ребрами, міст 100, ребро без лінії
                     out = {'edges': [{'way_id': 882849313, 'length': 10.0, 'road_class': 'trunk'}, {'way_id': 882849313, 'length': 5.5, 'road_class': 'trunk'},
                                      {'way_id': 100, 'length': 3.0, 'road_class': 'secondary'}, {'length': 1.25, 'road_class': 'service_other'}]}
@@ -353,11 +355,14 @@ def test_the_truck_route_carries_a_route_sheet_of_osm_lines_with_kilometres_from
 
 
 def test_without_the_engine_trace_the_route_stays_and_the_sheet_is_honestly_absent(srv, geo_dir):
-    eng = Engine(fail_actions=('trace_attributes',))
-    try:
-        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
-        code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
-        out = json.loads(raw)
-        assert code == 200 and out['truck']['km'] == 151.2 and 'sheet' in out['truck'] and out['truck']['sheet'] is None, out
-    finally:
-        eng.close()
+    """Рушій не дав трейсу (помилка або порожній список ребер) — маршрут лишається, а листа немає: порожній трейс не може
+    стати «0 км, обмежень немає, лист повний» (рецензія PR 160)."""
+    for engine in (Engine(fail_actions=('trace_attributes',)), Engine(empty_trace=True)):
+        try:
+            s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=engine.url)
+            code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
+            out = json.loads(raw)
+            assert code == 200 and out['truck']['km'] == 151.2 and 'sheet' in out['truck'] and out['truck']['sheet'] is None, out
+            s.kill()
+        finally:
+            engine.close()

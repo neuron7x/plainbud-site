@@ -119,8 +119,10 @@ def sheet(shape):
     body = {'encoded_polyline': shape, 'shape_match': 'edge_walk', 'costing': 'truck',
             'filters': {'attributes': ['edge.way_id', 'edge.length', 'edge.road_class'], 'action': 'include'}}
     try:
-        edges = _engine('trace_attributes', body).get('edges') or []
+        edges = _engine('trace_attributes', body).get('edges')
     except (BadRequest, Unavailable, AttributeError):
+        return None
+    if not isinstance(edges, list) or not edges:         # порожній трейс — маршрут не перевірено, а не «0 км без обмежень»
         return None
     runs, km = [], 0.0
     for e in edges:
