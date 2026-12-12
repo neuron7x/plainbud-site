@@ -1,0 +1,170 @@
+# Карта репозиторію — читати першою
+
+Для агента, що бачить репозиторій уперше. Тут — де що лежить, як тече запит, де стан, що працює наживо і як перевірити
+зміну. Правила й межі — `AGENTS.md`; гарантії та їхні докази — `docs/CANON.md`. Карту тримає `tests/test_agent_map.py`:
+кожен названий шлях існує, кожен файл із перелічених тек названий тут, довжина — до 220 рядків. Новий файл у цих теках
+без рядка в карті — червоний тест.
+
+## 1. Що це
+
+Публічний сайт ТОВ «ПЛЕЙНБУД» (оренда спецтехніки, матеріали, перевезення тралом). Мета — заявка від клієнта.
+Один процес Python stdlib, статика без фреймворку, SQLite. Сайт самодостатній; CRM — окремий приватний репозиторій,
+зв'язок із нею — лише вебхук заявки (контракт у `AGENTS.md` §1, не змінювати без власника).
+
+## 2. Каталоги
+
+| Тека | Що там |
+|---|---|
+| `server/` | HTTP-процес і його модулі (розділ 3) |
+| `web/` | Статика: `web/index.html`, `web/404.html`, `web/karta/index.html`, `web/css/`, `web/js/`, `web/fonts/`, `web/media/`, `web/vendor/` |
+| `config/` | Дані бізнесу й реєстри гейтів (розділ 8); `config/env.template` — змінні оточення |
+| `content/`, `data/` | Тексти інтерфейсу й каталог техніки — джерела для `web/js/data.js` |
+| `ops/` | Експлуатація: юніти, деплой, бекап, геодані (розділ 4) |
+| `tools/` | Генератори, гейти, докази (розділ 5) |
+| `tests/` | pytest (`tests/test_*.py`), Node-тести чистих ядер (`tests/*.test.cjs`), `tests/conftest.py` |
+| `assurance/` | Зобов'язання й доказова справа: `assurance/ledger.json`, `assurance/case.json` |
+| `docs/` | Документи; статус кожного — розділ 12 |
+| `artifacts/` | Відстежувані знімки аудиту дизайну + тимчасові звіти гейтів. **`make clean` стирає теку цілком** |
+| `.github/workflows/` | CI (розділ 9) |
+
+## 3. Сервер і фронтенд
+
+| Файл | Відповідальність |
+|---|---|
+| `server/app.py` | HTTP-кадрування й дедлайни, статика, медіа Range, квоти, `/api/lead`, `/api/assist`, `/api/geo/*`, `/api/health`, SQLite, outbox і воркер доставки. Стан процесу — лише тут |
+| `server/domain.py` | Чиста валідація заявки: словники й межі довжин контракту з CRM |
+| `server/assistant.py` | Асистент заявок: правила + необов'язковий LLM (`docs/ASSISTANT.md`) |
+| `server/geo.py`, `server/geodesy.py` | Фасад карти: валідація, запити до рушія, файли геоданих; геодезія WGS84 |
+| `server/delivery_transport.py` | Одна спроба доставки в дочірньому процесі з абсолютним дедлайном; секрет — через stdin |
+| `web/js/site.js`, `web/js/dom.js`, `web/js/physics.js`, `web/js/clock.js`, `web/js/blueprint.js`, `web/js/cine.js`, `web/js/assistant.js` | Головна сторінка: форма заявки, рух, креслення, відео, асистент |
+| `web/js/data.js` | **Згенерований** (розділ 7) |
+| `web/js/karta.js`, `web/js/karta-style.js` | Сторінка карти: DOM і стиль MapLibre |
+| `web/js/karta-norms.mjs`, `web/js/karta-road.mjs`, `web/js/karta-travel.mjs` | Чисті ядра карти без DOM: норми габаритів, теги дороги, час і зона. Взірець: логіка в ядрі з Node-тестом, DOM-файл тонкий |
+| `web/js/quote.js` | Ядро оцінки вартості; сторінки його не вантажать (`docs/QUOTE_PILOT.md`) |
+
+**Потік заявки:** форма або асистент → `POST /api/lead` → `server/domain.py` → рядок `leads` і рядки `outbox` в одній
+транзакції SQLite → відповідь 201 → воркер у тому ж процесі → `server/delivery_transport.py` → вебхук CRM (HMAC) або
+Telegram. Заявка збережена до доставки; збій каналу не губить її.
+
+**Потік карти:** `web/karta/index.html` → `/api/geo/locate|route|iso|search|meta` → `server/geo.py` → локальний рушій
+`ops/geo/engine.py` (Valhalla, 127.0.0.1:4181) і файли геоданих; тайли — `/geo/ukraine.pmtiles` діапазонами.
+Канон карти — `docs/geo/SPEC.md`, норми габаритів — `docs/geo/NORMS.md`.
+
+## 4. Експлуатація
+
+| Файл | Що робить |
+|---|---|
+| `ops/README.md`, `ops/install.sh` | User-юніти живої копії: встановлення й оновлення |
+| `ops/statepath.py` | Де лежить стан: каталог `PBT_DATA_DIR` і база `LEAD_DB` — одне правило для всіх інструментів `ops/` |
+| `ops/systemd/` | Юніти живої копії (`systemd --user`); `ops/systemd/system/` — кандидат для окремого сервера |
+| `ops/local_autodeploy.py` | **Автодеплой**: кожні 5 хв викочує `main`, на якому весь CI зелений (розділ 6) |
+| `ops/health.py`, `ops/readiness.py`, `ops/outbox_health.py`, `ops/incident_correlate.py` | Сторож здоров'я; таблиця готовності; стан черги доставки; класифікація тривоги |
+| `ops/backup.py`, `ops/restore.py`, `ops/restore_drill.py`, `ops/retention.py` | Бекап SQLite, відновлення, репетиція відновлення, строк зберігання заявок |
+| `ops/sandbox_probe.py` | Чи діють директиви пісочниці юніта на цьому хості |
+| `ops/quote_pilot.py`, `ops/quote_pilot_review.py` | Тіньовий пілот оцінки вартості |
+| `ops/deploy/deploy.py`, `ops/deploy/smoke.py`, `ops/deploy/Caddyfile.template`, `ops/deploy/journald-pbt-site.conf`, `ops/deploy/logrotate.pbt-site` | Розгортання на чистий Ubuntu: релізи за SHA, атомарне перемикання, відкат, Caddy (`docs/DEPLOY_RUNBOOK.md`) |
+| `ops/geo/graph.sh`, `ops/geo/places.py`, `ops/geo/overlays.py`, `ops/geo/roads.py`, `ops/geo/coverage.py`, `ops/geo/manifest.py`, `ops/geo/verify_routes.py` | Збірка геоданих у `geo-build.yml`: граф, поселення, шари, теги доріг, маніфест, числова звірка |
+| `ops/geo/install.py`, `ops/geo/engine.py`, `ops/geo/notify.py`, `ops/geo/requirements.txt`, `ops/geo/__init__.py` | Встановлення релізу `geo-*` на хост; рушій маршрутів; sd_notify |
+| `ops/geo/reference_routes.json`, `ops/geo/reference_preflight.json` | Еталонні маршрути для звірки графа |
+
+## 5. Інструменти
+
+| Група | Файли |
+|---|---|
+| Генератори з `--check` (розділ 7) | `tools/data_build.py`, `tools/contacts_build.py`, `tools/fallback_build.py`, `tools/asset_version.py`, `tools/sky.py`, `tools/crane.py`, `tools/inline.py` |
+| Графіка й палітра | `tools/logo.py`, `tools/lut.py`, `tools/reach.py`, `tools/sprocket.py`, `tools/track_tile.py`, `tools/reference_palette.py`, `tools/geo_map.py`, `tools/copyedit.py` |
+| Медіа сайту | `tools/media.py`, `tools/stock.py`, `tools/sr.py`, `tools/media_budget.py`, `tools/artifact_budget.py`, `tools/artifact_video_fit.py` |
+| Гейти зміни (розділ 9) | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/dom_sinks.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
+| Докази й постачання | `tools/assurance_check.py`, `tools/meta_evidence_gate.py`, `tools/evidence_gate.py`, `tools/evidence_collect.py`, `tools/evidence_reconcile.py`, `tools/external_receipts.py`, `tools/supply_chain.py`, `tools/security_receipt.py` |
+| Виміри | `tools/shots.py`, `tools/compare_shots.py`, `tools/visual_contract.py`, `tools/perf_probe.py`, `tools/runtime_soak.py`, `tools/verify_soak_evidence.py` |
+| Офлайн-відновлення відео (CUDA; у гейті не біжать, потрібні для `docs/PROVENANCE.md`) | `tools/cinema_checkpoint.py`, `tools/cinema_controls.py`, `tools/cinema_grade.py`, `tools/cinema_models.py`, `tools/cinema_pq.py`, `tools/cinema_splice.py`, `tools/cinema_verify.py`, `tools/field_cinema.py`, `tools/field_restore.py` |
+| JS-лінт і типи | `tools/js/package.json`, `tools/js/package-lock.json` (`make js`) |
+
+## 6. Що працює наживо — і чого не запускати
+
+- Живий сайт — user-юніт `pbt-site.service` на машині власника з теки `~/plainbud-site`, порт **4180**; рушій карти —
+  `plainbud-geo.service`, порт **4181**. Назви `pbt-*` юнітів і заголовок `X-PBT-Signature` заморожені контрактом.
+- **Злиття в `main` — це розгортання.** `ops/local_autodeploy.py` за таймером викочує зелений `main` у живу теку,
+  перезапускає сервіс, проганяє `ops/deploy/smoke.py`, при збої відкочує. Це не виробництво: домену й каналу CRM ще
+  немає — `docs/PRODUCTION_HOLD.md`.
+- Стан: каталог `PBT_DATA_DIR` (типово `data/` у дереві; у живої копії — поза деревом): `leads.db`, `server.log`,
+  `.ip_salt`, `backups/`, `geo/`. Секрети — лише в оточенні юніта або `.env` (у git не потрапляє).
+- Не запускати в живій теці й на порту 4180: `make run`, `make shots`, `make ops-install` (останнє — лише за наказом
+  власника). Для локального сервера — інший `PORT` і тимчасовий `PBT_DATA_DIR`.
+- Тести самі ізолюють оточення (`tests/conftest.py`): чужі ключі, `.env`, git-конфіг користувача до них не доходять.
+
+## 7. Згенероване — руками не правити
+
+| Файл або блок | Генератор | Оновити |
+|---|---|---|
+| `web/js/data.js` | `tools/data_build.py` з `config/business.json`, `data/catalog.json`, `content/site.json` | `--write` |
+| Реквізити, JSON-LD у `web/index.html` | `tools/contacts_build.py` | `--write` |
+| Перелік техніки без JS у `web/index.html` | `tools/fallback_build.py` | `--write` |
+| `?v=` у посиланнях на медіа і шрифти | `tools/asset_version.py` | `--write` |
+| Блоки палітри й крана у `web/css/site.css` | `tools/sky.py`, `tools/crane.py` | `--write` |
+| `config/dom-sinks.json` | `tools/dom_sinks.py` | `--write` |
+| `config/mutation-catalog.json` | `tools/mutant_new.py` (`add`, `fmt`) — сортування за id, руками не дописувати | `fmt` |
+
+Гейт перевіряє кожен із них через `--check`: ручна правка — червоне.
+
+## 8. Реєстри, зчеплені з кодом
+
+`config/business.json` (реквізити; `null` = не вигадувати) · `config/mutation-catalog.json` (мутанти: кожен `find`
+трапляється у файлі рівно раз, тож правка коду поруч може вимагати правки каталогу) · `config/required-tests.json` і
+`config/test-removals.json` (які тести обов'язкові; видалення тесту — лише із записом і причиною) ·
+`config/sast-waivers.json` (винятки сканера; застарілий виняток — червоне) · `config/evidence-policy.json`,
+`config/external-evidence-policy.json` (що вважається доказом) · `config/stock.json` (ліцензії кліпів).
+
+## 9. Перевірка зміни
+
+1. Гілка від свіжого `main` (будь-яка назва, крім `main`); прямий пуш у `main` закритий правилами GitHub.
+2. Локально: `make gate` = `js → sky → crane → data → contacts → assets → fallback → test → bundle → media-audit`,
+   далі дерево мусить бути чистим. Повний прогін — близько 30 хв; на машині власника його не запускати без його слова —
+   CI на GitHub робить те саме.
+3. **Новий або змінений тест мусить бути червоним на базі** (`tools/red_on_base.py`): на базу кладеться вся тека
+   `tests/` з гілки. Python — зараховується лише збій твердження (`AssertionError`), не тайм-аут і не помилка запуску;
+   тому в браузерних тестах стан чекають циклом і перевіряють `assert`. Node — враховуються лише **нові назви**
+   `test('…')`, і збій має бути через `assert`. Тест, що чесно зелений на базі, потребує в коміті рядка
+   `Green-on-base: <id тесту> — <причина>`.
+4. Тести не зникають мовчки: `tools/junit_ratchet.py` порівнює JUnit гілки з базою.
+5. Зміна поведінки несе мутант у каталозі (`tools/mutant_new.py add …`); мутант, що вижив, — червоне.
+6. PR: одна тема; у тілі — що змінено, тест, червоний на базі, рядок відкату, методи з джерелами.
+7. Злиття — squash, коли всі обов'язкові перевірки зелені, гілка свіжа відносно `main` (після кожного чужого злиття —
+   оновити й дочекатись CI) і треди рецензії закриті. Гаки git не обходити; перевірки не послаблювати й не
+   перезапускати до зеленого — червоне діагностувати з журналу.
+
+Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, храповик), `runtime-hardening.yml`,
+`runtime-soak.yml` (30 хв), `security-assurance.yml`, `visual-evidence.yml`, `evidence-closure.yml` — на кожен PR і
+`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця
+збирає реліз `geo-*`.
+
+## 10. Де шукати за темою
+
+| Тема | Код | Тести | Документ |
+|---|---|---|---|
+| Заявка, доставка | `server/app.py`, `server/domain.py`, `server/delivery_transport.py` | `tests/test_leads.py`, `tests/test_api.py`, `tests/test_outbox_state_machine.py` | `docs/ASSURANCE.md` |
+| HTTP-межі, квоти | `server/app.py` | `tests/test_http_protocol.py`, `tests/test_hardening.py`, `tests/test_media_slowloris.py` | `docs/HTTP_SOURCE_INTEGRITY.md` |
+| Асистент | `server/assistant.py`, `web/js/assistant.js` | `tests/test_assistant.py` | `docs/ASSISTANT.md` |
+| Карта | `server/geo.py`, `web/js/karta.js`, ядра `karta-*.mjs`, `ops/geo/` | `tests/test_geo_api.py`, `tests/test_karta_page.py`, `tests/karta_norms.test.cjs`, `tests/karta_road.test.cjs`, `tests/karta_travel.test.cjs` | `docs/geo/SPEC.md` |
+| Вигляд, рух, теми | `web/css/site.css`, `web/js/site.js`, `web/js/physics.js` | `tests/test_site.py`, `tests/test_themes.py`, `tests/motion_physics.test.cjs` | `docs/DESIGN.md`, `docs/design/CSS_RATIONALE.md`, `docs/design/JS_NOTES.md`, `docs/design/KINEMATICS.md` |
+| Деплой, бекап | `ops/deploy/deploy.py`, `ops/backup.py`, `ops/restore.py` | `tests/test_deploy_procedure.py`, `tests/test_backup_safety.py`, `tests/test_local_autodeploy.py` | `docs/DEPLOY_RUNBOOK.md` |
+| Гейти | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py` | `tests/test_red_on_base.py`, `tests/test_junit_ratchet.py`, `tests/test_mutation_runner.py`, `tests/test_mutant_tool.py` | цей файл, розділ 9 |
+
+## 11. Словник
+
+**Заявка** — запис клієнта в `leads`; номер `PBT-NNNNNN`. **Outbox** — черга доставки заявки в канали, у тій самій
+SQLite. **Канал** — вебхук CRM або Telegram. **Гейт** — `make gate` і його двійник у CI. **Храповик** — заборона мовчки
+втратити тест. **Мутант** — навмисна вада з каталогу, яку мусить убити названий тест. **Червоний на базі** — тест
+падає без зміни, яку він захищає. **Трал, автопоїзд** — тягач із низькорамним напівпричепом для техніки; типовий
+4,0 × 2,55 × 16,5 м, 40 т. **Геодані** — реліз `geo-*`: тайли PMTiles, граф Valhalla, поселення, теги доріг.
+**PRODUCTION HOLD** — перелік зовнішніх фактів, без яких сайт не є виробництвом.
+
+## 12. Статус документів
+
+Чинне — описує систему зараз. Запис — знімок на дату, для історії; при розбіжності з кодом правий код.
+
+| Статус | Документи |
+|---|---|
+| Чинне | `docs/MAP.md`, `docs/CANON.md`, `docs/ASSURANCE.md`, `docs/PRODUCTION_HOLD.md`, `docs/DESIGN.md`, `docs/PROVENANCE.md`, `docs/BIBLIOGRAPHY.md`, `docs/ASSISTANT.md`, `docs/DEPLOY_RUNBOOK.md`, `docs/geo/SPEC.md`, `docs/geo/NORMS.md`, `docs/design/CSS_RATIONALE.md`, `docs/design/JS_NOTES.md`, `docs/design/KINEMATICS.md`, `docs/QUOTE_PILOT.md`, `docs/WEB_ENGINEERING.md`, `docs/VISUAL_EVIDENCE.md`, `docs/RUNTIME_SOAK.md`, `docs/SECURITY_ASSURANCE_MATRIX.md`, `docs/EXACT_HEAD_EVIDENCE_PROTOCOL.md` |
+| Запис на дату | `docs/RELEASE_STATUS.md` (09.10), `docs/OWNER_DECISIONS.md`, `docs/OWNER_PACKET_20261209.md`, `docs/PLAINBUD_REBRAND.md`, `docs/INDUSTRIAL_PRECISION.md`, `docs/INTEGRITY_HARDENING.md`, `docs/HTTP_SOURCE_INTEGRITY.md`, `docs/OUTBOUND_DELIVERY_DEADLINE.md`, `docs/OUTBOX_OBSERVABILITY.md`, `docs/RUNTIME_EVIDENCE_HARDENING.md`, `docs/SECURITY_EVIDENCE.md`, `docs/SECURITY_INTEGRATION.md`, `docs/LIGHTHOUSE_20261209.md`, `docs/MULTIFILE_BUDGET_PROOF_20261122.md` |
+| Чернетка, не опубліковано | `docs/drafts/privacy-draft.md` |
