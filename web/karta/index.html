@@ -35,15 +35,15 @@
       <summary>Техніка, зона досяжності, шари</summary>
       <fieldset class="kt-dims" id="ktDims">
         <legend>Автопоїзд із вантажем</legend>
-        <label>Висота, м<input name="h" type="number" inputmode="decimal" min="2" max="6" step="0.05" value="4"></label>
-        <label>Ширина, м<input name="w" type="number" inputmode="decimal" min="2" max="6" step="0.05" value="2.55"></label>
-        <label>Довжина, м<input name="l" type="number" inputmode="decimal" min="6" max="30" step="0.5" value="16.5"></label>
-        <label>Маса, т<input name="t" type="number" inputmode="decimal" min="3.5" max="150" step="0.5" value="40"></label>
+        <label>Висота, м<input name="h" type="number" inputmode="decimal" min="2" max="6" step="any" value="4"></label>
+        <label>Ширина, м<input name="w" type="number" inputmode="decimal" min="2" max="6" step="any" value="2.55"></label>
+        <label>Довжина, м<input name="l" type="number" inputmode="decimal" min="6" max="30" step="any" value="16.5"></label>
+        <label>Маса, т<input name="t" type="number" inputmode="decimal" min="3.5" max="150" step="any" value="40"></label>
       </fieldset>
       <ul class="kt-norms" id="ktNorms" aria-live="polite"></ul>
       <div class="kt-iso">
         <label for="ktSpeed">Середня швидкість руху автопоїзда, км/год</label>
-        <input id="ktSpeed" type="number" inputmode="numeric" min="10" max="90" step="1" value="40">
+        <input id="ktSpeed" type="number" inputmode="decimal" min="10" max="90" step="any" value="40">
         <p class="kt-note">Час автопоїзда = довжина його маршруту ÷ ця швидкість, без зупинок. Зона досяжності — за тією ж швидкістю.</p>
       </div>
       <div class="kt-iso">
