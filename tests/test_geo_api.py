@@ -22,21 +22,24 @@ PLACES = [['Харків', 'city', 49.9935, 36.2304, 1421125, 'UA631202700100961
 class Engine:
     """Підставний рушій: запам'ятовує запити; route — довжина за costing; locate — одне ребро."""
 
-    def __init__(self, fail=None, shapes=('shape-auto', 'shape-truck'), truck_fail=False):
+    def __init__(self, fail=None, shapes=('shape-auto', 'shape-truck'), truck_fail=False, fail_actions=()):
         self.seen, outer = [], self
 
         class H(BaseHTTPRequestHandler):
             def do_POST(self):
                 req = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 action = self.path.strip('/'); outer.seen.append((action, req))
-                if fail:
-                    self.send_response(fail); self.send_header('Content-Length', '0'); return self.end_headers()
+                if fail or action in fail_actions:
+                    self.send_response(fail or 500); self.send_header('Content-Length', '0'); return self.end_headers()
                 if action == 'route' and truck_fail and req['costing'] == 'truck':
                     self.send_response(400); self.send_header('Content-Length', '0'); return self.end_headers()
                 if action == 'route':
                     truck = req['costing'] == 'truck'
                     out = {'trip': {'summary': {'length': 151.234 if truck else 144.96, 'time': 9100 if truck else 6840},
                                     'legs': [{'shape': shapes[truck]}]}}
+                elif action == 'trace_attributes':                 # форма маршруту ребро за ребром: лінія 882849313 двома ребрами, міст 100, ребро без лінії
+                    out = {'edges': [{'way_id': 882849313, 'length': 10.0, 'road_class': 'trunk'}, {'way_id': 882849313, 'length': 5.5, 'road_class': 'trunk'},
+                                     {'way_id': 100, 'length': 3.0, 'road_class': 'secondary'}, {'length': 1.25, 'road_class': 'service_other'}]}
                 elif action == 'locate':
                     out = [{'edges': [{'edge_info': {'names': ['М-03', 'Харківське шосе'], 'way_id': 882849313},
                                        'edge': {'classification': {'classification': 'trunk', 'surface': 'paved_smooth', 'use': 'road'}, 'bridge': True}}]}]
@@ -82,9 +85,9 @@ def test_route_returns_both_profiles_and_the_wgs84_geodesic(srv, geo_dir):
         out = json.loads(raw)
         assert code == 200 and out['ok'] is True
         assert out['auto'] == {'km': 145.0, 'min': 114, 'shape': 'shape-auto'}
-        assert out['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'}
+        assert {k: out['truck'][k] for k in ('km', 'min', 'shape')} == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'}
         assert out['geodesic_km'] == round(geodesy.inverse(*POLTAVA, *KHARKIV) / 1000, 2) and 125 < out['geodesic_km'] < out['auto']['km']
-        (_, car), (_, truck) = eng.seen
+        (_, car), (_, truck) = [(a, req) for a, req in eng.seen if a == 'route']
         assert car['costing'] == 'auto' and car['locations'] == [{'lat': 49.5883, 'lon': 34.5514}, {'lat': 49.9935, 'lon': 36.2304}]
         assert truck['costing_options']['truck'] == {**geo.TRUCK, 'height': 4.5, 'weight': 62.0}      # габарити на запит
     finally:
@@ -320,5 +323,41 @@ def test_locate_adds_the_verbatim_osm_tags_of_the_way_under_the_point(srv, geo_d
         assert road()['osm'] == {'surface': 'x' * 40, 'k' * 20: 'v'}          # обрізається й на виході сервера
         (geo_dir / 'roads.sqlite').write_bytes(b'not a database')
         assert road()['osm'] is None
+    finally:
+        eng.close()
+
+
+def test_the_truck_route_carries_a_route_sheet_of_osm_lines_with_kilometres_from_the_start(srv, geo_dir):
+    """Лист маршруту (план карти логіста, І1): рушій проходить форму маршруту автопоїзда ребро за ребром (trace_attributes),
+    ребра однієї лінії OSM поспіль зливаються в ділянку з кілометром від старту, і кожна ділянка несе теги шару доріг.
+    Так логіст бачить усі обмеження на шляху, а не лише під кліком."""
+    with sqlite3.connect(geo_dir / 'roads.sqlite') as db:
+        db.execute('CREATE TABLE road(id INTEGER PRIMARY KEY, tags TEXT NOT NULL)')
+        db.execute('INSERT INTO road VALUES (100, ?)', (json.dumps({'bridge': 'yes', 'maxweight': '30', 'ref': 'Р-17'}),))
+    db.close()
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
+        sheet = json.loads(raw)['truck'].get('sheet')
+        assert code == 200 and sheet is not None, raw[:300]
+        assert sheet == {'km': 19.8, 'complete': True, 'runs': [
+            {'way': 882849313, 'from_km': 0.0, 'km': 15.5, 'class': 'trunk', 'osm': None},
+            {'way': 100, 'from_km': 15.5, 'km': 3.0, 'class': 'secondary', 'osm': {'bridge': 'yes', 'maxweight': '30', 'ref': 'Р-17'}},
+            {'way': None, 'from_km': 18.5, 'km': 1.25, 'class': 'service_other', 'osm': None}]}, sheet
+        traced = [req for a, req in eng.seen if a == 'trace_attributes']
+        assert len(traced) == 1 and traced[0]['encoded_polyline'] == 'shape-truck' and traced[0]['shape_match'] == 'edge_walk'
+        assert set(traced[0]['filters']['attributes']) == {'edge.way_id', 'edge.length', 'edge.road_class'}
+    finally:
+        eng.close()
+
+
+def test_without_the_engine_trace_the_route_stays_and_the_sheet_is_honestly_absent(srv, geo_dir):
+    eng = Engine(fail_actions=('trace_attributes',))
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
+        out = json.loads(raw)
+        assert code == 200 and out['truck']['km'] == 151.2 and 'sheet' in out['truck'] and out['truck']['sheet'] is None, out
     finally:
         eng.close()

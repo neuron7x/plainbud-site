@@ -104,7 +104,39 @@ def route(a, b, dims=None):
             continue
         s = trip['summary']
         out[name] = {'km': round(s['length'], 1), 'min': round(s['time'] / 60), 'shape': trip['legs'][0]['shape']}
+    if out.get('truck'):
+        out['truck']['sheet'] = sheet(out['truck']['shape'])
     return out
+
+
+SHEET_RUNS = 600            # ділянок у листі маршруту; довший маршрут — лист обрізано й це сказано (complete=False)
+
+
+def sheet(shape):
+    """Лист маршруту автопоїзда: ділянки однієї лінії OSM поспіль — кілометр від старту, довжина, клас рушія і теги з шару
+    дорожніх ознак (roads.sqlite). Рушій проходить форму маршруту ребро за ребром (trace_attributes, edge_walk).
+    Рушій недоступний або не впізнав форму → None: маршрут лишається, листа немає — це відомість, не помилка."""
+    body = {'encoded_polyline': shape, 'shape_match': 'edge_walk', 'costing': 'truck',
+            'filters': {'attributes': ['edge.way_id', 'edge.length', 'edge.road_class'], 'action': 'include'}}
+    try:
+        edges = _engine('trace_attributes', body).get('edges') or []
+    except (BadRequest, Unavailable, AttributeError):
+        return None
+    runs, km = [], 0.0
+    for e in edges:
+        length = e.get('length') if isinstance(e, dict) else None
+        if not isinstance(length, (int, float)) or not math.isfinite(length) or length < 0:
+            continue
+        way = e.get('way_id') if type(e.get('way_id')) is int else None
+        if runs and runs[-1]['way'] == way and way is not None:
+            runs[-1]['km'] += length
+        else:
+            runs.append({'way': way, 'from_km': km, 'km': length, 'class': e.get('road_class')})
+        km += length
+    tags = road_tags_many([r['way'] for r in runs[:SHEET_RUNS]])
+    out = [{'way': r['way'], 'from_km': round(r['from_km'], 2), 'km': round(r['km'], 2), 'class': r['class'],
+            'osm': tags.get(r['way'])} for r in runs[:SHEET_RUNS]]
+    return {'km': round(km, 1), 'runs': out, 'complete': len(runs) <= SHEET_RUNS}
 
 
 def reach(text):
@@ -222,6 +254,25 @@ def search(q, limit=8):
             hits.append((not n.startswith(q), KINDS[r[1]], -r[4], r[0], r))
     hits.sort(key=lambda h: h[:4])
     return [_place(h[4]) for h in hits[:limit]]
+
+
+def road_tags_many(ways):
+    """{way_id: теги} для кількох ліній одним відкриттям шару; чого немає — немає ключа."""
+    ids = sorted({w for w in ways if type(w) is int and w > 0})
+    path = _dir / 'roads.sqlite' if _dir else None
+    if not ids or path is None or not path.is_file():
+        return {}
+    out = {}
+    try:
+        with closing(sqlite3.connect(f'file:{urllib.parse.quote(str(path))}?mode=ro&immutable=1', uri=True, timeout=1)) as db:
+            for way in ids:                               # сталий запит із параметром; до 600 пошуків за ключем — мілісекунди
+                row = db.execute('SELECT tags FROM road WHERE id = ?', (way,)).fetchone()
+                tags = json.loads(row[0]) if row else None
+                if isinstance(tags, dict) and tags:
+                    out[way] = {str(k)[:20]: str(v)[:40] for k, v in tags.items()}
+    except (sqlite3.Error, ValueError):
+        return {}
+    return out
 
 
 def road_tags(way_id):
