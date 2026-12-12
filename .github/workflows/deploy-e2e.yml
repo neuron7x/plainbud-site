@@ -73,6 +73,9 @@ jobs:
           printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost\n' | sudo tee /etc/systemd/system/caddy.service.d/ci-no-acme.conf
           sudo systemctl daemon-reload
           caddy version
+          # Хто слухає 80 і 443 ДО першого розгортання. Прогін 48965509842: Caddy не зміг зайняти :443
+          # («bind: address already in use») і при reload, і при старті, а власника порту в журналі не було.
+          echo "listeners before install:"; sudo ss -ltnpH '( sport = :80 or sport = :443 )' || true
 
       - name: Owner facts (synthetic) and D1 mismatch refusal
         run: |
@@ -170,3 +173,6 @@ jobs:
         run: |
           sudo journalctl -u 'pbt-site*' -u caddy --no-pager -n 300 || true
           sudo cat /var/lib/pbt-site-deploy/history.jsonl || true
+          echo "listeners at failure:"; sudo ss -ltnp || true          # хто тримає порт, який не дістався Caddy
+          pgrep -a caddy || true
+          sudo systemctl status caddy.service --no-pager -l || true

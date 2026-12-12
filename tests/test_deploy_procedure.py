@@ -434,3 +434,15 @@ def test_smoke_requires_robots_and_sitemap_once_a_domain_is_set(tmp_path):
         finally:
             srv.shutdown()
         assert run.returncode == expected, run.stdout
+
+
+def test_e2e_names_the_owner_of_the_web_ports_before_install_and_on_failure():
+    """Прогін 48965509842 (deploy-e2e): Caddy не зміг зайняти :443 — «bind: address already in use» — і при reload, і при
+    старті, а журнал не казав, хто тримав порт: причину нестабільності не було з чого діагностувати. Тепер прогін друкує
+    слухачів 80/443 до першого розгортання і повний перелік слухачів та процеси caddy в кроці діагностики збою."""
+    flow = (ROOT / '.github/workflows/deploy-e2e.yml').read_text(encoding='utf-8')
+    before, failure = flow.split('- name: Diagnostics on failure')
+    assert "ss -ltnpH '( sport = :80 or sport = :443 )' || true" in before.split('- name: install SHA1 (first deploy)')[0]
+    assert 'if: failure()' in failure
+    for probe in ('sudo ss -ltnp || true', 'pgrep -a caddy || true', 'systemctl status caddy.service --no-pager -l || true'):
+        assert probe in failure, probe
