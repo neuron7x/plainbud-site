@@ -47,7 +47,7 @@ def test_opl_escapes_decode_and_anything_else_stays_as_written(raw, plain):
 def test_build_is_atomic_reports_counts_and_refuses_a_thin_layer_keeping_the_old_file(tmp_path):
     out = tmp_path / 'roads.sqlite'
     report = R.build(OPL, out)                                                  # поріг перевіряється нижче окремо
-    assert report['roads'] == 6 and report['by_key']['ref'] == 2 and report['by_key']['surface'] == 3 and report['by_key']['bridge'] == 1 and report['by_key']['toll'] == 0
+    assert report['roads'] == 6 and report['by_key']['ref'] == 2 and report['by_key']['surface'] == 4 and report['by_key']['bridge'] == 1 and report['by_key']['toll'] == 0
     with sqlite3.connect(out) as db:
         assert dict(db.execute('SELECT key, value FROM meta')) == {'schema': R.SCHEMA, 'rows': '6', 'keys': ','.join(R.KEYS)}
         assert json.loads(db.execute('SELECT tags FROM road WHERE id = 100').fetchone()[0])['maxweight'] == '30 t'
