@@ -222,6 +222,39 @@ def test_invalid_operational_timeout_and_retry_configuration_fails_closed(tmp_pa
     assert key.encode() in result.stderr, (key, value, result.stderr[-600:])
 
 
+def process_is_running(pid):
+    """Процес живий і не зомбі. Процес може зникнути між відкриттям /proc/<pid>/status і читанням: тоді ядро дає
+    ESRCH (ProcessLookupError), а не «файла немає». Обидва випадки означають одне — процесу вже немає."""
+    try:
+        status = Path(f'/proc/{pid}/status').read_text()
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    state = next((row.split()[1] for row in status.splitlines() if row.startswith('State:')), '?')
+    return state != 'Z'
+
+
+def test_a_process_that_vanishes_while_its_status_is_read_counts_as_stopped(monkeypatch):
+    """CI 12.12 (прогін 48961946463): дитина доставки завершилась саме під час читання її /proc/<pid>/status, read()
+    дав ProcessLookupError, і тест «сирота вбита» впав на власному успіху. Зникнення процесу — це і є зупинка."""
+    def reading(result):
+        def read_text(self, *a, **k):
+            if isinstance(result, BaseException):
+                raise result
+            return result
+        monkeypatch.setattr(Path, 'read_text', read_text)
+    reading(ProcessLookupError(3, 'No such process'))
+    assert process_is_running(22221) is False
+    reading(FileNotFoundError(2, 'No such file or directory'))
+    assert process_is_running(22221) is False
+    reading('Name:\tpython3\nState:\tZ (zombie)\nPid:\t22221\n')
+    assert process_is_running(22221) is False
+    reading('Name:\tpython3\nState:\tS (sleeping)\nPid:\t22221\n')
+    assert process_is_running(22221) is True
+    reading(PermissionError(13, 'Permission denied'))                      # невідомий стан не вважаємо зупинкою
+    with pytest.raises(PermissionError):
+        process_is_running(22221)
+
+
 def test_sigkill_parent_kills_inflight_delivery_child(srv):
     """A killed server must not leave a live orphan sender holding PII/HMAC."""
     if sys.platform != 'linux':
@@ -237,18 +270,9 @@ def test_sigkill_parent_kills_inflight_delivery_child(srv):
             lambda: next(iter(_descendants(site.p.pid)), None), timeout=2)
         assert child_pid is not None, 'an active delivery child was never observed'
 
-        def still_running(pid):
-            try:
-                status = Path(f'/proc/{pid}/status').read_text()
-            except FileNotFoundError:
-                return False
-            state = next((row.split()[1] for row in status.splitlines()
-                          if row.startswith('State:')), '?')
-            return state != 'Z'
-
-        assert still_running(child_pid), 'sender exited before crash injection'
+        assert process_is_running(child_pid), 'sender exited before crash injection'
         site.kill(hard=True)
-        stopped = wait_for(lambda: not still_running(child_pid) or None, timeout=4)
+        stopped = wait_for(lambda: not process_is_running(child_pid) or None, timeout=4)
         assert stopped, 'PR_SET_PDEATHSIG failed to terminate orphan delivery'
         assert site.rows('SELECT count(*) FROM leads') == [(1,)]
         assert site.rows("SELECT count(*) FROM outbox WHERE status='pending'") == [(1,)]
