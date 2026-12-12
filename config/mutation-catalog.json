@@ -907,6 +907,57 @@
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
   },
   {
+   "id": "M-KARTA-road-engine-guess-as-fact",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "rows.push(['Покриття', `в OSM не записано${engine.surface ? `; оцінка рушія: ${engine.surface}` : ''}`]);",
+     "replace": "rows.push(['Покриття', engine.surface || '']);"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "Категорія рушія «тверде, рівне» подається як факт про покриття, коли в OSM запису немає."
+  },
+  {
+   "id": "M-KARTA-road-foreign-unit-accepted",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "  if (!m || unit && m[2] && UNIT[m[2].toLowerCase()] !== unit) return null;\n",
+     "replace": "  if (!m) return null;\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "maxheight=\"4.2 t\" читається як 4,2 м: одиниця не звіряється з видом обмеження."
+  },
+  {
+   "id": "M-KARTA-road-sanity-bounds-dropped",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "    if (lim == null || lim < lo || lim > hi) {\n",
+     "replace": "    if (lim == null) {\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "maxweight=3500 (кілограми як тонни) показується як «3500 т», і 40 т «проходить» (аудит 12.12)."
+  },
+  {
    "id": "M-KARTA-speed-field-falls-back",
    "task": "KARTA-INPUT",
    "edits": [
