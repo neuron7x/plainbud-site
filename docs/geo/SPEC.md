@@ -123,9 +123,11 @@ contraction hierarchies. CH (OSRM, GraphHopper) фіксує габарити н
 - Рушій під точкою називає ідентифікатор лінії OSM (`edge_info.way_id`; перевірено на релізі `geo-20261210-13`:
   вул. Соборності в Полтаві — лінія 882849313). Геометричний індекс не потрібен: ключ — цей ідентифікатор.
 - `ops/geo/roads.py` (етап `roads` у `ops/geo/graph.sh`): `osmium tags-filter w/highway -R` → `osmium cat -f opl` →
-  `roads.sqlite`, таблиця `road(id, tags)`; лише проїзні класи й лише 16 ключів: `surface`, `smoothness`, `tracktype`,
+  `roads.sqlite`, таблиця `road(id, tags)`; лише проїзні класи й лише 17 ключів: `surface`, `smoothness`, `tracktype`,
   `lanes`, `width`, `maxspeed`, `maxweight`, `maxheight`, `maxwidth`, `maxlength`, `maxaxleload`, `hgv`, `bridge`,
-  `tunnel`, `ford`, `toll`. Значення — дослівно (до 40 символів); `no` для прапорців — це відсутність ознаки.
+  `tunnel`, `ford`, `toll`, `ref`. Значення — дослівно (до 40 символів); `no` для прапорців — це відсутність ознаки.
+  `ref` — номер дороги: літера (М, Н, Р, Т — державні; О, С — місцеві) визначає межу маси за ПДР п. 22.5 (40 т чи 24 т,
+  11,5 т чи 7 т на вісь) — клас рушія цього не розрізняє (12.12.2026).
 - `server/geo.py: road_tags` читає файл лише на читання; `/api/geo/locate` → `road.way`, `road.osm`.
   Немає шару, рядка чи тегів → `osm: null`: панель показує категорію рушія й не називає матеріалу.
 - Маніфест нових збірок вимагає `roads.sqlite`; `ops/geo/install.py` ставить шар, коли реліз його називає, і прибирає
