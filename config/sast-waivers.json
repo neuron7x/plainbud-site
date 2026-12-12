@@ -2,7 +2,7 @@
  "schema": "pbt-sast-waivers-v1",
  "waivers": [
   {
-   "fingerprint": "565c79ff4a4ba1e97355",
+   "fingerprint": "2f90a6ec3c5405ad3ffd",
    "test": "B310",
    "file": "ops/health.py",
    "rationale": "HEALTH_URL is operator-set in the unit environment; request data never reaches it."

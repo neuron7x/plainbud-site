@@ -114,6 +114,7 @@ python3 /opt/pbt-site/current/ops/deploy/deploy.py rollback --to <sha> # наз�
 |---|---|---|
 | `/api/health` 503 `db:false` | `journalctl -u pbt-site -n 200`; `ls -l /var/lib/private/pbt-site` | місце на диску; цілісність бази: `sqlite3 … 'PRAGMA integrity_check'` на копії; відкат релізу, якщо почалось після install |
 | `disk:false` | `df -h /var/lib` | `journalctl --vacuum-size=200M`; знімки в `backups/` (`BACKUP_KEEP`) |
+| Сторож пише `health FAIL …` і не перезапускає | код 2: немає місця (`disk=False`) — `df -h /var/lib` | звільнити місце; перезапуск не потрібен |
 | Сторож перезапускає сервіс щохвилини | `systemctl status pbt-site-health pbt-site-restart` | відкат на попередній SHA |
 | Немає TLS / помилка сертифіката | `journalctl -u caddy -n 200` | DNS A/AAAA, порти 80/443, ліміти ACME CA |
 | Заявки не доходять (після B3) | `python3 ops/outbox_health.py` під ідентичністю сервісу | `ops/readiness.py`; канал і секрет у `/etc/pbt-site/env` |
