@@ -14,9 +14,12 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from statepath import lead_db, state_dir  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-STATE = Path(os.environ.get('PBT_DATA_DIR') or ROOT / 'data')
-DB = Path(os.environ.get('LEAD_DB') or STATE / 'leads.db')
+STATE = state_dir()
+DB = lead_db()
 OUT = Path(os.environ.get('BACKUP_DIR') or STATE / 'backups')
 KEEP = int(os.environ.get('BACKUP_KEEP') or 14)
 
