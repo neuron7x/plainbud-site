@@ -11,11 +11,13 @@ import argparse
 from datetime import datetime
 import json
 import math
-import os
 from pathlib import Path
 import sqlite3
 import sys
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from statepath import lead_db  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CLOCK_SKEW_TOLERANCE_S = 1.0
@@ -100,7 +102,7 @@ def snapshot_with_acknowledgements(path, now):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description='ПЛЕЙНБУД local, read-only SQLite outbox status')
-    p.add_argument('--db', type=Path, default=Path(os.environ.get('LEAD_DB') or ROOT / 'data/leads.db'))
+    p.add_argument('--db', type=Path, default=lead_db())
     p.add_argument('--max-pending-age-s', required=True, type=float,
                    help='operator-selected delivery backlog age policy, in seconds')
     p.add_argument('--max-failed', type=int, default=0,

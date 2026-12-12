@@ -18,7 +18,6 @@ not an adopted SLO. A receipt file is only as authentic as its source; its prove
 import argparse
 import json
 import math
-import os
 from pathlib import Path
 import sqlite3
 import sys
@@ -73,7 +72,7 @@ def evaluate(db_path, now, max_pending_age_s, max_failed, max_worker_idle_s, rec
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--db', type=Path, default=Path(os.environ.get('LEAD_DB') or outbox_health.ROOT / 'data/leads.db'))
+    p.add_argument('--db', type=Path, default=outbox_health.lead_db())
     p.add_argument('--max-pending-age-s', required=True, type=float)
     p.add_argument('--max-failed', type=int, default=0)
     p.add_argument('--max-worker-idle-s', required=True, type=float)

@@ -17,6 +17,8 @@ marker, і наступний tick таймера автоматично пов�
 цих значень підвищує верхню межу пам’яті процесу. Підбирати значення слід
 за доступною пам’яттю і виміряним навантаженням; це не захист від усіх DoS.
 
+Where the state lives is one rule for the server and every tool here (`ops/statepath.py`): state directory = `PBT_DATA_DIR`, else `<site>/data`; lead database = `LEAD_DB`, else `<state directory>/leads.db`. Without `--db`, `restore.py`, `outbox_health.py` and `readiness.py` act on that database.
+
 A second server on the same `LEAD_DB` refuses to start (`single_process_guard`), and restore holds the same kernel lock; a second concurrent backup exits 2. Measured sandbox limits, readiness, drills and rollback: `docs/ASSURANCE.md`.
 
 ## Строк зберігання заявок (B7)
