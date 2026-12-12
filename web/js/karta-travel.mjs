@@ -4,8 +4,18 @@
    Рушій рахує час за дозволеною швидкістю доріг: для навантаженого трала це завищена швидкість і занижений час. */
 export const SPEED = Object.freeze({ min: 10, max: 90, typical: 40 });
 
-/** @param {unknown} kmh  @returns {number}  швидкість у межах моделі; не число або поза межами — типова */
-export const speed = kmh => typeof kmh === 'number' && Number.isFinite(kmh) && kmh >= SPEED.min && kmh <= SPEED.max ? kmh : SPEED.typical;
+/** Швидкість у межах моделі: число поза межами зводиться до найближчої межі (час не росте зі швидкістю — монотонно),
+ *  не число — типова.  @param {unknown} kmh  @returns {number} */
+export const speed = kmh => typeof kmh === 'number' && Number.isFinite(kmh) ? Math.min(SPEED.max, Math.max(SPEED.min, kmh)) : SPEED.typical;
+
+/** Поле швидкості: порожнє — типова; десяткове число в межах — воно саме; решта — null (розрахунок зупиняють,
+ *  а не рахують за іншою швидкістю, ніж введено).  @param {unknown} text  @returns {number | null} */
+export function readSpeed(text) {
+  const s = String(text ?? '').trim().replace(',', '.');
+  if (s === '') return SPEED.typical;
+  const v = /^\d+(?:\.\d+)?$/.test(s) ? Number(s) : NaN;
+  return v >= SPEED.min && v <= SPEED.max ? v : null;
+}
 
 /** Хвилини в дорозі, округлені вгору: план не обіцяє прибуття раніше, ніж воно можливе.
  *  @param {unknown} km  довжина маршруту  @param {unknown} kmh  середня швидкість руху

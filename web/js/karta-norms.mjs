@@ -3,7 +3,28 @@
    Це підказка для планування, не юридичний висновок: дозвіл і маршрут погоджують органи, названі в актах. */
 export const LIMIT = Object.freeze({ w: 2.6, h: 4.0, l: 22, t: 40 });      // без дозволу: автопоїзд, дороги державного значення
 export const LOCAL_T = 24;                                                  // місцеві дороги (обласні, районні): маса, т
+/* Межі введення — ті самі, що server/geo.py TRUCK_LIMITS і min/max полів сторінки (паритет: tests/test_karta_page.py). */
+export const RANGE = Object.freeze({ h: Object.freeze([2, 6]), w: Object.freeze([2, 6]), l: Object.freeze([6, 30]), t: Object.freeze([3.5, 150]) });
+const FIELD = { h: ['висота', 'м'], w: ['ширина', 'м'], l: ['довжина', 'м'], t: ['маса', 'т'] };
+const DECIMAL = /^\d+(?:\.\d+)?$/;
 const n = v => String(v).replace('.', ',');
+
+/** Сирі рядки полів → габарити. Порожнє поле — типове значення (ключа немає). Непорожнє, що не є десятковим числом
+ *  у межах RANGE, потрапляє в bad: рахувати за типовим замість введеного — хибна відповідь, тому розрахунок зупиняють.
+ *  @param {Record<string, unknown>} raw  @returns {{dims: {h?: number, w?: number, l?: number, t?: number}, bad: string[]}} */
+export function parse(raw) {
+  const dims = {}, bad = [];
+  for (const [key, [lo, hi]] of Object.entries(RANGE)) {
+    const text = String(raw[key] ?? '').trim().replace(',', '.');
+    if (text === '') continue;
+    const v = DECIMAL.test(text) ? Number(text) : NaN;
+    if (v >= lo && v <= hi) dims[key] = v; else bad.push(key);
+  }
+  return { dims, bad };
+}
+
+/** @param {string[]} bad  ключі з parse().bad  @returns {string[]}  що виправити — назва поля і його межі */
+export const refusal = bad => bad.map(k => `${FIELD[k][0]} — число від ${n(RANGE[k][0])} до ${n(RANGE[k][1])} ${FIELD[k][1]}`);
 
 /** @param {{h?: number, w?: number, l?: number, t?: number}} d  висота, ширина, довжина (м), маса (т)
  *  @returns {{key: string, text: string}[]}  від загального до найсуворішого; порожні параметри = типові, у межах норми */
