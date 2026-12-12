@@ -6,7 +6,7 @@
 Рушій маршрутів називає під точкою ідентифікатор лінії OSM (edge_info.way_id), але покриття зводить до власних
 категорій: «paved_smooth» — часто припущення за класом дороги, а не дані. Тут для кожної проїзної лінії зберігаються
 лише теги, потрібні логісту, дослівно, як їх вніс картограф: матеріал і стан покриття, смуги, ширина, швидкість,
-обмеження маси й габаритів, міст, тунель, брід, платність. Нічого не домислюється: немає тега — немає значення,
+обмеження маси й габаритів, міст, тунель, брід, платність, номер дороги. Нічого не домислюється: немає тега — немає значення,
 немає жодного тега з переліку — немає рядка. Геометрія не потрібна: ключ — ідентифікатор лінії.
 Таблиці: road(id INTEGER PRIMARY KEY, tags TEXT — JSON-об'єкт), meta(key, value) — схема, кількість, перелік ключів."""
 import argparse
@@ -21,7 +21,9 @@ SCHEMA = 'pbt-geo-roads-v1'
 DRIVABLE = frozenset(('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service',
                       'track', 'road', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'))
 KEYS = ('surface', 'smoothness', 'tracktype', 'lanes', 'width', 'maxspeed', 'maxweight', 'maxheight', 'maxwidth', 'maxlength',
-        'maxaxleload', 'hgv', 'bridge', 'tunnel', 'ford', 'toll')
+        'maxaxleload', 'hgv', 'bridge', 'tunnel', 'ford', 'toll', 'ref')
+# ref — номер дороги (М-03, Н-31, Р-17, Т-1716, О-…, С-…): літера каже, державна дорога чи місцева, а на місцевих межа
+# маси 24 т і 7 т на вісь (ПДР п. 22.5) — 40-тонний трал там уже великоваговий. Клас рушія цього не розрізняє.
 FLAGS = ('bridge', 'tunnel', 'ford', 'toll')            # «no» тут — відсутність ознаки, а не дані
 MAX_VALUE = 40
 ESC = re.compile(r'%([0-9a-fA-F]{1,6})%')               # OPL: пробіл, кома, «=», «%» та не-ASCII — як %<шістнадцятковий код>%
