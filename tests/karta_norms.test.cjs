@@ -36,3 +36,48 @@ test('пороги супроводу й погоджень — постанов
   assert.deepEqual(keys(assess, { t: 60 }), ['permit', 'rail', 'local', 'heat']);
   assert.deepEqual(keys(assess, { t: 60.5 }), ['permit', 'rail', 'survey', 'local', 'heat']);
 });
+
+test('введення габаритів: порожнє — типове, десяткове число в межах — воно саме, решта зупиняє розрахунок, а не стає типовим', async () => {
+  const { parse, refusal, RANGE, assess } = await load();
+  assert.equal(typeof parse, 'function', 'parse відсутній');
+  assert.deepEqual(parse({}), { dims: {}, bad: [] });
+  assert.deepEqual(parse({ h: '', w: '  ', l: null, t: undefined }), { dims: {}, bad: [] });
+  // жодної кратності кроку: 41,2 т — це 41,2 т і дозвіл, а не типові 40 т «у межах норми» (вада 12.12)
+  assert.deepEqual(parse({ h: '4.02', w: '2,55', l: '16.7', t: '41.2' }), { dims: { h: 4.02, w: 2.55, l: 16.7, t: 41.2 }, bad: [] });
+  assert.equal(assess(parse({ t: '41.2' }).dims)[0].key, 'permit');
+  for (const [key, [lo, hi]] of Object.entries(RANGE)) {                                         // межі включно; сота частка поза ними — відмова
+    assert.deepEqual(parse({ [key]: String(lo) }), { dims: { [key]: lo }, bad: [] }, `${key}=${lo}`);
+    assert.deepEqual(parse({ [key]: String(hi) }), { dims: { [key]: hi }, bad: [] }, `${key}=${hi}`);
+    for (const out of [(lo - 0.01).toFixed(2), (hi + 0.01).toFixed(2)]) assert.deepEqual(parse({ [key]: out }), { dims: {}, bad: [key] }, `${key}=${out}`);
+  }
+  for (const junk of ['?', 'abc', '1e1', '0x10', '-40', '+40', '40.', '.5', '40 т', 'NaN', 'Infinity', '1e309', '40.0.1'])
+    assert.deepEqual(parse({ t: junk }), { dims: {}, bad: ['t'] }, junk);
+  assert.deepEqual(parse({ h: '9', w: '2.55', t: '200' }), { dims: { w: 2.55 }, bad: ['h', 't'] });   // добрі поля лишаються, погані названо всі
+  assert.deepEqual(refusal(['h', 't']), ['висота — число від 2 до 6 м', 'маса — число від 3,5 до 150 т']);
+  assert.deepEqual(refusal([]), []);
+});
+
+test('межі введення одні на трьох рівнях: чиста функція, поля сторінки й сервер; крок поля не обмежує число', async () => {
+  const { RANGE } = await load();
+  const { SPEED } = await import('../web/js/karta-travel.mjs');
+  assert.ok(RANGE, 'RANGE відсутній');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'karta', 'index.html'), 'utf8');
+  const geo = fs.readFileSync(path.join(__dirname, '..', 'server', 'geo.py'), 'utf8');
+  const attr = (tag, name) => { const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag); assert.ok(m, `${name} у ${tag}`); return m[1]; };
+  const inputs = html.match(/<input name="[hwlt]"[^>]*>/g) || [];
+  assert.equal(inputs.length, 4);
+  const page = Object.fromEntries(inputs.map(tag => [attr(tag, 'name'), [Number(attr(tag, 'min')), Number(attr(tag, 'max'))]]));
+  assert.deepEqual(page, Object.fromEntries(Object.entries(RANGE).map(([k, v]) => [k, [...v]])));
+  for (const tag of inputs) assert.equal(attr(tag, 'step'), 'any', tag);
+  const limits = /^TRUCK_LIMITS = \{(.+)\}$/m.exec(geo);
+  assert.ok(limits, 'TRUCK_LIMITS у server/geo.py');
+  const server = Object.fromEntries([...limits[1].matchAll(/'(\w+)': \(([\d.]+), ([\d.]+)\)/g)].map(m => [m[1], [Number(m[2]), Number(m[3])]]));
+  assert.deepEqual(server, { height: [...RANGE.h], width: [...RANGE.w], length: [...RANGE.l], weight: [...RANGE.t] });
+  const speedTag = (html.match(/<input id="ktSpeed"[^>]*>/) || [''])[0];
+  assert.deepEqual([attr(speedTag, 'min'), attr(speedTag, 'max'), attr(speedTag, 'step')], [String(SPEED.min), String(SPEED.max), 'any']);
+  for (const tag of [...inputs, speedTag]) assert.equal(attr(tag, 'inputmode'), 'decimal', tag);    // дробове число — клавіатура з десятковим роздільником
+  const longest = Math.max(...[...html.matchAll(/<option value="(\d+)">/g)].map(m => Number(m[1])));
+  const reach = /^REACH_KM = \(([\d.]+), ([\d.]+)\)/m.exec(geo);
+  assert.ok(reach, 'REACH_KM у server/geo.py');
+  assert.equal(Number(reach[2]), SPEED.max * longest / 60);                                      // найбільша зона сторінки ще проходить сервер
+});

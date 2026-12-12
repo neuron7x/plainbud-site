@@ -890,6 +890,57 @@
    ]
   },
   {
+   "id": "M-KARTA-dims-invalid-becomes-typical",
+   "task": "KARTA-INPUT",
+   "edits": [
+    {
+     "file": "web/js/karta-norms.mjs",
+     "find": "    if (v >= lo && v <= hi) dims[key] = v; else bad.push(key);\n",
+     "replace": "    if (v >= lo && v <= hi) dims[key] = v;\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_norms.test.cjs"
+   ],
+   "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
+  },
+  {
+   "id": "M-KARTA-speed-field-falls-back",
+   "task": "KARTA-INPUT",
+   "edits": [
+    {
+     "file": "web/js/karta-travel.mjs",
+     "find": "  return v >= SPEED.min && v <= SPEED.max ? v : null;\n",
+     "replace": "  return v >= SPEED.min && v <= SPEED.max ? v : SPEED.typical;\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_travel.test.cjs"
+   ],
+   "note": "Нерозбірливе поле швидкості рахується за типовою замість зупинки розрахунку."
+  },
+  {
+   "id": "M-KARTA-speed-out-of-range-typical",
+   "task": "KARTA-INPUT",
+   "edits": [
+    {
+     "file": "web/js/karta-travel.mjs",
+     "find": "Number.isFinite(kmh) ? Math.min(SPEED.max, Math.max(SPEED.min, kmh)) : SPEED.typical;",
+     "replace": "Number.isFinite(kmh) && kmh >= SPEED.min && kmh <= SPEED.max ? kmh : SPEED.typical;"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_travel.test.cjs"
+   ],
+   "note": "Швидкість поза межами стає типовою 40: час росте зі швидкістю на краю моделі (9 км/год швидше за 10)."
+  },
+  {
    "id": "M-MEDIA-cine-ignores-power",
    "task": "MEDIA-444",
    "edits": [
