@@ -55,6 +55,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | Файл | Що робить |
 |---|---|
 | `ops/README.md`, `ops/install.sh` | User-юніти живої копії: встановлення й оновлення |
+| `ops/statepath.py` | Де лежить стан: каталог `PBT_DATA_DIR` і база `LEAD_DB` — одне правило для всіх інструментів `ops/` |
 | `ops/systemd/` | Юніти живої копії (`systemd --user`); `ops/systemd/system/` — кандидат для окремого сервера |
 | `ops/local_autodeploy.py` | **Автодеплой**: кожні 5 хв викочує `main`, на якому весь CI зелений (розділ 6) |
 | `ops/health.py`, `ops/readiness.py`, `ops/outbox_health.py`, `ops/incident_correlate.py` | Сторож здоров'я; таблиця готовності; стан черги доставки; класифікація тривоги |
