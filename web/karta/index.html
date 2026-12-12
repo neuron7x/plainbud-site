@@ -41,6 +41,11 @@
         <label>Маса, т<input name="t" type="number" inputmode="decimal" min="3.5" max="150" step="any" value="40"></label>
       </fieldset>
       <ul class="kt-norms" id="ktNorms" aria-live="polite"></ul>
+      <fieldset class="kt-axles" id="ktAxles">
+        <legend>Осі: навантаження, т · до наступної осі, м</legend>
+      </fieldset>
+      <label class="kt-eur">Курс євро НБУ на сьогодні, грн<input id="ktEur" type="number" inputmode="decimal" min="1" max="1000" step="any" placeholder="вводить логіст"></label>
+      <ul class="kt-norms" id="ktAxleOut" aria-live="polite"></ul>
       <div class="kt-iso">
         <label for="ktSpeed">Середня швидкість руху автопоїзда, км/год</label>
         <input id="ktSpeed" type="number" inputmode="decimal" min="10" max="90" step="any" value="40">

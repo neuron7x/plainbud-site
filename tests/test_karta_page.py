@@ -350,3 +350,26 @@ def test_click_names_the_real_osm_surface_and_warns_when_the_truck_exceeds_a_pos
         assert pg.errors == [], pg.errors
     finally:
         c.close(); eng.close()
+
+
+def test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_per_kilometre(browser, srv, tmp_path):
+    """Схема осей трала (типово: тягач 3 осі + напівпричіп 3 осі, 49 т) → вердикт за ПДР 22.5б/в і державна плата
+    за постановою КМУ № 879 (ядро — web/js/karta-axles.mjs). Курс євро НБУ вводить логіст."""
+    c, pg = open_map(browser, srv, tmp_path, 'http://127.0.0.1:9')
+    try:
+        pg.locator('#ktTools summary').click()
+        out = pg.locator('#ktAxleOut')
+        text = out.inner_text()
+        assert 'Потрібен дозвіл: маса 49 т з 40 т' in text and 'строєні осі: 24 т з 24 т' in text and '0,4 €/км' in text, text
+        pg.locator('#ktEur').fill('50'); pg.locator('#ktEur').blur()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('≈ 2000 грн за 100 км')"), out.inner_text()
+        for i in (3, 4, 5):
+            pg.locator(f'#ktAxles input[name=t{i}]').fill('5')
+        pg.locator('#ktAxles input[name=t5]').blur()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('Осі й маса в нормі: маса 40 т з 40 т')"), out.inner_text()
+        assert '0 €/км' in out.inner_text()
+        assert pg.locator('#ktAxles input[type=number]').count() == 11 and pg.locator('#ktAxles input[type=checkbox]').count() == 12
+        assert all(pg.locator('#ktAxles input[type=number]').nth(i).get_attribute('aria-label') for i in range(11))
+        assert pg.errors == [] or all('/api/geo/' in e for e in pg.errors), pg.errors
+    finally:
+        c.close()
