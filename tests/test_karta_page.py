@@ -34,6 +34,25 @@ def empty_pmtiles():
     return head + root + meta
 
 
+def settled(pg, js, tries=50):
+    """Чекати на стан до 10 с і сказати, чи він настав: коли стану немає, падає твердження тесту, а не очікування."""
+    for _ in range(tries):
+        if pg.evaluate(js):
+            return True
+        pg.wait_for_timeout(200)
+    return False
+
+
+def quiet(pg):
+    """Усі запити сторінки до /api/geo/ завершились — отже рушій уже побачив усе, що мав побачити від попередніх дій."""
+    for _ in range(50):
+        pg.evaluate('1')                                                       # події мережі, надіслані до цього виклику, вже враховано
+        if pg.geo['sent'] == pg.geo['done']:
+            return True
+        pg.wait_for_timeout(200)
+    return False
+
+
 def open_map(browser, srv, tmp_path, engine_url, **ctx):
     d = tmp_path / 'geo'; d.mkdir()
     (d / 'places.json').write_text(json.dumps({'places': PLACES}, ensure_ascii=False), encoding='utf-8')
@@ -47,6 +66,9 @@ def open_map(browser, srv, tmp_path, engine_url, **ctx):
     pg.on('pageerror', lambda e: pg.errors.append(f'pageerror: {e}'))
     pg.on('console', lambda m: pg.errors.append(f'console: {m.text}') if m.type == 'error' else None)
     pg.on('response', lambda r: pg.errors.append(f'{r.status} {r.url}') if r.status >= 400 else None)
+    pg.geo = {'sent': 0, 'done': 0}
+    count = lambda key: lambda r: pg.geo.update({key: pg.geo[key] + 1}) if '/api/geo/' in r.url else None   # noqa: E731
+    pg.on('request', count('sent')); pg.on('requestfinished', count('done')); pg.on('requestfailed', count('done'))
     pg.goto(s.base + '/karta/#9/49.6/34.9', wait_until='load')
     pg.wait_for_function("() => window.pbtMap && window.pbtMap.loaded()", timeout=60000)
     return c, pg
@@ -156,9 +178,43 @@ def test_dimensions_go_to_the_engine_and_the_norms_name_every_threshold(browser,
         assert geo.TRUCK in trucks and {**geo.TRUCK, 'width': 3.8, 'weight': 62.0} in trucks, trucks
         assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-permit', 'is-escort', 'is-police', 'is-rail', 'is-survey', 'is-local', 'is-heat']
         assert 'ширина 3,8 м понад 2,6 м; маса 62 т понад 40 т' in pg.locator('#ktNorms').inner_text()
-        pg.locator('#ktDims input[name=h]').fill('9')                          # поза межами поля — у запит не йде
+        assert quiet(pg), pg.geo
+        asked = len(eng.seen)
+        pg.locator('#ktDims input[name=h]').fill('9')                          # поза межами: зупинка, а не розрахунок за типовою висотою 4 м
         pg.locator('#ktDims input[name=h]').blur()
-        pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('4 × 3,8 × 16,5 м, 62 т')")
+        stop = 'Розрахунок зупинено. Виправте: висота — число від 2 до 6 м. За типовими значеннями замість введених не рахуємо.'
+        assert settled(pg, "document.querySelector('#ktPanel .kt-err') !== null"), pg.locator('#ktPanel').inner_text()
+        assert stop in pg.locator('#ktPanel').inner_text() and pg.locator('#ktPanel .is-truck').count() == 0
+        assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-stop'] and stop in pg.locator('#ktNorms').inner_text()
+        assert pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.length)") == 0   # і лінії старого розрахунку немає
+        assert quiet(pg) and len(eng.seen) == asked, eng.seen[asked:]          # жодного запиту до рушія з підміненими габаритами
+        pg.locator('#ktDims input[name=h]').fill('4.02')                       # виправлене поле повертає розрахунок; число не кратне жодному кроку
+        pg.locator('#ktDims input[name=h]').blur()
+        assert settled(pg, "document.querySelector('#ktPanel').textContent.includes('4,02 × 3,8 × 16,5 м, 62 т')"), pg.locator('#ktPanel').inner_text()
+        assert 'висота 4,02 м понад 4 м' in pg.locator('#ktNorms').inner_text()
+        assert {**geo.TRUCK, 'height': 4.02, 'width': 3.8, 'weight': 62.0} in [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
+        assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
+    finally:
+        c.close(); eng.close()
+
+
+def test_a_decimal_inside_the_limits_is_computed_as_entered_not_as_the_typical_truck(browser, srv, tmp_path):
+    """Вада 12.12: крок поля (0,5 т, 0,5 м) робив 41,2 т і 22,3 м «невалідними», і розрахунок мовчки йшов за типовими
+    40 т і 16,5 м — «у межах норми без дозволу» для вантажу, якому дозвіл потрібен. Число в межах береться як введено."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktTools summary').click()
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        pg.locator('#ktDims input[name=l]').fill('22.3')
+        pg.locator('#ktDims input[name=t]').fill('41.2')
+        pg.locator('#ktDims input[name=t]').blur()
+        assert settled(pg, "document.querySelector('#ktPanel').textContent.includes('4 × 2,55 × 22,3 м, 41,2 т')"), pg.locator('#ktPanel').inner_text()
+        assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-permit', 'is-local', 'is-heat']
+        assert 'довжина 22,3 м понад 22 м; маса 41,2 т понад 40 т' in pg.locator('#ktNorms').inner_text()
+        assert {**geo.TRUCK, 'length': 22.3, 'weight': 41.2} in [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
+        assert pg.evaluate("[...document.querySelectorAll('#ktDims input, #ktSpeed')].every(i => i.checkValidity())")   # і рамка поля не каже «помилка»
         assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
     finally:
         c.close(); eng.close()
@@ -236,9 +292,18 @@ def test_truck_time_and_reach_zone_follow_the_entered_travel_speed(browser, srv,
         pg.wait_for_function("() => document.getElementById('ktIsoNote').textContent.includes('зі швидкістю 60 км/год: дорогами до 90 км')")
         zones = [req['contours'] for a, req in eng.seen if a == 'isochrone']
         assert zones[0] == [{'distance': 60.0}] and zones[-1] == [{'distance': 90.0}], zones                # 40 і 60 км/год × 1,5 год
-        pg.locator('#ktSpeed').fill('200')                                                                  # поза межами — типова, і текст це називає
+        pg.locator('#ktSpeed').fill('200')                                                                  # поза межами: зупинка, а не час за іншою швидкістю
         pg.locator('#ktSpeed').blur()
-        pg.wait_for_function("() => document.querySelector('#ktPanel').textContent.includes('за середньої швидкості 40 км/год')")
+        assert settled(pg, "document.querySelector('#ktPanel .kt-err') !== null"), pg.locator('#ktPanel').inner_text()
+        text, why = pg.locator('#ktPanel').inner_text(), 'Розрахунок зупинено. Виправте: швидкість — число від 10 до 90 км/год.'
+        assert why in text and 'за середньої швидкості' not in text and pg.locator('#ktPanel .is-truck').count() == 0, text
+        assert why in pg.locator('#ktIsoNote').inner_text()
+        assert pg.evaluate("window.pbtMap.getSource('iso').getData().then(d => d.features.length)") == 0   # і зони за іншою швидкістю немає
+        assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-ok', 'is-local', 'is-heat']   # габарити тут ні до чого
+        pg.locator('#ktSpeed').fill('47.5')                                                                 # дробова швидкість у межах — як введено
+        pg.locator('#ktSpeed').blur()
+        assert settled(pg, "document.querySelector('#ktPanel').textContent.includes('за середньої швидкості 47,5 км/год')"), pg.locator('#ktPanel').inner_text()
+        assert '151,2 км · 3 год 11 хв' in pg.locator('#ktPanel').inner_text()                              # 151,2 ÷ 47,5 = 190,99 хв → 191
         assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
     finally:
         c.close(); eng.close()
