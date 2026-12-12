@@ -21,6 +21,17 @@ Where the state lives is one rule for the server and every tool here (`ops/state
 
 A second server on the same `LEAD_DB` refuses to start (`single_process_guard`), and restore holds the same kernel lock; a second concurrent backup exits 2. Measured sandbox limits, readiness, drills and rollback: `docs/ASSURANCE.md`.
 
+## Ремонт черги доставки
+
+`ops/outbox_repair.py` (без `--apply` — лише звіт у лічильниках):
+
+- `backfill --channel webhook [--after-id N]` — додає в чергу заявки, прийняті до того, як канал налаштували. Запускати
+  після підключення CRM; чи слати туди старі заявки — рішення власника.
+- `redrive --channel webhook` — повертає в чергу остаточні відмови (`failed`), наприклад після 401 від приймача під час
+  його розгортання.
+
+Сервер зупиняти не треба; повтор команди нічого не змінює.
+
 ## Строк зберігання заявок (B7)
 
 `python3 ops/retention.py` — звіт; `--apply` — видалення. Строк — `LEAD_RETENTION_DAYS` (ціле ≥ 1, днів), затверджує власник.

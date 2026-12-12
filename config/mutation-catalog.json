@@ -1487,6 +1487,36 @@
    "note": "База заявок шукається в <сайт>/data попри PBT_DATA_DIR: на живій копії restore й стан черги дивляться не в живу базу (аудит 12.12)."
   },
   {
+   "id": "M-OPS-outbox-redrive-keeps-attempts",
+   "task": "OPS-OUTBOX-REPAIR",
+   "edits": [
+    {
+     "file": "ops/outbox_repair.py",
+     "find": "UPDATE outbox SET status = 'pending', attempts = 0, next_at = 0",
+     "replace": "UPDATE outbox SET status = 'pending', next_at = 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_repair.py::test_a_permanent_refusal_is_requeued_and_delivered_by_the_running_server"
+   ],
+   "note": "Повернутий у чергу рядок зберігає старий лічильник спроб: після кількох ремонтів він вичерпує ліміт без жодної нової спроби."
+  },
+  {
+   "id": "M-OPS-outbox-repair-report-changes",
+   "task": "OPS-OUTBOX-REPAIR",
+   "edits": [
+    {
+     "file": "ops/outbox_repair.py",
+     "find": "            changed = c.execute(change, args).rowcount if apply and found else 0\n",
+     "replace": "            changed = c.execute(change, args).rowcount if found else 0\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_repair.py::test_leads_accepted_before_the_channel_existed_reach_it_after_backfill"
+   ],
+   "note": "Звіт без --apply змінює чергу доставки: власник не встигає вирішити, чи слати старі заявки."
+  },
+  {
    "id": "M-QUOTE-unknown-delivery-as-zero",
    "task": "WEB-07.T",
    "edits": [
