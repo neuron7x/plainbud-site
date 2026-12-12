@@ -20,6 +20,8 @@ whatever file now has that name); the old database is settled first, so removing
 import argparse, fcntl, os, re, socket, sqlite3, sys, time
 from contextlib import closing
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from statepath import lead_db, state_dir  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 # Лише повний запис app.py (формат '%(asctime)s %(levelname)s %(message)s', log.info('lead stored id=%s type=%s outbox=%s')) від
 # початку рядка; той самий текст усередині іншого запису (Origin, рядок запиту) — дані клієнта, не джерело seq.
@@ -132,8 +134,8 @@ def _publish(tmp, dst):
 def main(argv=None):
     ap = argparse.ArgumentParser(description='restore leads.db from backup with a monotonic id sequence')
     ap.add_argument('backup')
-    ap.add_argument('--db', default=os.environ.get('LEAD_DB') or str(ROOT / 'data' / 'leads.db'))
-    ap.add_argument('--log', default=str(Path(os.environ.get('PBT_DATA_DIR') or ROOT / 'data') / 'server.log'))
+    ap.add_argument('--db', default=str(lead_db()))
+    ap.add_argument('--log', default=str(state_dir() / 'server.log'))
     ap.add_argument('--min-seq', type=int, default=None)
     ap.add_argument('--allow-rpo-gap', action='store_true',
                     help='explicit break-glass acknowledgment of unrecoverable accepted leads after the snapshot')
