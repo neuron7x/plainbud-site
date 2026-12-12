@@ -890,6 +890,51 @@
    ]
   },
   {
+   "id": "M-GEO-engine-calls-queue-instead-of-refusal",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "            if not _geo_slots.acquire(blocking=False):\n",
+     "replace": "            if not _geo_slots.acquire(timeout=30):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_engine_calls_have_a_per_client_and_a_site_wide_ceiling_and_refusal_is_immediate"
+   ],
+   "note": "Понад стелю сайту запит стає в чергу й тримає потік-з'єднання замість негайної відмови."
+  },
+  {
+   "id": "M-GEO-engine-calls-unbounded-per-client",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if not _geo_clients.acquire(who):\n            return self.geo_busy(429, who)\n",
+     "replace": "        _geo_clients.acquire(who)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_engine_calls_have_a_per_client_and_a_site_wide_ceiling_and_refusal_is_immediate"
+   ],
+   "note": "Один клієнт займає запитами до рушія скільки завгодно потоків сайту (аудит 12.12)."
+  },
+  {
+   "id": "M-GEO-tiles-without-client-share",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "            if not media_acquire(who):\n                log.warning('tiles rejected:",
+     "replace": "            if not (media_acquire(who) or True):\n                log.warning('tiles rejected:"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_tile_ranges_are_streamed_under_the_media_share_of_one_client"
+   ],
+   "note": "Тайли карти віддаються без межі одночасних відповідей на клієнта."
+  },
+  {
    "id": "M-KARTA-dims-invalid-becomes-typical",
    "task": "KARTA-INPUT",
    "edits": [
