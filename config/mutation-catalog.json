@@ -890,6 +890,21 @@
    ]
   },
   {
+   "id": "M-GEO-system-engine-never-started",
+   "task": "GEO-SERVER",
+   "edits": [
+    {
+     "file": "ops/geo/install.py",
+     "find": "    return ['systemctl', 'restart', 'plainbud-geo.service'] if system else",
+     "replace": "    return ['systemctl', 'try-restart', 'plainbud-geo.service'] if system else"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_the_server_unit_set_carries_the_map_engine_with_the_site_identity_and_the_installer_paths"
+   ],
+   "note": "На сервері після першого встановлення геоданих рушій не запускається (try-restart не піднімає зупинений юніт): карта — 503."
+  },
+  {
    "id": "M-KARTA-dims-invalid-becomes-typical",
    "task": "KARTA-INPUT",
    "edits": [
