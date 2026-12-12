@@ -21,9 +21,12 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from statepath import lead_db, state_dir  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-STATE = Path(os.environ.get('PBT_DATA_DIR') or ROOT / 'data')
-DB = Path(os.environ.get('LEAD_DB') or STATE / 'leads.db')
+STATE = state_dir()
+DB = lead_db()
 
 # Лише статичні запити з параметрами (bandit B608): жодного складання SQL рядками.
 MARK_ELIGIBLE = """CREATE TEMP TABLE doomed AS SELECT l.id FROM leads l
