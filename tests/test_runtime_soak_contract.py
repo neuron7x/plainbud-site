@@ -99,6 +99,30 @@ def test_crm_rejects_complete_invalid_hmac_and_signed_invalid_payload():
         crm.stop()
 
 
+def test_a_request_to_another_path_is_foreign_and_never_counted_as_our_bad_hmac():
+    """CI 12.12 (прогін 48976483020): короткий прогін впав на hmac_failed, хоча зміна була лише в тесті зірочки. Сервер під
+    виміром знає лише адресу з випадковим маркером; запит на інший шлях — сторонній процес на тому самому порту
+    (повтор доставки з іншого тесту). Він рахується окремо як foreign_requests, а невірний HMAC на нашій адресі
+    лишається жорсткою відмовою (тест вище)."""
+    import urllib.error
+    import urllib.request
+    from tools.runtime_soak import SyntheticCRM
+
+    crm = SyntheticCRM()
+    try:
+        assert crm.url.rsplit('/', 1)[-1] != 'hook' and len(crm.url.rsplit('/', 1)[-1]) == 16, crm.url
+        stranger = urllib.request.Request(crm.url.rsplit('/', 1)[0], b'{"id":7}', {'X-PBT-Signature': 'a' * 64}, method='POST')
+        try:
+            urllib.request.urlopen(stranger, timeout=3)
+            assert False, 'foreign request accepted'
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 404, exc.code
+        result = crm.snapshot()
+        assert result['foreign_requests'] == 1 and result['invalid_hmac'] == 0 and result['http_status_counts'] == {}, result
+    finally:
+        crm.stop()
+
+
 def test_crm_incomplete_transport_fails_closed_and_is_separate_from_hmac():
     """Truncation outside kill is a failure; during kill it is measured and bounded."""
     import socket
