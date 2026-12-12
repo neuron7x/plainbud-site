@@ -203,6 +203,40 @@
    ]
   },
   {
+   "id": "M-BRIDGE-influence-line-wrong",
+   "task": "KARTA-BRIDGE",
+   "edits": [
+    {
+     "file": "web/js/karta-bridge.mjs",
+     "find": "m += loads[i] * (a <= x ? a * (span - x) / span : x * (span - a) / span);",
+     "replace": "m += loads[i] * (a <= x ? a * (span - x) / span : x * (span - x) / span);"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_bridge.test.cjs"
+   ],
+   "note": "Помилкова ордината лінії впливу моменту праворуч від перерізу: моменти завищені/занижені."
+  },
+  {
+   "id": "M-BRIDGE-one-direction-shear",
+   "task": "KARTA-BRIDGE",
+   "edits": [
+    {
+     "file": "web/js/karta-bridge.mjs",
+     "find": "    for (const dir of [1, -1]) {",
+     "replace": "    for (const dir of [1]) {"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_bridge.test.cjs"
+   ],
+   "note": "Поперечна сила рахується лише для одного напрямку руху: важка вісь позаду недооцінюється."
+  },
+  {
    "id": "M-CONTACTS-browser-drops-email-channel",
    "task": "WEB-07.T",
    "edits": [
