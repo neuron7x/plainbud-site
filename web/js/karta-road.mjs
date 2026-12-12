@@ -20,7 +20,9 @@ const LIMIT = Object.freeze([      // тег OSM, поле габаритів, �
   ['maxwidth', 'w', 'ширина', 'м'], ['maxlength', 'l', 'довжина', 'м'],
 ]);
 /* Межі здорового глузду для числа на знаку — ті самі, що в шарі знаків (ops/geo/overlays.py LIMITS; паритет у тесті).
-   Поза ними — помилка введення в OSM (3500 «тонн» — це кілограми, 420 «метрів» — сантиметри), а не обмеження. */
+   Понад верхню межу — помилка одиниць у записі OSM (3500 «тонн» — це кілограми, 420 «метрів» — сантиметри): число не
+   порівнюємо, а просимо перевірити на місці. Нижче нижньої межі — дивно мале, але все одно обмеження (міст 1 т,
+   проїзд 1,4 м): його порівнюємо з габаритами, щоб попередження «не проходить» не зникло, і окремо позначаємо як підозріле. */
 export const SANE = Object.freeze({ maxweight: Object.freeze([1, 200]), maxaxleload: Object.freeze([1, 30]), maxheight: Object.freeze([1.5, 8]),
   maxwidth: Object.freeze([1.5, 8]), maxlength: Object.freeze([3, 40]) });
 const HGV_OPEN = new Set(['yes', 'designated', 'permissive']);
@@ -63,11 +65,12 @@ export function describe(osm, dims = {}, engine) {
     const raw = tag(key);
     if (!raw) continue;
     const lim = number(raw, unit), [lo, hi] = SANE[key];
-    if (lim == null || lim < lo || lim > hi) {
+    if (lim == null || lim > hi) {
       warnings.push({ key: 'unparsed', text: `Обмеження «${label}» записано як «${raw}» — перевірте на місці.` });
       continue;
     }
     rows.push([`Обмеження: ${label}`, `${n(lim)} ${unit}`]);
+    if (lim < lo) warnings.push({ key: 'unparsed', text: `Обмеження «${label}» ${n(lim)} ${unit} — незвично мале значення: перевірте на місці.` });
     if (dim && truck[dim] > lim) {
       warnings.push({ key: 'over', text: `Автопоїзд не проходить: ${label} ${n(truck[dim])} ${unit} понад ${n(lim)} ${unit} на цій дорозі.` });
     } else if (!dim) {

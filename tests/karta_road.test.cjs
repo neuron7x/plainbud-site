@@ -77,10 +77,18 @@ test('число на знаку поза межами здорового глу
   assert.deepEqual(one({ maxheight: '4.2 t' }), [0, 'unparsed']);               // тонни у висоті
   assert.deepEqual(one({ maxweight: '30 m' }), [0, 'unparsed']);                // метри в масі
   assert.match(describe({ maxweight: '3500' }).warnings[0].text, /маса.*«3500».*перевірте на місці/);
-  for (const [key, [lo, hi]] of Object.entries(SANE)) {                         // межі включно; за межею — нерозібране
+  for (const [key, [lo, hi]] of Object.entries(SANE)) {                         // межі включно; понад верхню — нерозібране
     for (const inside of [lo, hi]) assert.equal(describe({ [key]: String(inside) }).rows.length, 1, `${key}=${inside}`);
-    for (const outside of [lo - 0.1, hi + 0.1]) assert.deepEqual(one({ [key]: outside.toFixed(1) }), [0, 'unparsed'], `${key}=${outside}`);
+    assert.deepEqual(one({ [key]: (hi + 0.1).toFixed(1) }), [0, 'unparsed'], `${key} понад ${hi}`);
   }
+  // рецензія PR 151: дивно мале — все одно обмеження; «не проходить» не зникає, а значення позначено як підозріле
+  for (const [osm, want] of [[{ maxheight: '1.4' }, 'over,unparsed'], [{ maxweight: '0.5' }, 'over,unparsed'], [{ maxwidth: '1.2' }, 'over,unparsed'],
+    [{ maxlength: '2.5' }, 'over,unparsed'], [{ maxaxleload: '0.8' }, 'axle,unparsed']]) {
+    const d = describe(osm);
+    assert.equal(d.rows.length, 1, JSON.stringify(osm));
+    assert.equal(d.warnings.map(w => w.key).sort().join(), want, JSON.stringify(osm));
+  }
+  assert.match(describe({ maxheight: '1.4' }).warnings.find(w => w.key === 'over').text, /висота 4 м понад 1,4 м/);
   assert.equal(number('4.2 t', 'м'), null); assert.equal(number('4,2 м', 'м'), 4.2); assert.equal(number('30 T', 'т'), 30); assert.equal(number('30', 'т'), 30);
   assert.deepEqual(describe({ width: '7 t' }).rows, [['Ширина проїзної частини', '7 t']]);       // чужа одиниця — дослівно, без «м»
   // ті самі межі, що в шарі знаків на карті: два розбирачі не можуть відповідати по-різному на одне значення

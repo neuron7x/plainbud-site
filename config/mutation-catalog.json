@@ -941,12 +941,29 @@
    "note": "maxheight=\"4.2 t\" читається як 4,2 м: одиниця не звіряється з видом обмеження."
   },
   {
+   "id": "M-KARTA-road-low-limit-hidden",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "    if (lim == null || lim > hi) {\n",
+     "replace": "    if (lim == null || lim < lo || lim > hi) {\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "Дивно мале, але справжнє обмеження (проїзд 1,4 м) не порівнюється з габаритами: «не проходить» зникає (рецензія PR 151)."
+  },
+  {
    "id": "M-KARTA-road-sanity-bounds-dropped",
    "task": "KARTA-ROAD",
    "edits": [
     {
      "file": "web/js/karta-road.mjs",
-     "find": "    if (lim == null || lim < lo || lim > hi) {\n",
+     "find": "    if (lim == null || lim > hi) {\n",
      "replace": "    if (lim == null) {\n"
     }
    ],
