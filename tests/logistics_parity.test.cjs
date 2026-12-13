@@ -21,7 +21,7 @@ test('вектори покривають кожну функцію ядер, м
   assert.ok(fs.existsSync(FILE), 'tests/contracts/logistics_vectors.json відсутній');
   const { cases } = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   const fns = new Set(cases.map(c => c.fn));
-  for (const fn of ['groupLimit', 'grossLimit', 'check', 'feeUah', 'describeGroup', 'envelope', 'compare']) assert.ok(fns.has(fn), fn);
+  for (const fn of ['groupLimit', 'grossLimit', 'check', 'feeUah', 'describeGroup', 'envelope', 'compare', 'number', 'describe', 'roadKind', 'summarize']) assert.ok(fns.has(fn), fn);
   const checks = cases.filter(c => c.fn === 'check' && c.out);
   assert.ok(checks.some(c => !c.out.permit) && checks.some(c => c.out.permit), 'є і законні, і з дозволом');
   assert.ok(checks.some(c => c.out.feePerKm == null) && checks.some(c => c.out.feePerKm > 0), 'є і визначена ставка, і «розраховує орган»');

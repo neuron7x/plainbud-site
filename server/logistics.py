@@ -9,6 +9,7 @@ web/js/karta-bridge.mjs один в один (ті самі формули в т
 from __future__ import annotations
 
 import math
+import re
 
 SOURCE = {'axles': 'ПДР п. 22.5 (ред. на 04.11.2026)', 'fee': 'постанова КМУ № 879, п. 30–31 (ставки ред. 21.07.2023)'}
 GROUP_GAP_M = 2.5
@@ -240,3 +241,140 @@ def compare(actual, reference, spans=SPANS):
         rows.append({'span': L, 'm': a['M'] / r['M'], 'v': a['V'] / r['V']})
     worst = max(x for row in rows for x in (row['m'], row['v']))
     return {'rows': rows, 'worst': js_round(worst * 1000) / 1000, 'worse': worst > 1 + 1e-9}
+
+
+# ── Теги дороги OSM і лист маршруту: порт web/js/karta-road.mjs (describe, number) і web/js/karta-sheet.mjs ──
+SURFACE = {
+    'asphalt': 'асфальт', 'concrete': 'бетон', 'concrete:plates': 'бетонні плити', 'concrete:lanes': 'бетонні колії',
+    'paving_stones': 'бруківка (плитка)', 'sett': 'бруківка', 'cobblestone': 'бруківка', 'unhewn_cobblestone': 'бруківка (необтесана)',
+    'paved': 'тверде покриття', 'compacted': 'ущільнений щебінь', 'fine_gravel': 'дрібний щебінь', 'gravel': 'щебінь',
+    'pebblestone': 'галька', 'unpaved': 'без твердого покриття', 'ground': 'ґрунт', 'dirt': 'ґрунт', 'earth': 'ґрунт', 'mud': 'багнюка',
+    'sand': 'пісок', 'grass': 'трава', 'wood': 'дерево', 'metal': 'метал', 'rock': 'скеля',
+}
+SMOOTHNESS = {
+    'excellent': 'відмінний', 'good': 'добрий', 'intermediate': 'задовільний', 'bad': 'поганий', 'very_bad': 'дуже поганий',
+    'horrible': 'жахливий (лише позашляховики)', 'very_horrible': 'дуже жахливий (лише трактори)', 'impassable': 'непроїзний',
+}
+TRACKTYPE = {'grade1': 'тверде', 'grade2': 'переважно тверде (щебінь)', 'grade3': 'змішане', 'grade4': 'переважно ґрунт',
+             'grade5': 'ґрунт або трава'}
+LIMIT = (('maxweight', 't', 'маса', 'т'), ('maxaxleload', None, 'навантаження на вісь', 'т'), ('maxheight', 'h', 'висота', 'м'),
+         ('maxwidth', 'w', 'ширина', 'м'), ('maxlength', 'l', 'довжина', 'м'))
+SANE = {'maxweight': (1, 200), 'maxaxleload': (1, 30), 'maxheight': (1.5, 8), 'maxwidth': (1.5, 8), 'maxlength': (3, 40)}
+HGV_OPEN = {'yes', 'designated', 'permissive'}
+_NUM = re.compile(r'\s*([0-9]+(?:[.,][0-9]+)?)\s*(t|т|m|м)?\s*', re.I)     # JS \d — лише ASCII-цифри; fullmatch = ^…$ JS
+_UNIT = {'t': 'т', 'т': 'т', 'm': 'м', 'м': 'м'}
+_STATE, _LOCAL = re.compile(r'[МНРТ]-'), re.compile(r'[ОС]-')
+LOCAL_T = 24
+
+
+def _c(v):
+    return js_num(v).replace('.', ',', 1)
+
+
+def number(text, unit=None):
+    """Число з тега обмеження (т / м або без одиниці); фути, «default», чужа одиниця → None."""
+    m = _NUM.fullmatch('' if text is None else str(text))
+    if not m or (unit and m.group(2) and _UNIT[m.group(2).lower()] != unit):
+        return None
+    return float(m.group(1).replace(',', '.'))
+
+
+def describe(osm, dims=None, engine=None):
+    """Рядки панелі й застереження для тегів лінії OSM і габаритів автопоїзда (describe у karta-road.mjs)."""
+    dims = dims or {}
+    rows, warnings = [], []
+    known = osm if isinstance(osm, dict) else {}
+    if known is not osm and not engine:
+        return {'rows': rows, 'warnings': warnings}
+
+    def tag(k):
+        v = known.get(k)
+        return v.strip() if isinstance(v, str) and v.strip() else None
+    surface, smooth, track = tag('surface'), tag('smoothness'), tag('tracktype')
+    if surface:
+        rows.append(['Покриття (OSM)', SURFACE.get(surface) or surface])
+    elif engine and not track:
+        rows.append(['Покриття', 'в OSM не записано' + (f"; оцінка рушія: {engine['surface']}" if engine.get('surface') else '')])
+    if smooth:
+        rows.append(['Стан покриття', SMOOTHNESS.get(smooth) or smooth])
+    if track and not surface:
+        rows.append(['Тип ґрунтівки', TRACKTYPE.get(track) or track])
+    if tag('lanes'):
+        rows.append(['Смуг', tag('lanes')])
+    if tag('width'):
+        w = number(tag('width'), 'м')
+        rows.append(['Ширина проїзної частини', f'{_c(w)} м' if w is not None else tag('width')])
+    if tag('maxspeed'):
+        rows.append(['Обмеження швидкості', f"{tag('maxspeed')} км/год" if re.fullmatch(r'[0-9]+', tag('maxspeed')) else tag('maxspeed')])
+
+    def on(k):
+        return tag(k) and tag(k) != 'no'
+    works = [name for name, flag in (('міст', on('bridge')), ('тунель', on('tunnel')), ('брід', on('ford')), ('платна дорога', on('toll'))) if flag]
+    if works:
+        rows.append(['Споруди', ', '.join(works)])
+    elif engine and engine.get('structure'):
+        rows.append(['Споруди', engine['structure']])
+    truck = {'h': 4, 'w': 2.55, 'l': 16.5, 't': 40, **dims}
+    for key, dim, label, unit in LIMIT:
+        raw = tag(key)
+        if not raw:
+            continue
+        lim = number(raw, unit)
+        lo, hi = SANE[key]
+        if lim is None or lim > hi:
+            warnings.append({'key': 'unparsed', 'text': f'Обмеження «{label}» записано як «{raw}» — перевірте на місці.'})
+            continue
+        rows.append([f'Обмеження: {label}', f'{_c(lim)} {unit}'])
+        if lim < lo:
+            warnings.append({'key': 'unparsed', 'text': f'Обмеження «{label}» {_c(lim)} {unit} — незвично мале значення: перевірте на місці.'})
+        have = truck.get(dim) if dim else None
+        if dim and _is_num(have) and have > lim:                          # габарити — числа (API їх перевіряє); null/немає — не порівнюємо
+            warnings.append({'key': 'over', 'text': f'Автопоїзд не проходить: {label} {_c(have)} {unit} понад {_c(lim)} {unit} на цій дорозі.'})
+        elif not dim:
+            warnings.append({'key': 'axle', 'text': f'Навантаження на вісь обмежено {_c(lim)} т: звірте зі схемою осей автопоїзда.'})
+    hgv = tag('hgv')
+    if hgv == 'no':
+        warnings.append({'key': 'over', 'text': 'Вантажним рух заборонено (hgv=no).'})
+    elif hgv == 'destination':
+        warnings.append({'key': 'local', 'text': 'Вантажним — лише під’їзд до місця призначення.'})
+    elif hgv == 'delivery':
+        warnings.append({'key': 'local', 'text': 'Вантажним — лише для завантаження чи розвантаження на цій дорозі.'})
+    elif hgv and hgv not in HGV_OPEN:
+        warnings.append({'key': 'local', 'text': f'Доступ вантажним обмежено: hgv={hgv} — уточніть дозвіл.'})
+    return {'rows': rows, 'warnings': warnings}
+
+
+def road_kind(ref):
+    first = ('' if ref is None else str(ref)).split(';')[0].strip()
+    return 'state' if _STATE.match(first) else 'local' if _LOCAL.match(first) else 'unknown'
+
+
+def _r1(v):
+    return js_round(v * 10) / 10
+
+
+def _num0(v):
+    return v if _is_num(v) else 0                                        # Number(x) || 0 для даних server/geo.py: sheet
+
+
+def summarize(sheet, dims=None):
+    """Зведення листа маршруту: км за типом дороги, без даних OSM, застереження з кілометром (summarize у karta-sheet.mjs)."""
+    dims = dims or {}
+    if not isinstance(sheet, dict) or not isinstance(sheet.get('runs'), list):
+        return None
+    kinds, issues, no_data = {'state': 0, 'local': 0, 'unknown': 0}, [], 0
+    for run in sheet['runs']:
+        length = _num0(run.get('km'))
+        osm = run.get('osm') if isinstance(run.get('osm'), dict) else None
+        kinds[road_kind(osm.get('ref') if osm else None)] += length
+        if not osm:
+            no_data += length
+            continue
+        for w in describe(osm, dims)['warnings']:
+            issues.append({'at': _r1(_num0(run.get('from_km'))), 'key': w['key'], 'text': w['text']})
+    t = 40 if dims.get('t') is None else dims['t']
+    if t > LOCAL_T and kinds['local'] > 0:
+        issues.insert(0, {'at': 0, 'key': 'over', 'text': f"{_c(_r1(kinds['local']))} км місцевими дорогами: там межа {LOCAL_T} т, "
+                                                          f"а маса {_c(t)} т — потрібен дозвіл або інший шлях."})
+    return {'km': _r1(_num0(sheet.get('km'))), 'complete': sheet.get('complete') is not False,
+            'kinds': {k: _r1(v) for k, v in kinds.items()}, 'noData': _r1(no_data), 'issues': issues}

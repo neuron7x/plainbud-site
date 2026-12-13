@@ -36,7 +36,8 @@ def _same(a, b, where):
 
 def _call(L, fn, args):
     table = {'groupLimit': L.group_limit, 'grossLimit': L.gross_limit, 'check': L.check, 'feeUah': L.fee_uah,
-             'describeGroup': L.describe_group, 'envelope': L.envelope, 'compare': L.compare}
+             'describeGroup': L.describe_group, 'envelope': L.envelope, 'compare': L.compare, 'number': L.number,
+             'describe': L.describe, 'roadKind': L.road_kind, 'summarize': L.summarize}
     return table[fn](*args)
 
 

@@ -5,6 +5,8 @@
    Детерміновано: псевдовипадкові схеми з фіксованим зерном + ручні межові випадки таблиць ПДР і № 879. */
 import * as A from '../web/js/karta-axles.mjs';
 import * as B from '../web/js/karta-bridge.mjs';
+import * as R from '../web/js/karta-road.mjs';
+import * as S from '../web/js/karta-sheet.mjs';
 
 function rng(seed) {                                       // mulberry32 — відтворюваний і в Python, але тут потрібен лише JS
   return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -70,6 +72,24 @@ export function build() {
   for (const [loads, gaps, span] of [[[10], [], 8], [[9, 9], [1.35], 10], [[1, 10, 1], [3, 3], 10], [[1, 20, 1], [10, 10], 5], [[7, 9, 9, 8, 8, 8], [3.6, 1.35, 4.2, 1.31, 1.31], 25], [[1], [], 0], [[1, 2], [1], 7]])
     run('envelope', [loads, B.positions(gaps), span], () => B.envelope(loads, B.positions(gaps), span));
   run('envelope', [[1, 2], [0], 7], () => B.envelope([1, 2], [0], 7));
+  // теги дороги OSM: числа знаків, одиниці, межі здорового глузду, доступ вантажних
+  for (const [text, unit] of [['4', 'м'], ['4.2', 'м'], ['4,2 м'], ['4.2 m', 'м'], ['4.2 t', 'м'], ['12 т', 'т'], ['12t', 'т'], ['3500', 'т'], ['14\'0"', 'м'], ['default', 'т'], ['none'], [''], [null], ['  7 Т ', 'т'], ['٣', 'т']])
+    run('number', [text, unit], () => R.number(text, unit));
+  const tagSets = [{}, { surface: 'asphalt', smoothness: 'good', lanes: '2', width: '7.5', maxspeed: '90' }, { surface: 'щось', tracktype: 'grade3' }, { tracktype: 'grade4' },
+    { bridge: 'yes', toll: 'no', ford: 'yes' }, { maxweight: '20' }, { maxweight: '3500' }, { maxweight: '0.5' }, { maxaxleload: '8' }, { maxheight: '3.8' }, { maxheight: '1.4' },
+    { maxwidth: '2,5 м' }, { maxlength: '12 m' }, { maxheight: '4.2 t' }, { hgv: 'no' }, { hgv: 'destination' }, { hgv: 'delivery' }, { hgv: 'agricultural' }, { hgv: 'yes' },
+    { maxspeed: 'UA:urban' }, { surface: ' ', maxweight: ' 40 ' }, { ref: 'М-03', maxweight: '40', maxheight: '4.5', maxwidth: '3', maxlength: '20', hgv: 'permit' }];
+  const dimSets = [{}, { h: 4.6, w: 3.2, l: 22, t: 55 }, { h: 3.5, t: 18 }, { t: 40.5, l: 12.5 }];
+  for (const osm of tagSets) for (const dims of dimSets) run('describe', [osm, dims], () => R.describe(osm, dims));
+  for (const engine of [{ surface: 'тверде, рівне', structure: 'міст' }, { surface: '' }]) for (const osm of [null, {}, { tracktype: 'grade2' }, { bridge: 'no' }])
+    run('describe', [osm, {}, engine], () => R.describe(osm, {}, engine));
+  for (const ref of ['М-03', 'Н-31;Е40', 'Р-17', 'Т-1709', 'О-170301', 'С-210615', 'E40', '', null, ' Т-17 ;М-03', 'M-03'])
+    run('roadKind', [ref], () => S.roadKind(ref));
+  const run_ = (from_km, km, osm) => ({ way: 1, from_km, km, class: 'primary', osm });
+  const sheets = [null, {}, { km: 0, runs: [], complete: true },
+    { km: 84.4, complete: true, runs: [run_(0, 3.2, { ref: 'О-170301' }), run_(3.2, 60.1, { ref: 'М-03', maxweight: '40' }), run_(63.3, 2, null), run_(65.3, 19.1, { ref: 'С-210615', hgv: 'destination', maxheight: '4' })] },
+    { km: 1200.5, complete: false, runs: [run_(0, 600.25, { ref: 'Н-31' }), run_(600.25, 600.25, { bridge: 'yes', maxweight: '25' })] }];
+  for (const sh of sheets) for (const dims of dimSets) run('summarize', [sh, dims], () => S.summarize(sh, dims));
   return { _: 'Золоті вектори логістичних ядер (tools/logistics_vectors.mjs). JS і Python мусять давати рівно це; числа з рухомою комою — з допуском 1e-12 відносно.', cases };
 }
 

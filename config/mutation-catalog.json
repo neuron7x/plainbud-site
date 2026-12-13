@@ -1468,6 +1468,21 @@
    "note": "Python-порт округлює банківським round(): x,5 → до парного; розходиться з Math.round JS."
   },
   {
+   "id": "M-LOGISTICS-py-local-ref-is-state",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "_STATE, _LOCAL = re.compile(r'[МНРТ]-'), re.compile(r'[ОС]-')",
+     "replace": "_STATE, _LOCAL = re.compile(r'[МНРТОС]-'), re.compile(r'[ОС]-')"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Місцеві дороги (О-, С-) рахуються державними: км для плати й межа 24 т хибні."
+  },
+  {
    "id": "M-LOGISTICS-py-mass-band-inclusive",
    "task": "LOGISTICS-PY",
    "edits": [
@@ -1511,6 +1526,21 @@
     "tests/test_logistics_parity.py"
    ],
    "note": "Порт не подвоює ставку строєних осей з одиночними шинами (№ 879 п. 31)."
+  },
+  {
+   "id": "M-LOGISTICS-py-unicode-digits",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "_NUM = re.compile(r'\\s*([0-9]+(?:[.,][0-9]+)?)\\s*(t|т|m|м)?\\s*', re.I)",
+     "replace": "_NUM = re.compile(r'\\s*(\\d+(?:[.,]\\d+)?)\\s*(t|т|m|м)?\\s*', re.I)"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Порт приймає не-ASCII цифри (\\d Python ширший за \\d JS): «٣» стає обмеженням 3 т."
   },
   {
    "id": "M-MEDIA-cine-ignores-power",
