@@ -149,6 +149,8 @@ def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understa
     """Рецензія PR 191: обрізаний лист (complete=false) знає лише частину км державними — плата з них занижена.
     Тоді state_km і гривні — None, а примітка пояснює чому. Повний лист — плата рахується."""
     import types
+    from pathlib import Path
+    assert (Path(__file__).resolve().parents[1] / 'server' / 'logistics_api.py').exists(), 'server/logistics_api.py відсутній'
     import server.geo as real
     import server.logistics_api as api
     runs = [{'from_km': 0, 'km': 50.0, 'osm': {'ref': 'М-03', 'class': 'primary'}}]
@@ -172,6 +174,7 @@ def test_the_endpoint_runs_under_the_shared_map_deadline():
     спільний бюджет GEO_DEADLINE_S і довше тримали слоти карти."""
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / 'server' / 'app.py').read_text(encoding='utf-8')
+    assert 'def logistics_assess' in src, 'кінцевої точки логістики немає'
     body = src[src.index('def logistics_assess'):]
     body = body[:body.index('\n    def ', 1)]
     assert body.index('_geo.begin(GEO_DEADLINE_S)') < body.index('_logistics_api.assess(body, _geo)')
