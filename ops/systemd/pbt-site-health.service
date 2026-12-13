@@ -11,4 +11,8 @@ ConditionPathExists=!%h/.local/state/pbt-power-guard/stopped.json
 Type=oneshot
 WorkingDirectory=%h/plainbud-site
 Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
+# Аудит 13.12 (О2): коли сторож живлення CRM прибирає маркер, він запускає лише pbt-site — рушій карти лишався вимкненим, і
+# карта відповідала 503 без кінця. Щохвилинний такт здоров'я піднімає й рушій. start ідемпотентний; власні умови юніта
+# рушія (немає даних, стоїть маркер сторожа) його не пускають; «-» — збій старту рушія не валить перевірку сайту.
+ExecStartPre=-/usr/bin/systemctl --user start --no-block plainbud-geo.service
 ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || exec /usr/bin/systemctl --user restart pbt-site.service; exit $rc'
