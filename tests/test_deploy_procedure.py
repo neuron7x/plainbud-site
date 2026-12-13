@@ -491,8 +491,8 @@ def test_smoke_intake_with_a_database_reddens_when_a_refused_form_is_still_store
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Leaky)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     import inspect
-    check = _smoke_module().check_intake
-    assert 'db_path' in inspect.signature(check).parameters, 'intake не вміє судити базу'
+    check = getattr(_smoke_module(), 'check_intake', None)
+    assert check is not None and 'db_path' in inspect.signature(check).parameters, 'intake не вміє судити базу'
     try:
         ok, detail = check(f'http://127.0.0.1:{srv.server_port}', db_path)
     finally:
