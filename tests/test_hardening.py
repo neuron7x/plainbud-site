@@ -449,6 +449,22 @@ def test_media_symlink_out_of_web_is_404(srv, tmp_path):
 
 
 
+def test_versioned_styles_and_scripts_are_immutable_so_a_repeat_visit_asks_nothing(srv):
+    """Аудит 13.12 Ф3: css/ і js/ ішли без версії — повторний візит перепитував 6–11 файлів (304), FCP +1 RTT (≈0,56 с).
+    Тепер розмітка посилається на ?v=<sha256[:12] вмісту> → рік + immutable; без версії (те, що JS вантажить сам) — no-cache."""
+    import hashlib
+    s = srv()
+    for page, prefix in (('index.html', ''), ('404.html', '/')):
+        html = (ROOT / 'web' / page).read_text(encoding='utf-8')
+        for rel in ('css/fonts.css', 'css/site.css') + (('js/data.js', 'js/site.js') if page == 'index.html' else ()):
+            v = hashlib.sha256((ROOT / 'web' / rel).read_bytes()).hexdigest()[:12]
+            assert f'{prefix}{rel}?v={v}' in html, (page, rel)
+            st, h, _ = _get(s.base, f'/{rel}?v={v}')
+            assert st == 200 and h['Cache-Control'] == 'public, max-age=31536000, immutable', (rel, h['Cache-Control'])
+            st, h, _ = _get(s.base, f'/{rel}')
+            assert st == 200 and h['Cache-Control'] == 'no-cache', (rel, h['Cache-Control'])
+
+
 def test_versioned_media_and_fonts_are_immutable_and_unversioned_revalidate(srv):
     """Аудит 2 (D9): /media/ і /fonts/ віддавались на 7 днів без immutable й без версій у назві — після деплою стара
     медіа жила тиждень. Тепер ?v=<sha256[:12] вмісту> → рік + immutable; без версії або з чужою — no-cache."""
