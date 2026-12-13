@@ -2164,6 +2164,21 @@
    ]
   },
   {
+   "id": "M-OPS-geo-left-down-after-guard",
+   "task": "OPS-HEALTH",
+   "edits": [
+    {
+     "file": "ops/systemd/pbt-site-health.service",
+     "find": "ExecStartPre=-/usr/bin/systemctl --user start --no-block plainbud-geo.service\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_health_watchdog.py::test_the_health_tick_also_brings_the_map_engine_back_after_a_guard_stop"
+   ],
+   "note": "Після зупинки сторожем живлення рушій карти не піднімається: карта відповідає 503, доки хтось не запустить руками."
+  },
+  {
    "id": "M-OPS-health-one-probe-decides",
    "task": "OPS-HEALTH",
    "edits": [
@@ -2372,6 +2387,21 @@
     "tests/test_listen_backlog.py"
    ],
    "note": "Черга прийому знову 5: сплеск з'єднань чекає повтору SYN 1 с (p99 1,85 с при 50 клієнтах)."
+  },
+  {
+   "id": "M-SERVER-log-raw-path",
+   "task": "OPS-LOG",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                 route_class(getattr(self, 'path', '') or ''), ttfb)",
+     "replace": "                 getattr(self, 'path', '') or '', ttfb)"
+    }
+   ],
+   "oracle": [
+    "tests/test_access_log.py"
+   ],
+   "note": "Журнал знову пише сирий шлях запиту — разом із ним телефони й адреси з параметрів (PII)."
   },
   {
    "id": "M-SITE-active-chip-rerenders",
