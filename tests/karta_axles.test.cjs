@@ -30,7 +30,14 @@ test('межі груп осей — рівно за таблицею ПДР 22.
 });
 
 test('маса: тягач 2+2 — 36 т, інші тягачі з напівпричепом — 40 т на державних, 24 т на місцевих', async () => {
-  const { grossLimit } = await load();
+  const { grossLimit, check } = await load();
+  // одиночний автомобіль (рецензія PR 165): 2 осі — 18 / 14, 3 — 25 / 21, 4 — 32 / 24; 5+ — не нормовано
+  assert.deepEqual([2, 3, 4].map(n => grossLimit(n, 0, 'state')), [18, 25, 32]);
+  assert.deepEqual([2, 3, 4].map(n => grossLimit(n, 0, 'local')), [14, 21, 24]);
+  assert.equal(grossLimit(5, 0, 'state'), null);
+  const rigid = check({ axles: [{ t: 10 }, { t: 10 }], gaps: [4] });
+  assert.equal(rigid.grossLimit, 18); assert.equal(rigid.permit, true);      // 20 т на двовісному — дозвіл, а не «в нормі»
+  assert.equal(check({ axles: [{ t: 8 }, { t: 9 }], gaps: [4] }).permit, false);
   assert.equal(grossLimit(2, 2, 'state'), 36);
   assert.equal(grossLimit(2, 3, 'state'), 40);
   assert.equal(grossLimit(3, 3, 'state'), 40);

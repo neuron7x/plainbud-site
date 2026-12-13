@@ -31,9 +31,15 @@ export function groupLimit(g, road) {
   return null;                                            // 4 і більше осей поспіль — схема на розсуд органу (№ 879 п. 31)
 }
 
-/** Межа загальної маси, т: тягач із напівпричепом за кількістю осей (ПДР 22.5б); інше — 40 / 24.
- *  @param {number} tractorAxles  @param {number} trailerAxles  @param {'state'|'local'} road */
+/** Межа загальної маси, т (ПДР 22.5б). Без осей напівпричепа — одиночний автомобіль: 2 осі — 18 / 14, 3 осі — 25 / 21,
+ *  4 осі — 32 / 24 (особливі рядки 26 т і 38 т вимагають умов, яких схема не описує, — береться суворіша межа).
+ *  Тягач із напівпричепом: 2 + 2 — 36 т; інші — 40 т; на місцевих — 24 т. 5+ осей без напівпричепа — таблиця не нормує.
+ *  @param {number} tractorAxles  @param {number} trailerAxles  @param {'state'|'local'} road  @returns {number | null} */
 export function grossLimit(tractorAxles, trailerAxles, road) {
+  if (trailerAxles === 0) {
+    const rigid = { 2: [18, 14], 3: [25, 21], 4: [32, 24] }[tractorAxles];
+    return rigid ? rigid[road === 'state' ? 0 : 1] : null;
+  }
   if (road === 'local') return 24;
   if (tractorAxles === 2 && trailerAxles === 2) return 36;
   return 40;
@@ -73,8 +79,8 @@ export function check(truck, road = 'state') {
   const gl = grossLimit(tractor, trailer, road);
   const rows = gs.map(g => { const limit = groupLimit(g, road); return { ...g, limit, overPct: limit == null ? null : Math.max(0, (g.load / limit - 1) * 100) }; });
   const overDims = [(truck.h ?? 4) > 4 && 'висота', (truck.w ?? 2.55) > 2.6 && 'ширина', (truck.l ?? 16.5) > 18.75 && 'довжина'].filter(Boolean);
-  const undefinedNorm = rows.some(r => r.limit == null);
-  const permit = mass > gl || rows.some(r => r.overPct > 0) || overDims.length > 0 || undefinedNorm;
+  const undefinedNorm = gl == null || rows.some(r => r.limit == null);
+  const permit = (gl != null && mass > gl) || rows.some(r => r.overPct > 0) || overDims.length > 0 || undefinedNorm;
   let fee = 0;
   const unknown = [];                                     // чому ставку не визначено — усі причини, не лише перша
   if (mass > 40) {
