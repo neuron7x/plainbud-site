@@ -39,7 +39,7 @@
 | `web/js/site.js`, `web/js/dom.js`, `web/js/physics.js`, `web/js/clock.js`, `web/js/blueprint.js`, `web/js/cine.js`, `web/js/assistant.js` | Головна сторінка: форма заявки, рух, креслення, відео, асистент |
 | `web/js/data.js` | **Згенерований** (розділ 7) |
 | `web/js/karta.js`, `web/js/karta-style.js` | Сторінка карти: DOM і стиль MapLibre |
-| `web/js/karta-norms.mjs`, `web/js/karta-road.mjs`, `web/js/karta-travel.mjs`, `web/js/karta-sheet.mjs`, `web/js/karta-axles.mjs` | Чисті ядра карти без DOM: норми габаритів, теги дороги, час і зона. Взірець: логіка в ядрі з Node-тестом, DOM-файл тонкий |
+| `web/js/karta-norms.mjs`, `web/js/karta-road.mjs`, `web/js/karta-travel.mjs`, `web/js/karta-bridge.mjs`, `web/js/karta-sheet.mjs`, `web/js/karta-axles.mjs` | Чисті ядра карти без DOM: норми габаритів, теги дороги, час і зона. Взірець: логіка в ядрі з Node-тестом, DOM-файл тонкий |
 | `web/js/quote.js` | Ядро оцінки вартості; сторінки його не вантажать (`docs/QUOTE_PILOT.md`) |
 
 **Потік заявки:** форма або асистент → `POST /api/lead` → `server/domain.py` → рядок `leads` і рядки `outbox` в одній
