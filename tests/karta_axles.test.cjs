@@ -88,3 +88,14 @@ test('властивість: більше навантаження на буд�
     }
   }
 });
+
+test('аудит 13.12: сума групи без шуму рухомої коми (до грама) — 6,98 + 9,08 + 7,94 = 24 т рівно на межі; 24,0004 т — уже перевищення', async () => {
+  const { check } = await load();
+  const r = check({ axles: [{ t: 7 }, { t: 9 }, { t: 6.98, trailer: true }, { t: 9.08, trailer: true }, { t: 7.94, trailer: true }], gaps: [3.6, 6, 1.35, 1.35] });
+  const tri = r.groups[2];
+  assert.equal(tri.load, 24); assert.equal(tri.limit, 24); assert.equal(tri.overPct, 0);   // без округлення: 24.000000000000004 і «перевищення 0 %»
+  assert.equal(r.permit, false); assert.equal(r.feePerKm, 0);
+  // рецензія PR 179: округлення не мусить ховати справжнє перевищення в долях кілограма
+  const over = check({ axles: [{ t: 7 }, { t: 9 }, { t: 8.0004, trailer: true }, { t: 8, trailer: true }, { t: 8, trailer: true }], gaps: [3.6, 6, 1.35, 1.35] });
+  assert.equal(over.groups[2].load, 24.0004); assert.ok(over.groups[2].overPct > 0); assert.equal(over.permit, true);
+});
