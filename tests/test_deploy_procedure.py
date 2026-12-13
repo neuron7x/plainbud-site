@@ -555,3 +555,18 @@ def _smoke_module():
     spec = importlib.util.spec_from_file_location('smoke_for_test', _exists(SMOKE))
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     return module
+
+
+def test_caddy_can_be_pinned_to_one_address_when_443_is_held_elsewhere():
+    """CI 13–14.12: раннер GitHub тримає 127.0.0.2:443 (outbound-proxy), і Caddy на всіх інтерфейсах падав
+    «bind: address already in use». Факт PBT_CADDY_BIND (лише IP) → default_bind; без нього — як і було."""
+    template = (ROOT / 'ops' / 'deploy' / 'Caddyfile.template').read_text(encoding='utf-8')
+    pinned = deploy.render_caddyfile(template, {**GOOD, 'PBT_CADDY_BIND': '127.0.0.1'})
+    assert '\tdefault_bind 127.0.0.1\n' in pinned, pinned[:400]
+    both = deploy.render_caddyfile(template, {**GOOD, 'PBT_CADDY_BIND': '127.0.0.1', 'PBT_ACME_EMAIL': 'ops@synthetic-owner-site.com.ua'})
+    assert '{\n\temail ops@synthetic-owner-site.com.ua\n\tdefault_bind 127.0.0.1\n}\n' in both
+    assert 'default_bind' not in deploy.render_caddyfile(template, GOOD)                 # власник без факту — без змін
+    for bad in ('localhost', '127.0.0.1 :443', '0.0.0.0\n\tadmin off', 'x'):
+        assert deploy.check_facts({**GOOD, 'PBT_CADDY_BIND': bad}), bad              # лише IP: без ін'єкції в Caddyfile
+    workflow = (ROOT / '.github' / 'workflows' / 'deploy-e2e.yml').read_text(encoding='utf-8')
+    assert 'PBT_CADDY_BIND=127.0.0.1' in workflow

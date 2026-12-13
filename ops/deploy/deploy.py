@@ -109,6 +109,12 @@ def check_facts(facts, sha=None):
         match = EMAIL_RE.fullmatch(email)
         if not match or domain_problem(match.group(1).lower()):
             problems.append('PBT_ACME_EMAIL некоректна або в зарезервованій зоні')
+    bind = facts.get('PBT_CADDY_BIND', '')
+    if bind:
+        try:
+            ipaddress.ip_address(bind)
+        except ValueError:
+            problems.append('PBT_CADDY_BIND — лише IP-адреса (default_bind Caddy)')
     return problems
 
 
@@ -116,7 +122,12 @@ def render_caddyfile(template, facts):
     if check_facts({**facts, 'PBT_AUTHORIZED_SHA': '0' * 40}):
         raise Refusal('факти власника невалідні — Caddyfile не рендериться')
     email = facts.get('PBT_ACME_EMAIL', '')
-    global_block = '{\n\temail ' + email + '\n}\n' if email else ''
+    # PBT_CADDY_BIND (необов'язковий): адреса, на якій Caddy слухає 80/443. Типово — усі інтерфейси (сервер власника).
+    # Потрібен, коли :443 на іншій адресі вже зайнятий: раннер GitHub тримає 127.0.0.2:443 (outbound-proxy) — прогони
+    # 48965509842 і 49176058057 падали «bind: address already in use» без жодної вади коду.
+    bind = facts.get('PBT_CADDY_BIND', '')
+    options = ([f'\temail {email}'] if email else []) + ([f'\tdefault_bind {bind}'] if bind else [])
+    global_block = '{\n' + '\n'.join(options) + '\n}\n' if options else ''
     out = template.replace('@@GLOBAL@@', global_block).replace('@@DOMAIN@@', facts['PBT_DOMAIN'])
     if '@@' in out:
         raise Refusal('у шаблоні Caddyfile лишився незаповнений плейсхолдер')
