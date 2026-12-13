@@ -1619,6 +1619,9 @@ class Server(ThreadingHTTPServer):
     повертається у finally самого потоку; не отримали за CONN_SLOT_WAIT с — з'єднання закривається."""
     def __init__(self, addr, handler, max_conn=128, slot_wait=10.0):
         self._slots, self.max_conn, self.slot_wait = threading.BoundedSemaphore(max_conn), max_conn, slot_wait
+        # Черга прийому ядра (listen backlog): типова 5 у socketserver. Сплеск з'єднань (сторінка = 8–13 файлів, HTTP/1.0)
+        # переповнював її, ядро відкидало SYN, і клієнт чекав повтору 1 с: p99 при 50 клієнтах 1,85 с проти 29 мс (аудит 13.12).
+        self.request_queue_size = max(max_conn, 128)
         super().__init__(addr, handler)
 
     def process_request(self, request, client_address):

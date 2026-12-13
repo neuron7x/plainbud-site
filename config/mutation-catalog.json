@@ -1820,6 +1820,21 @@
    ]
   },
   {
+   "id": "M-SERVER-listen-backlog-default",
+   "task": "SERVER-PERF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        self.request_queue_size = max(max_conn, 128)\n",
+     "replace": "        self.request_queue_size = 5\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_listen_backlog.py"
+   ],
+   "note": "Черга прийому знову 5: сплеск з'єднань чекає повтору SYN 1 с (p99 1,85 с при 50 клієнтах)."
+  },
+  {
    "id": "M-STATIC-nul-path-unhandled",
    "task": "STATIC-PATH",
    "edits": [
