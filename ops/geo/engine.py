@@ -43,7 +43,7 @@ def make_handler(actor_for_thread, gate):
                 req = json.loads(self.rfile.read(n))
             except ValueError:
                 return self._send(400, {'error': 'json'})
-            if not gate.acquire(timeout=10):
+            if not gate.acquire(timeout=3):              # фасад сайту чекає ≤ 8 с на весь запит: довше чекати слот — рахувати покинуте
                 return self._send(503, {'error': 'busy'})
             try:
                 out = getattr(actor_for_thread(), action)(req)

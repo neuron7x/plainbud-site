@@ -825,11 +825,12 @@ class PerClient:
 _media = PerClient(MEDIA_PER_CLIENT)                           # спільний лічильник /media/ і тайлів карти
 media_acquire, media_release = _media.acquire, _media.release
 
-# Запити карти, що йдуть у рушій маршрутів (до 12 с на слот), мають стелю одночасності: від одного клієнта й з усього
+# Запити карти, що йдуть у рушій маршрутів (спільний дедлайн GEO_DEADLINE_S на запит), мають стелю одночасності: від одного клієнта й з усього
 # сайту. Понад стелю — негайна відмова, а не черга: потік-з'єднання повертається статиці й заявкам (аудит 12.12).
 GEO_ENGINE_CALLS = frozenset({'route', 'locate', 'iso'})
 GEO_PER_CLIENT = int(ENV('GEO_PER_CLIENT') or 6)                # клік = locate + route, далі зона; запас на швидкі кліки
 GEO_PARALLEL = int(ENV('GEO_PARALLEL') or 12)
+GEO_DEADLINE_S = float(ENV('GEO_DEADLINE_S') or 8)          # усі виклики рушія одного запиту разом (server/geo.py: begin)
 if not (1 <= GEO_PER_CLIENT <= GEO_PARALLEL <= 64):
     raise ValueError('GEO_PER_CLIENT 1..GEO_PARALLEL, GEO_PARALLEL ..64')
 _geo_clients, _geo_slots = PerClient(GEO_PER_CLIENT), threading.BoundedSemaphore(GEO_PARALLEL)
@@ -1475,6 +1476,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def geo_answer(self, name, ip):
         """(код, тіло JSON) для /api/geo/<name>; жоден вхід не дає винятку назовні."""
+        _geo.begin(GEO_DEADLINE_S)
         try:
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query, max_num_fields=8))
             if name == 'meta':
