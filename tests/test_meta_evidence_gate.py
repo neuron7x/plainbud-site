@@ -597,3 +597,76 @@ def test_junit_without_complete_case_identity_is_rejected(missing):
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         with pytest.raises(gate.Rejected, match='junit_testcase_identity_missing'):
             gate.junit(z, 'junit.xml', 6, [{'id': test_id, 'min_cases': 6}])
+
+
+# ─── Обсяг витримки (аудит CI 13.12 №2, рецензія PR 189): smoke доводить PR лише тоді, коли сам перевіряльник, перерахувавши
+#     зміни base..head, бачить, що витримка їх не міряє; main — завжди повні 1800 с; повна витримка приймається скрізь. ───
+PAGES_ONLY = ['web/css/site.css', 'docs/MAP.md']
+
+
+def _scoped(meta, directory, policy, changed):
+    with patch.object(gate, 'media_report_at', return_value=MEDIA_REPORT, create=True):
+        return gate.verify_manifest(meta, directory, policy, HEAD, BASE, EVIDENCE_POLICY, REQUIRED_TESTS, CATALOG_RAW,
+                                    source_locks=SOURCE_LOCKS, changed_paths=changed)
+
+
+def _with_smoke(state, *, duration=8.2, n=24):
+    meta, policy, directory, contents = copy.deepcopy(state[0]), copy.deepcopy(state[1]), state[2], copy.deepcopy(state[3])
+    assert hasattr(gate, 'SOAK_FLOORS'), 'перевіряльник не знає профілю smoke'
+    policy['smoke'] = {'minimum_duration_s': 8, 'minimum_accepted': 24}
+    d = json.loads(contents['soak']['soak-evidence.json'])
+    d.update(profile='smoke', accepted_leads=n, observed_duration_s=duration, api_latency_samples_ms=[1.] * n,
+             rss_sample_epochs_kib=[[30000] * 2, [30100] * 2], child_rss_sample_epochs_kib=[[0] * 2, [0] * 2],
+             child_process_sample_epochs=[[0] * 2, [0] * 2], rss_peak_kib=30100, rss_growth_max_kib=0,
+             tree_vm_rss_sum_peak_kib=30100, observed_child_processes_peak=0,
+             outbox={'leads': n, 'pending': 0, 'delivered': n, 'failed': 0})
+    d['crm'].update(observed_distinct_leads=n, total_webhook_attempts=n, http_status_counts={'200': n})
+    contents['soak']['soak-evidence.json'] = json.dumps(d).encode()
+    path = directory / 'soak.zip'; path.write_bytes(pack(contents['soak']))
+    meta['artifacts']['soak']['sha256'] = sha(path.read_bytes())
+    return meta, policy, directory
+
+
+def test_a_short_soak_certifies_a_pull_request_only_when_the_verifier_itself_finds_nothing_it_measures(state):
+    meta, policy, directory = _with_smoke(state)
+    result = _scoped(meta, directory, policy, PAGES_ONLY)
+    assert result['status'] == 'PASS' and result['soak']['profile'] == 'smoke'
+    for changed in (PAGES_ONLY + ['server/app.py'], ['requirements.txt'], ['web/js/data.js'], None):   # None — переліку немає
+        with pytest.raises(gate.Rejected, match='soak_head_profile'):
+            _scoped(meta, directory, policy, changed)
+
+
+def test_main_is_never_certified_by_a_short_soak(state):
+    def to_main(meta):
+        meta = copy.deepcopy(meta)
+        meta['target'] = {'kind': 'push', 'pr_number': None, 'ref': EVIDENCE_POLICY['main_ref']}
+        del meta['artifacts']['baseline']
+        for run in meta['runs'].values():
+            run['event'] = 'push'
+            run['jobs'].pop('Independent exact-main make gate (no main mutation)', None)
+        return meta
+    full_meta, full_policy, full_dir, _ = state                     # контроль: та сама ціль main з повною витримкою — PASS
+    assert _scoped(to_main(full_meta), full_dir, full_policy, PAGES_ONLY)['status'] == 'PASS'
+    meta, policy, directory = _with_smoke(state)
+    with pytest.raises(gate.Rejected, match='soak_head_profile'):
+        _scoped(to_main(meta), directory, policy, PAGES_ONLY)
+
+
+def test_a_full_soak_still_certifies_a_pull_request_that_only_needed_the_short_one(state):
+    meta, policy, directory, _ = state
+    assert _scoped(meta, directory, policy, PAGES_ONLY)['soak']['profile'] == 'soak'
+
+
+@pytest.mark.parametrize('duration,n,budget', [(7.9, 24, 1), (8.2, 23, 1)], ids=['short', 'few'])
+def test_a_diluted_budget_cannot_lower_the_short_soak_floor(state, duration, n, budget):
+    meta, policy, directory = _with_smoke(state, duration=duration, n=n)
+    policy['smoke'] = {'minimum_duration_s': budget, 'minimum_accepted': budget}
+    with pytest.raises(gate.Rejected):
+        _scoped(meta, directory, policy, PAGES_ONLY)
+
+
+def test_scope_comes_from_git_and_an_unknown_range_demands_the_full_soak():
+    assert hasattr(gate, 'soak_profile'), 'перевіряльник не рахує обсяг сам'
+    assert gate.soak_profile('pull_request', '0' * 40, '1' * 40) == 'soak'          # git не знає таких комітів — повна
+    assert gate.soak_profile('push', BASE, HEAD, PAGES_ONLY) == 'soak'
+    assert gate.soak_profile('pull_request', BASE, HEAD, PAGES_ONLY) == 'smoke'

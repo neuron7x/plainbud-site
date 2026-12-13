@@ -29,8 +29,8 @@ def scope(event, changed):
     return 'soak' if any(path == p or path.startswith(p) for path in changed for p in FULL) else 'smoke'
 
 
-def changed_paths(base, head):
-    out = subprocess.run(['git', 'diff', '--name-only', base, head], capture_output=True, text=True, check=False)
+def changed_paths(base, head, cwd=None):
+    out = subprocess.run(['git', 'diff', '--name-only', base, head], cwd=cwd, capture_output=True, text=True, check=False)
     return None if out.returncode else [line for line in out.stdout.splitlines() if line]
 
 

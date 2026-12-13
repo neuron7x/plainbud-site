@@ -1150,6 +1150,51 @@
    ]
   },
   {
+   "id": "M-EVIDENCE-short-soak-certifies-main",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": "tools/meta_evidence_gate.py",
+     "find": "    if kind != 'pull_request':\n        return 'soak'\n    if changed is _FROM_GIT:",
+     "replace": "    if changed is _FROM_GIT:"
+    }
+   ],
+   "oracle": [
+    "tests/test_meta_evidence_gate.py::test_main_is_never_certified_by_a_short_soak"
+   ],
+   "note": "8-секундна витримка доводить main замість 30-хвилинної."
+  },
+  {
+   "id": "M-EVIDENCE-short-soak-floor-from-budget",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": "tools/meta_evidence_gate.py",
+     "find": "SOAK_FLOORS = {'soak': (1800, 3000, 90), 'smoke': (8, 24, 1)}",
+     "replace": "SOAK_FLOORS = {'soak': (1800, 3000, 90), 'smoke': (0, 1, 1)}"
+    }
+   ],
+   "oracle": [
+    "tests/test_meta_evidence_gate.py::test_a_diluted_budget_cannot_lower_the_short_soak_floor"
+   ],
+   "note": "Розбавлений бюджет узаконює витримку коротшу за 8 с."
+  },
+  {
+   "id": "M-EVIDENCE-short-soak-ignores-scope",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": "tools/meta_evidence_gate.py",
+     "find": "        soak=verify_soak(soak_report,policy,expected_head,\n                         'soak' if required_profile=='soak' or soak_report.get('profile')=='soak' else 'smoke')",
+     "replace": "        soak=verify_soak(soak_report,policy,expected_head,soak_report.get('profile'))"
+    }
+   ],
+   "oracle": [
+    "tests/test_meta_evidence_gate.py::test_a_short_soak_certifies_a_pull_request_only_when_the_verifier_itself_finds_nothing_it_measures"
+   ],
+   "note": "Квитанція сама обирає профіль: PR зі змінами сервера доводиться 8-секундною витримкою."
+  },
+  {
    "id": "M-GEO-engine-calls-queue-instead-of-refusal",
    "task": "GEO-CEILING",
    "edits": [
