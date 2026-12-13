@@ -1,0 +1,66 @@
+# Рушій маршрутів карти (ops/geo/engine.py, Valhalla) на сервері під системним менеджером. Ставить ops/deploy/deploy.py
+# разом з іншими юнітами; дані й venv — ops/geo/install.py --system у /var/lib/pbt-site/geo. Доки даних немає, юніт
+# стоїть за ConditionPathExists, а карта чесно відповідає «маршрути недоступні» (503), сайт працює.
+# Ідентичність і пісочниця — як у pbt-site.service (спільний DynamicUser і StateDirectory: сайт читає ті самі файли);
+# слухає лише 127.0.0.1:4181. Пісочницю на справжньому рушії ще не виміряно (MemoryDenyWriteExecute з pyvalhalla).
+[Unit]
+Description=ПЛЕЙНБУД geo engine — Valhalla на 127.0.0.1:4181 (лише для server/geo.py)
+After=network-online.target
+ConditionPathExists=/var/lib/pbt-site/geo/valhalla_tiles.tar
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+WatchdogSec=90
+TimeoutStartSec=180
+DynamicUser=yes
+User=pbt-site
+Group=pbt-site
+StateDirectory=pbt-site
+StateDirectoryMode=0700
+WorkingDirectory=/opt/pbt-site/current
+ExecStart=/var/lib/pbt-site/geo/venv/bin/python ops/geo/engine.py --tiles /var/lib/pbt-site/geo/valhalla_tiles.tar --parallel 2
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+KeyringMode=private
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryHigh=1000M
+MemoryMax=1500M
+TasksMax=64
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target
