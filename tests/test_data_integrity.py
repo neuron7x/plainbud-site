@@ -8,6 +8,7 @@ import resource
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 import urllib.error
@@ -141,8 +142,12 @@ def _server_process(db, port, **env):
     e = {**os.environ, 'PORT': str(port), 'HOST': '127.0.0.1', 'LEAD_DB': str(db), 'RATE_ANY_10MIN': '100000',
          'RATE_LEAD_10MIN': '100000', 'RATE_LEAD_DAY': '100000', 'TELEGRAM_BOT_TOKEN': '', 'LEAD_WEBHOOK_URL': '',
          'LEAD_WEBHOOK_SECRET': '', 'DELIVERY_WORKER': '0', **env}
-    p = subprocess.Popen([sys.executable, str(HARNESS)], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(100):
+    # 13.12 (як Srv у test_leads.py): stderr — у файл і в текст помилки; процес, що помер, — одразу причина; повільний — до 20 с.
+    err_fd, err_path = tempfile.mkstemp(prefix='pbt-harness-err-')
+    with os.fdopen(err_fd, 'wb') as err:
+        p = subprocess.Popen([sys.executable, str(HARNESS)], env=e, stdout=subprocess.DEVNULL, stderr=err)
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline and p.poll() is None:
         try:
             urllib.request.urlopen(f'http://127.0.0.1:{port}/api/health', timeout=.5)
             return p
@@ -150,8 +155,11 @@ def _server_process(db, port, **env):
             return p
         except Exception:  # noqa: BLE001
             time.sleep(.05)
-    p.kill()
-    raise RuntimeError('harness server did not start')
+    if p.poll() is None:
+        p.kill()
+    p.wait(5)
+    tail = Path(err_path).read_text(encoding='utf-8', errors='replace')[-1500:]
+    raise RuntimeError(f'harness server did not start (rc={p.returncode}); stderr:\n{tail}')
 
 
 def _post(port, body, key):

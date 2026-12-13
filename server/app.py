@@ -1085,7 +1085,7 @@ class Handler(SimpleHTTPRequestHandler):
         if getattr(self, 'headers', None) and self.behind_trusted_proxy() and self.headers.get('X-Forwarded-Proto') == 'https':   # S6: HSTS лише коли запит прийшов по HTTPS; 2 роки — ASVS 5.0 V3.4.1 (≥ 1 рік), Mozilla hsts_min_age
             self.send_header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
         p = self.url_path()   # SEC-2: помилка розбору — path ще не присвоєно (url_path терпить); нормалізовано — /media/../js не кешується тиждень
-        if p.startswith(('/media/', '/fonts/')) and getattr(self, '_status', None) in (200, 206, 304):   # SEC-3: 404 не кешується
+        if p.startswith(('/media/', '/fonts/', '/css/', '/js/')) and getattr(self, '_status', None) in (200, 206, 304):   # SEC-3: 404 не кешується; Ф3: і css/js
             # Аудит 2 (D9): версія за вмістом (tools/asset_version.py) → рік і immutable; без версії або з чужою —
             # ревалідація (no-cache + Last-Modified), щоб після деплою не жити тиждень зі старим файлом.
             self.send_header('Cache-Control', 'public, max-age=31536000, immutable' if self.version_matches() else 'no-cache')

@@ -24,6 +24,8 @@ def inline_css(html: str, sources: tuple[tuple[str, str], ...]) -> str:
     Помилка в разі пропущеного, повтореного чи невідомого CSS-посилання:
     офлайн-збірка не може непомітно втрачати оформлення.
     """
+    # Ф3 (13.12): у сторінці стилі мають ?v=<вміст> (tools/asset_version.py); збірка вбудовує сам вміст — версія не потрібна.
+    html = re.sub(r'(<link rel="stylesheet" href="css/[A-Za-z0-9._-]+)\?v=[0-9a-f]+"', r'\1"', html)
     for href, css in sources:
         tag = f'<link rel="stylesheet" href="{href}">'
         n = html.count(tag)

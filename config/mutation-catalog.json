@@ -1141,8 +1141,8 @@
    "edits": [
     {
      "file": "tools/inline.py",
-     "find": "html = (WEB / 'index.html').read_text(encoding='utf-8')\n",
-     "replace": "html = (WEB / 'index.html').read_text(encoding='utf-8') + '<!-- ' + __import__('time').strftime('%Z') + ' -->'\n"
+     "find": "html = UNVERSION.sub(r'\\1', (WEB / 'index.html').read_text(encoding='utf-8'))\n",
+     "replace": "html = UNVERSION.sub(r'\\1', (WEB / 'index.html').read_text(encoding='utf-8')) + '<!-- ' + __import__('time').strftime('%Z') + ' -->'\n"
     }
    ],
    "oracle": [
@@ -2402,6 +2402,21 @@
     "tests/test_client_abort_log.py"
    ],
    "note": "Обрив клієнта знову пише трасування в журнал: справжні помилки тонуть у шумі."
+  },
+  {
+   "id": "M-SERVER-css-js-never-immutable",
+   "task": "PERF-F3",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if p.startswith(('/media/', '/fonts/', '/css/', '/js/')) and",
+     "replace": "        if p.startswith(('/media/', '/fonts/')) and"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_versioned_styles_and_scripts_are_immutable_so_a_repeat_visit_asks_nothing"
+   ],
+   "note": "Стилі й скрипти з версією знову ревалідуються на кожному візиті: +1 RTT до першого малювання."
   },
   {
    "id": "M-SERVER-json-never-gzipped",

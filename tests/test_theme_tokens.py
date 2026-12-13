@@ -32,7 +32,7 @@ def test_theme_selection_is_prepaint_and_does_not_add_a_css_layer():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "web" / "css" / "site.css").read_text(encoding="utf-8")
     restore = html.find("localStorage.getItem('pbt-theme-preview')")   # find, а не index: відсутній ключ — збій твердження, не ValueError
-    assert 0 <= restore < html.index('href="css/site.css"')
+    assert 0 <= restore < html.index('href="css/site.css')            # Ф3: далі ?v=<вміст>
     assert html.count('rel="stylesheet"') == 2  # fonts.css + site.css
     assert "css/precision.css" not in html
     assert not (ROOT / "web" / "css" / "precision.css").exists()

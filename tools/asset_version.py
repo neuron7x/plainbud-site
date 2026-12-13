@@ -6,7 +6,8 @@
 незмінені файли з версією не перепитуються зовсім. Посилання, які будує JS (кліпи, кадри каталогу), лишаються без
 версії — вони ревалідуються.
 
-Що версіонується: атрибути src/href/poster/srcset у web/index.html і web/404.html, що ведуть на media/ або fonts/
+Що версіонується: атрибути src/href/poster/srcset у web/index.html і web/404.html, що ведуть на media/, fonts/, css/ або js/
+(Ф3, 13.12: після зміни стилю чи скрипта — --write; make assets червоніє, доки версія відстала)
 (og:image у content= — ні: це слот tools/contacts_build.py); url(../fonts/…) і url(../media/…) у web/css/*.css.
 
   python3 tools/asset_version.py --write   — оновити версії
@@ -23,7 +24,7 @@ DIGITS = 12
 PAGES = ('index.html', '404.html')
 STYLES = ('css/fonts.css', 'css/site.css')
 ATTR = re.compile(r'\b(src|href|poster|srcset)="([^"]*)"')
-REF = re.compile(r'(/?(?:media|fonts)/[A-Za-z0-9._/-]+?)(?:\?v=[0-9a-f]+)?(?=[\s,"]|$)')
+REF = re.compile(r'(/?(?:media|fonts|css|js)/[A-Za-z0-9._/-]+?)(?:\?v=[0-9a-f]+)?(?=[\s,"]|$)')   # аудит 13.12 Ф3: і css/, js/
 CSS_URL = re.compile(r'url\(\.\./((?:media|fonts)/[A-Za-z0-9._/-]+?)(?:\?v=[0-9a-f]+)?\)')
 
 
@@ -31,16 +32,21 @@ class AssetError(ValueError):
     pass
 
 
-def version(rel, web=WEB):
-    path = web / rel.lstrip('/')
+def version(rel, web=WEB, stamped=None):
+    """stamped — уже оновлені тексти стилів: версія css/site.css рахується з тих байтів, що будуть записані (інакше одна
+    --write лишала б сторінку відсталою від щойно проштампованого стилю, і --check червонів би до другого запуску)."""
+    key = rel.lstrip('/')
+    if stamped and key in stamped:
+        return hashlib.sha256(stamped[key].encode('utf-8')).hexdigest()[:DIGITS]
+    path = web / key
     if not path.is_file():
         raise AssetError(f'посилання на неіснуючий файл: {rel}')
     return hashlib.sha256(path.read_bytes()).hexdigest()[:DIGITS]
 
 
-def stamp_page(text, web=WEB):
+def stamp_page(text, web=WEB, stamped=None):
     def attr(m):
-        value = REF.sub(lambda r: f'{r.group(1)}?v={version(r.group(1), web)}', m.group(2))
+        value = REF.sub(lambda r: f'{r.group(1)}?v={version(r.group(1), web, stamped)}', m.group(2))
         return f'{m.group(1)}="{value}"'
     return ATTR.sub(attr, text)
 
@@ -51,10 +57,10 @@ def stamp_css(text, web=WEB):
 
 def build(web=WEB):
     out = {}
-    for rel in PAGES:
-        out[rel] = stamp_page((web / rel).read_text(encoding='utf-8'), web)
-    for rel in STYLES:
+    for rel in STYLES:                                   # стилі першими: їхні версії у сторінках — від проштампованих байтів
         out[rel] = stamp_css((web / rel).read_text(encoding='utf-8'), web)
+    for rel in PAGES:
+        out[rel] = stamp_page((web / rel).read_text(encoding='utf-8'), web, out)
     return out
 
 
