@@ -27,9 +27,13 @@ export function summarize(sheet, dims = {}) {
     if (!osm) { noData += len; continue; }
     for (const w of describe(osm, dims).warnings) issues.push({ at: r1(Number(run.from_km) || 0), key: w.key, text: w.text });
   }
-  const t = dims.t ?? 40;
+  const t = dims.t ?? 40, head = [], tt = String(t).replace('.', ',');
   if (t > LOCAL_T && kinds.local > 0)
-    issues.unshift({ at: 0, key: 'over', text: `${String(r1(kinds.local)).replace('.', ',')} км місцевими дорогами: там межа ${LOCAL_T} т, а маса ${String(t).replace('.', ',')} т — потрібен дозвіл або інший шлях.` });
+    head.push({ at: 0, key: 'over', text: `${String(r1(kinds.local)).replace('.', ',')} км місцевими дорогами: там межа ${LOCAL_T} т, а маса ${tt} т — потрібен дозвіл або інший шлях.` });
+  // аудит 13.12 (M2): дорога без номера (або з номером не за абеткою ДСТУ) може бути місцевою — з межею 24 т; мовчати не можна
+  if (t > LOCAL_T && kinds.unknown > 0)
+    head.push({ at: 0, key: 'local', text: `${String(r1(kinds.unknown)).replace('.', ',')} км доріг без номера в OSM: тип невідомий, а на місцевих межа ${LOCAL_T} т при масі ${tt} т — перевірте ці ділянки.` });
+  issues.unshift(...head);
   return { km: r1(Number(sheet.km) || 0), complete: sheet.complete !== false, kinds: { state: r1(kinds.state), local: r1(kinds.local), unknown: r1(kinds.unknown) },
     noData: r1(noData), issues };
 }

@@ -1,0 +1,34 @@
+name: PBT / Uptime — external probe of the public address (alert = issue)
+
+# Аудит 13.12 (О3): збої сайту, проксі чи тунелю ніхто не помічав. Проба ззовні кожні 15 хв; збій відкриває issue з міткою
+# uptime (GitHub сповіщає власника), відновлення його закриває. Адреса — лише секрет UPTIME_URL; без нього — нічого не робить.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: pbt-uptime
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Public /api/health and home page answer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Exact-head SHA-pinned checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: ops/uptime_probe.py
+          sparse-checkout-cone-mode: false
+      - name: Probe and open, update or close the uptime issue
+        env:
+          UPTIME_URL: ${{ secrets.UPTIME_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I ops/uptime_probe.py

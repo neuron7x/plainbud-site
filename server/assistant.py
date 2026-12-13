@@ -478,17 +478,17 @@ def _budget_ok(today):
 def llm_turn(history, draft, today):
     """Пропозиція моделі або None (немає ключа, межа, тайм-аут, помилка, відмова, невалідний JSON)."""
     key = os.environ.get('ANTHROPIC_API_KEY')
-    if not key or os.environ.get('ASSIST_LLM', '1') == '0' or not _budget_ok(today):
+    if not key or os.environ.get('ASSIST_LLM', '1') == '0':
         return None
-    if not _slots.acquire(blocking=False):
-        return None
+    if not _slots.acquire(blocking=False):                # аудит 13.12: спершу слот, потім бюджет — відмова «зайнято»
+        return None                                        # не мусить з'їдати денну межу DAY_CAP
     try:
         state = {k: v for k, v in draft.items() if k != 'contact'}
         msgs = [{'role': 'user' if h['role'] == 'user' else 'assistant', 'content': mask(h['text'])[:800]}
                 for h in history[-12:] if h.get('text')]
         while msgs and msgs[0]['role'] != 'user':
             msgs.pop(0)
-        if not msgs:
+        if not msgs or not _budget_ok(today):            # порожня розмова теж не витрачає бюджет
             return None
         msgs[-1]['content'] += ('\n\n[Стан заявки: ' + json.dumps(state, ensure_ascii=False)
                                 + f'; контакт {"є" if draft.get("contact") else "немає"}; сьогодні {today.isoformat()}]')

@@ -6,7 +6,7 @@ import pytest
 
 import ops.local_autodeploy as D
 
-GREEN = [{'status': 'completed', 'conclusion': 'success', 'name': f'c{i}'} for i in range(D.MIN_RUNS)]
+GREEN = [{'status': 'completed', 'conclusion': 'success', 'name': n} for n in sorted(getattr(D, 'REQUIRED', ()))]
 
 
 def git(cwd, *a):
@@ -131,3 +131,29 @@ def test_a_failed_map_engine_restart_fails_the_activation_so_the_step_rolls_back
     git(checkout, 'fetch', '-q', 'origin')
     ok, detail = D.activate(checkout, git(checkout, 'rev-parse', 'origin/main'))
     assert ok is False and 'plainbud-geo.service' in detail and 'engine failed' in detail
+
+
+def test_the_gate_waits_for_every_required_check_by_name_not_for_a_count():
+    """Аудит 13.12 (О6): ворота рахували ≥ 6 зелених із 12 — шість швидких зелених при ще не зареєстрованому повному гейті
+    давали викатку. Тепер кожна обов'язкова — за іменем; зайві зелені її не замінюють."""
+    assert hasattr(D, 'REQUIRED'), 'ворота без списку обов\'язкових перевірок'
+    early = [r for r in GREEN if not r['name'].startswith('Native contracts')] + [
+        {'status': 'completed', 'conclusion': 'success', 'name': f'extra {i}'} for i in range(5)]
+    assert len(early) > len(GREEN) and D.gate(early) == 'pending'
+    assert D.gate(GREEN + [{'status': 'completed', 'conclusion': 'success', 'name': 'Provider ZIP → exact SHA'}]) == 'green'
+
+
+def test_every_required_name_is_a_real_job_that_runs_on_push_to_main():
+    assert hasattr(D, 'REQUIRED'), 'ворота без списку обов\'язкових перевірок'
+    import re
+    from pathlib import Path
+    jobs = {}
+    for wf in (Path(__file__).resolve().parents[1] / '.github' / 'workflows').glob('*.yml'):
+        text = wf.read_text(encoding='utf-8')
+        on_push = re.search(r'(?m)^  push:', text) is not None
+        for m in re.finditer(r"(?ms)^  [a-z][a-z0-9_-]*:\n    name: (.+?)\n(.*?)(?=^  [a-z][a-z0-9_-]*:\n|\Z)", text):
+            pr_only = re.search(r"(?m)^    if: github\.event_name == 'pull_request'", m.group(2)) is not None
+            jobs[m.group(1).strip()] = on_push and not pr_only
+    missing = sorted(n for n in D.REQUIRED if n not in jobs)
+    not_on_push = sorted(n for n in D.REQUIRED if n in jobs and not jobs[n])
+    assert not missing and not not_on_push, {'немає такого job': missing, 'не біжить на push': not_on_push}

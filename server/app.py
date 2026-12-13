@@ -825,11 +825,12 @@ class PerClient:
 _media = PerClient(MEDIA_PER_CLIENT)                           # спільний лічильник /media/ і тайлів карти
 media_acquire, media_release = _media.acquire, _media.release
 
-# Запити карти, що йдуть у рушій маршрутів (до 12 с на слот), мають стелю одночасності: від одного клієнта й з усього
+# Запити карти, що йдуть у рушій маршрутів (спільний дедлайн GEO_DEADLINE_S на запит), мають стелю одночасності: від одного клієнта й з усього
 # сайту. Понад стелю — негайна відмова, а не черга: потік-з'єднання повертається статиці й заявкам (аудит 12.12).
 GEO_ENGINE_CALLS = frozenset({'route', 'locate', 'iso'})
 GEO_PER_CLIENT = int(ENV('GEO_PER_CLIENT') or 6)                # клік = locate + route, далі зона; запас на швидкі кліки
 GEO_PARALLEL = int(ENV('GEO_PARALLEL') or 12)
+GEO_DEADLINE_S = float(ENV('GEO_DEADLINE_S') or 8)          # усі виклики рушія одного запиту разом (server/geo.py: begin)
 if not (1 <= GEO_PER_CLIENT <= GEO_PARALLEL <= 64):
     raise ValueError('GEO_PER_CLIENT 1..GEO_PARALLEL, GEO_PARALLEL ..64')
 _geo_clients, _geo_slots = PerClient(GEO_PER_CLIENT), threading.BoundedSemaphore(GEO_PARALLEL)
@@ -1475,6 +1476,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def geo_answer(self, name, ip):
         """(код, тіло JSON) для /api/geo/<name>; жоден вхід не дає винятку назовні."""
+        _geo.begin(GEO_DEADLINE_S)
         try:
             q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query, max_num_fields=8))
             if name == 'meta':
@@ -1619,6 +1621,9 @@ class Server(ThreadingHTTPServer):
     повертається у finally самого потоку; не отримали за CONN_SLOT_WAIT с — з'єднання закривається."""
     def __init__(self, addr, handler, max_conn=128, slot_wait=10.0):
         self._slots, self.max_conn, self.slot_wait = threading.BoundedSemaphore(max_conn), max_conn, slot_wait
+        # Черга прийому ядра (listen backlog): типова 5 у socketserver. Сплеск з'єднань (сторінка = 8–13 файлів, HTTP/1.0)
+        # переповнював її, ядро відкидало SYN, і клієнт чекав повтору 1 с: p99 при 50 клієнтах 1,85 с проти 29 мс (аудит 13.12).
+        self.request_queue_size = max(max_conn, 128)
         super().__init__(addr, handler)
 
     def process_request(self, request, client_address):
@@ -1637,6 +1642,14 @@ class Server(ThreadingHTTPServer):
             super().process_request_thread(request, client_address)
         finally:
             self._slots.release()
+
+    def handle_error(self, request, client_address):
+        """Клієнт закрив з'єднання посеред відповіді (закрив вкладку, перемотав відео) — це не збій сервера: один рядок
+        INFO замість трасування в журнал, де воно топило справжні помилки (аудит 13.12, О8). Решта винятків — як раніше."""
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            log.info('client closed the connection mid-response')
+            return
+        super().handle_error(request, client_address)
 
 
 def acquire_single_process_guard():

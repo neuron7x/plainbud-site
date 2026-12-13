@@ -189,6 +189,36 @@
    ]
   },
   {
+   "id": "M-ASSIST-budget-before-slot",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0':\n        return None\n",
+     "replace": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0' or not _budget_ok(today):\n        return None\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant_budget_order.py"
+   ],
+   "note": "Бюджет списується до перевірки слота: відмови «зайнято» з'їдають денну межу звернень до моделі."
+  },
+  {
+   "id": "M-AUTODEPLOY-count-not-names",
+   "task": "OPS-AUTODEPLOY",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    return 'green' if REQUIRED <= {r.get('name') for r in runs} else 'pending'\n",
+     "replace": "    return 'green' if len(runs) >= 6 else 'pending'\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_the_gate_waits_for_every_required_check_by_name_not_for_a_count"
+   ],
+   "note": "Ворота знову рахують кількість: шість ранніх зелених викочують SHA до повного гейта."
+  },
+  {
    "id": "M-AUTODEPLOY-engine-left-stale",
    "task": "OPS-AUTODEPLOY",
    "edits": [
@@ -234,6 +264,40 @@
     "tests/karta_axles.test.cjs"
    ],
    "note": "На 1,3 м (перетин смуг таблиці) береться м'якша межа 18 т замість суворішої 16 т."
+  },
+  {
+   "id": "M-AXLES-group-load-coarse-round",
+   "task": "KARTA-AXLES",
+   "edits": [
+    {
+     "file": "web/js/karta-axles.mjs",
+     "find": "load: Math.round(g.axles.reduce((s, a) => s + a.t, 0) * 1e6) / 1e6, twin:",
+     "replace": "load: Math.round(g.axles.reduce((s, a) => s + a.t, 0) * 1000) / 1000, twin:"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_axles.test.cjs"
+   ],
+   "note": "Округлення до 0,001 т ховає перевищення в долях кілограма (24,0004 т → «у нормі»)."
+  },
+  {
+   "id": "M-AXLES-group-load-unrounded",
+   "task": "KARTA-AXLES",
+   "edits": [
+    {
+     "file": "web/js/karta-axles.mjs",
+     "find": "load: Math.round(g.axles.reduce((s, a) => s + a.t, 0) * 1e6) / 1e6, twin:",
+     "replace": "load: g.axles.reduce((s, a) => s + a.t, 0), twin:"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_axles.test.cjs"
+   ],
+   "note": "Сума групи без округлення: 24.000000000000004 т — «потрібен дозвіл» і плата при перевищенні 0 %."
   },
   {
    "id": "M-AXLES-over-60-guessed",
@@ -299,6 +363,74 @@
    "oracle": [
     "tests/test_backup_safety.py::test_concurrent_backup_never_destroys_a_running_backups_temporary_file"
    ]
+  },
+  {
+   "id": "M-BRIDGE-influence-line-wrong",
+   "task": "KARTA-BRIDGE",
+   "edits": [
+    {
+     "file": "web/js/karta-bridge.mjs",
+     "find": "    m += loads[i] * (a <= x ? a * (span - x) / span : x * (span - a) / span);   // ордината лінії впливу моменту",
+     "replace": "    m += loads[i] * (a <= x ? a * (span - x) / span : x * (span - x) / span);   // ордината лінії впливу моменту"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_bridge.test.cjs"
+   ],
+   "note": "Помилкова ордината лінії впливу моменту праворуч від перерізу: моменти завищені/занижені."
+  },
+  {
+   "id": "M-BRIDGE-moment-no-vertex",
+   "task": "KARTA-BRIDGE",
+   "edits": [
+    {
+     "file": "web/js/karta-bridge.mjs",
+     "find": "      if (top > xs[k] && top < xs[k + 1]) { const v = momentAt(loads, pos, span, c, top); if (v > M) M = v; }",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_bridge.test.cjs"
+   ],
+   "note": "Без вершини параболи момент береться лише на межах шматків — максимум двох сил занижено."
+  },
+  {
+   "id": "M-BRIDGE-one-direction-shear",
+   "task": "KARTA-BRIDGE",
+   "edits": [
+    {
+     "file": "web/js/karta-bridge.mjs",
+     "find": "    for (const dir of [1, -1]) {                          // поїзд їде в обидва боки",
+     "replace": "    for (const dir of [1]) {                          // поїзд їде в обидва боки"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_bridge.test.cjs"
+   ],
+   "note": "Поперечна сила рахується лише для одного напрямку руху: важка вісь позаду недооцінюється."
+  },
+  {
+   "id": "M-BRIDGE-shear-only-end-axles",
+   "task": "KARTA-BRIDGE",
+   "edits": [
+    {
+     "file": "web/js/karta-bridge.mjs",
+     "find": "  for (let j = 0; j < loads.length; j++) {\n    for (const dir of [1, -1]) {",
+     "replace": "  for (const j of [0, loads.length - 1]) {\n    for (const dir of [1, -1]) {"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_bridge.test.cjs"
+   ],
+   "note": "Поперечна сила лише з крайньою віссю на опорі: важка внутрішня вісь недооцінюється (рецензія PR 168)."
   },
   {
    "id": "M-CI-pytest-serial-again",
@@ -1033,6 +1165,21 @@
    "note": "Один клієнт займає запитами до рушія скільки завгодно потоків сайту (аудит 12.12)."
   },
   {
+   "id": "M-GEO-no-request-deadline",
+   "task": "GEO-LATENCY",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "    return TIMEOUT_S if deadline is None else min(TIMEOUT_S, deadline - time.monotonic())\n",
+     "replace": "    return TIMEOUT_S\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_deadline.py"
+   ],
+   "note": "Кожен виклик рушія знову має власні 6 с: маршрут під навантаженням — до 18 с."
+  },
+  {
    "id": "M-GEO-sheet-edges-not-merged",
    "task": "GEO-SHEET",
    "edits": [
@@ -1046,6 +1193,36 @@
     "tests/test_geo_api.py::test_the_truck_route_carries_a_route_sheet_of_osm_lines_with_kilometres_from_the_start"
    ],
    "note": "Ребра однієї лінії OSM не зливаються: лист маршруту розпадається на сотні дрібних ділянок."
+  },
+  {
+   "id": "M-GEO-sheet-merge-ignores-class",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "        if merged and merged[-1]['osm'] == osm and merged[-1]['class'] == r['class'] and osm is not None:\n",
+     "replace": "        if merged and merged[-1]['osm'] == osm and osm is not None:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_sheet_merge.py"
+   ],
+   "note": "Злиття ігнорує клас дороги: магістраль і другорядна з однаковими тегами — одна ділянка."
+  },
+  {
+   "id": "M-GEO-sheet-no-merge",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "        if merged and merged[-1]['osm'] == osm and merged[-1]['class'] == r['class'] and osm is not None:\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_sheet_merge.py"
+   ],
+   "note": "Сусідні лінії з тими самими тегами не зливаються: лист довгого рейсу впирається в межу й обрізається."
   },
   {
    "id": "M-GEO-system-engine-never-started",
@@ -1078,6 +1255,38 @@
    "note": "Тайли карти віддаються без межі одночасних відповідей на клієнта."
   },
   {
+   "id": "M-GEO-trace-limits-default",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "ops/geo/engine.py",
+     "find": "    trace['max_distance'] = float(max(trace.get('max_distance', 0), TRACE_MAX_M))\n",
+     "replace": "    trace['max_distance'] = float(trace.get('max_distance', 0))\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_engine_trace_limits.py"
+   ],
+   "note": "Межа trace лишається типовою: лист маршруту понад 1000 км не будується."
+  },
+  {
+   "id": "M-KARTA-SHEET-unknown-roads-silent",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "web/js/karta-sheet.mjs",
+     "find": "  if (t > LOCAL_T && kinds.unknown > 0)\n",
+     "replace": "  if (false)\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_sheet.test.cjs"
+   ],
+   "note": "Маса понад 24 т на дорогах без номера — без застереження, хоча там може бути межа місцевих 24 т."
+  },
+  {
    "id": "M-KARTA-dims-invalid-becomes-typical",
    "task": "KARTA-INPUT",
    "edits": [
@@ -1093,6 +1302,21 @@
     "tests/karta_norms.test.cjs"
    ],
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
+  },
+  {
+   "id": "M-KARTA-no-sheet-silent",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "    } else if (R.truck) {                                                   // аудит 13.12: листа немає — так і сказати, а не мовчати\n",
+     "replace": "    } else if (false) {\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_when_the_engine_gives_no_route_sheet_the_panel_says_the_route_is_unchecked"
+   ],
+   "note": "Листа немає — панель мовчить, і маршрут виглядає перевіреним."
   },
   {
    "id": "M-KARTA-norms-road-train-length",
@@ -1212,6 +1436,21 @@
     "tests/karta_travel.test.cjs"
    ],
    "note": "Швидкість поза межами стає типовою 40: час росте зі швидкістю на краю моделі (9 км/год швидше за 10)."
+  },
+  {
+   "id": "M-LEADS-contact-unicode-digits-raw",
+   "task": "LEADS-CONTACT",
+   "edits": [
+    {
+     "file": "server/domain.py",
+     "find": "    digits = ''.join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in digits)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_contact_ascii_digits.py"
+   ],
+   "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
    "id": "M-MEDIA-cine-ignores-power",
@@ -1865,6 +2104,51 @@
    ]
   },
   {
+   "id": "M-SERVER-client-abort-traceback",
+   "task": "OPS-LOG",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_client_abort_log.py"
+   ],
+   "note": "Обрив клієнта знову пише трасування в журнал: справжні помилки тонуть у шумі."
+  },
+  {
+   "id": "M-SERVER-listen-backlog-default",
+   "task": "SERVER-PERF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        self.request_queue_size = max(max_conn, 128)\n",
+     "replace": "        self.request_queue_size = 5\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_listen_backlog.py"
+   ],
+   "note": "Черга прийому знову 5: сплеск з'єднань чекає повтору SYN 1 с (p99 1,85 с при 50 клієнтах)."
+  },
+  {
+   "id": "M-SMOKE-intake-any-status",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/smoke.py",
+     "find": "    ok = status == 422 and reply.get('error') == 'validation' and isinstance(reply.get('fields'), dict) and bool(reply['fields'])\n",
+     "replace": "    ok = True\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_smoke_reddens_on_each_broken_property"
+   ],
+   "note": "Smoke не перевіряє прийом заявок: зламаний POST /api/lead викочується наживо."
+  },
+  {
    "id": "M-STATIC-nul-path-unhandled",
    "task": "STATIC-PATH",
    "edits": [
@@ -1908,6 +2192,36 @@
     "tests/test_telegram_unicode_transport.py::test_a_multiline_comment_cannot_forge_a_field_line_in_the_operator_message"
    ],
    "note": "Рядок коментаря «contact: …» у повідомленні оператору виглядає як окреме поле заявки (CWE-117)."
+  },
+  {
+   "id": "M-UPTIME-new-issue-every-probe",
+   "task": "OPS-ALERT",
+   "edits": [
+    {
+     "file": "ops/uptime_probe.py",
+     "find": "    if issues:\n        _api(api, token, 'POST', f\"/repos/{repo}/issues/{issues[0]['number']}/comments\"",
+     "replace": "    if False:\n        _api(api, token, 'POST', f\"/repos/{repo}/issues/{issues[0]['number']}/comments\""
+    }
+   ],
+   "oracle": [
+    "tests/test_uptime_probe.py"
+   ],
+   "note": "Кожна невдала проба відкриває нове issue: 4 на годину — тривога тоне в шумі."
+  },
+  {
+   "id": "M-VENDOR-byte-changed",
+   "task": "SUPPLY-CHAIN",
+   "edits": [
+    {
+     "file": "web/vendor/pmtiles.js",
+     "find": "Wrong magic number",
+     "replace": "Wrong magic numbr"
+    }
+   ],
+   "oracle": [
+    "tests/test_vendor_integrity.py"
+   ],
+   "note": "Вендорену бібліотеку змінено без нового запису походження — підміна коду в браузері відвідувача."
   },
   {
    "id": "M-WEB-01-hide-focused",

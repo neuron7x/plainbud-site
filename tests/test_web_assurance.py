@@ -48,6 +48,7 @@ def test_keyboard_alone_completes_the_lead_journey(browser, server, theme, profi
             assert state is not None, f'focus fell to body after {path[-3:]}'
             assert state['visible'] and state['w'] > 0 and state['h'] > 0, f'focused element invisible: {state}'
             assert state['inView'], f'focused element off screen: {state}'
+            assert not state['covered'], f'focused element obscured by another element (WCAG 2.2 SC 2.4.11): {state}'
             path.append(state['id'] or state['tag'])
             if state['id'] == 'subject':
                 break
@@ -59,7 +60,14 @@ def test_keyboard_alone_completes_the_lead_journey(browser, server, theme, profi
         page.locator('#contact').focus()
         page.keyboard.type('0971112233')
         page.locator('#send').focus()
-        assert page.evaluate(FOCUS_STATE)['inView']
+        sent = page.evaluate(FOCUS_STATE)
+        assert sent['inView'] and not sent['covered'], sent
+        # негативний контроль: перевірка «перекрито» справді бачить перекриття (інакше вона була б мертвою, як до 12.12)
+        page.evaluate("""() => { const r = document.activeElement.getBoundingClientRect(), d = document.createElement('div');
+            d.id = 'probe-cover'; Object.assign(d.style, {position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px',
+            height: r.height + 'px', zIndex: 2147483647, background: 'transparent'}); document.body.append(d); }""")
+        assert page.evaluate(FOCUS_STATE)['covered'], 'перевірка 2.4.11 не бачить перекриття'
+        page.evaluate("() => document.getElementById('probe-cover').remove()")
         page.keyboard.press('Enter')
         expect(page.locator('#done')).to_be_visible()
         assert page.evaluate("() => document.activeElement.id") == 'done'
