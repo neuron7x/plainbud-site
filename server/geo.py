@@ -7,12 +7,27 @@ import json
 import math
 import sqlite3
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 BBOX = (44.0, 52.6, 22.0, 40.5)            # Україна з запасом: широта від–до, довгота від–до
 TIMEOUT_S = 6.0
+# Спільний дедлайн одного запиту карти (аудит 13.12, сервер №2): маршрут — до трьох викликів рушія (легковий, автопоїзд,
+# лист), і з таймаутом 6 с на кожен виклик під навантаженням відповідь сягала 18 с. Тепер кожен виклик отримує залишок.
+DEADLINE_S = 8.0
+_req = threading.local()
+
+
+def begin(seconds=None):
+    """Почати запит карти в цьому потоці: дедлайн = зараз + seconds (типово DEADLINE_S)."""
+    _req.deadline = time.monotonic() + (DEADLINE_S if seconds is None else seconds)
+
+
+def _left():
+    deadline = getattr(_req, 'deadline', None)
+    return TIMEOUT_S if deadline is None else min(TIMEOUT_S, deadline - time.monotonic())
 TRUCK = {'height': 4.0, 'width': 2.55, 'length': 16.5, 'weight': 40.0, 'axle_load': 10.0}   # типовий автопоїзд із тралом
 TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0)}
 REACH_KM = (1.0, 180.0)                    # радіус зони дорогами: швидкість ≤ 90 км/год × час ≤ 2 год
@@ -72,11 +87,14 @@ def truck(params):
 
 
 def _engine(action, body):
+    left = _left()
+    if left <= 0.05:                                    # дедлайн запиту вичерпано — рушій не кличемо
+        raise Unavailable('deadline')
     req = urllib.request.Request(f'{_engine_url}/{action}', data=json.dumps(body).encode('utf-8'), method='POST',
                                  headers={'content-type': 'application/json'})
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPHandler)
     try:
-        with opener.open(req, timeout=TIMEOUT_S) as r:
+        with opener.open(req, timeout=left) as r:
             return json.loads(r.read(8 * 1024 * 1024).decode('utf-8'))
     except urllib.error.HTTPError as e:
         if e.code == 400:

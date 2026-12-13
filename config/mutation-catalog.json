@@ -1097,6 +1097,21 @@
    "note": "Один клієнт займає запитами до рушія скільки завгодно потоків сайту (аудит 12.12)."
   },
   {
+   "id": "M-GEO-no-request-deadline",
+   "task": "GEO-LATENCY",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "    return TIMEOUT_S if deadline is None else min(TIMEOUT_S, deadline - time.monotonic())\n",
+     "replace": "    return TIMEOUT_S\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_deadline.py"
+   ],
+   "note": "Кожен виклик рушія знову має власні 6 с: маршрут під навантаженням — до 18 с."
+  },
+  {
    "id": "M-GEO-sheet-edges-not-merged",
    "task": "GEO-SHEET",
    "edits": [
