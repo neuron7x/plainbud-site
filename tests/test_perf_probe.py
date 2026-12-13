@@ -241,8 +241,11 @@ def test_hero_frame_probe_records_chromium_composition_time(browser):
             track.requestFrame();
             red = !red;
           };
+          // Кадри — лише доки відео не має першого: під навантаженням раннера новий кадр кожні 40 мс устигав
+          // показатися ДО колбека, і проба чесно казала first_frame_missed (CI PR 191, 13.12). Тест перевіряє запис
+          // часу композиції, а не швидкість раннера.
           draw();
-          setInterval(draw, 40);
+          const pump = setInterval(() => { if (video.readyState >= 2) clearInterval(pump); else draw(); }, 40);
         })()""")
         page.wait_for_function(
             "() => window.__pbtFrameTestError || "
