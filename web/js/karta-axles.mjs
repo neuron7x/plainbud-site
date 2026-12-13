@@ -59,7 +59,7 @@ export function groups(axles, gaps) {
     if (same) { cur.axles.push(axles[i]); cur.gaps.push(gaps[i - 1]); } else { out.push(cur); cur = { axles: [axles[i]], gaps: [] }; }
   }
   out.push(cur);
-  return out.map(g => ({ count: g.axles.length, gaps: g.gaps, load: Math.round(g.axles.reduce((s, a) => s + a.t, 0) * 1000) / 1000, twin: g.axles.every(a => !!a.twin),
+  return out.map(g => ({ count: g.axles.length, gaps: g.gaps, load: Math.round(g.axles.reduce((s, a) => s + a.t, 0) * 1e6) / 1e6, twin: g.axles.every(a => !!a.twin),
     trailer: g.axles.every(a => !!a.trailer), eachMax: Math.max(...g.axles.map(a => a.t)) }));
 }
 
