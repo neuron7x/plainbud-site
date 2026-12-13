@@ -82,16 +82,16 @@ async function inspect(lat, lon, title) {
   if (adm) nodes.push(rows([['Громада', adm.hromada && adm.hromada.name], ['Район', adm.raion && adm.raion.name], ['Область', adm.oblast && adm.oblast.name],
     ['КАТОТТГ громади', adm.hromada && adm.hromada.katottg]]));
   if (rd) {
-    /* справжні теги лінії OSM (шар roads.sqlite) — замість категорії рушія, коли вони є; немає — категорія рушія, як і раніше */
-    const osm = roadFacts(rd.osm, used);
-    nodes.push(rows([['Дорога', rd.names.join(' · ') || 'без назви'], ['Клас', ROAD[rd.class] || rd.class],
-      ...(osm.rows.length ? osm.rows : [['Покриття', SURFACE[rd.surface] || rd.surface], ['Споруда', rd.bridge ? 'міст' : rd.tunnel ? 'тунель' : null]])]));
+    /* справжні теги лінії OSM (шар roads.sqlite); чого в них немає — сказано прямо, а категорія рушія позначена як оцінка */
+    const osm = roadFacts(rd.osm, used, { surface: SURFACE[rd.surface] || rd.surface, structure: rd.bridge ? 'міст' : rd.tunnel ? 'тунель' : '' });
+    nodes.push(rows([['Дорога', rd.names.join(' · ') || 'без назви'], ['Клас', ROAD[rd.class] || rd.class], ...osm.rows]));
     if (osm.warnings.length) {
       const ul = el('ul', 'kt-norms kt-road-warn');
       ul.append(...osm.warnings.map(w => el('li', w.key === 'over' ? 'is-permit' : 'is-local', w.text)));
       nodes.push(ul);
     }
-    if (rd.osm) nodes.push(el('p', 'kt-note', `Дані лінії OSM ${rd.way}: записи картографів на дату даних; відсутність обмеження тут не означає, що його немає на дорозі.`));
+    nodes.push(el('p', 'kt-note', rd.osm ? `Дані лінії OSM ${rd.way}: записи картографів на дату даних; відсутність обмеження тут не означає, що його немає на дорозі.`
+      : 'Для цієї лінії в шарі дорожніх ознак OSM записів немає: обмеження маси й габаритів невідомі. Відсутність обмеження тут не означає, що його немає на дорозі.'));
   }
   if (R) {
     nodes.push(el('p', 'kt-eyebrow', 'Від бази · Полтава'), rows([['По прямій (WGS84)', km(R.geodesic_km)],

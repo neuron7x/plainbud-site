@@ -1,5 +1,6 @@
-# Health watchdog: /api/health (DB read/write in a rolled-back transaction, free disk) within 5 s.
-# The probe is unprivileged; on failure OnFailure= starts pbt-site-restart.service (the only root step).
+# Health watchdog: /api/health (DB read/write in a rolled-back transaction, free disk), three tries of 5 s each.
+# The probe is unprivileged; exit 1 (silent or broken database on every try) fails the unit and OnFailure= starts
+# pbt-site-restart.service (the only root step). Exit 2 (no free disk) is not cured by a restart: it is logged, not acted on.
 [Unit]
 Description=PBT health watchdog
 OnFailure=pbt-site-restart.service
@@ -11,6 +12,7 @@ User=pbt-site
 Group=pbt-site
 WorkingDirectory=/opt/pbt-site/current
 ExecStart=/usr/bin/python3 ops/health.py
+SuccessExitStatus=2
 RestrictAddressFamilies=AF_INET AF_INET6
 IPAddressDeny=any
 IPAddressAllow=localhost
