@@ -18,8 +18,8 @@ try:                                                      # запуск скр�
 except ImportError:
     from ops.geo.notify import notify
 
-ACTIONS = ('route', 'isochrone', 'locate')
-MAX_BODY = 64 * 1024
+ACTIONS = ('route', 'isochrone', 'locate', 'trace_attributes')
+MAX_BODY = 512 * 1024             # trace_attributes несе форму маршруту (polyline6): 1000 км ≈ 100–200 КБ [оцінка]
 
 
 def make_handler(actor_for_thread, gate):

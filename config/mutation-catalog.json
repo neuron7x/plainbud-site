@@ -920,6 +920,21 @@
    "note": "Один клієнт займає запитами до рушія скільки завгодно потоків сайту (аудит 12.12)."
   },
   {
+   "id": "M-GEO-sheet-edges-not-merged",
+   "task": "GEO-SHEET",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "        if runs and runs[-1]['way'] == way and way is not None:\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_the_truck_route_carries_a_route_sheet_of_osm_lines_with_kilometres_from_the_start"
+   ],
+   "note": "Ребра однієї лінії OSM не зливаються: лист маршруту розпадається на сотні дрібних ділянок."
+  },
+  {
    "id": "M-GEO-system-engine-never-started",
    "task": "GEO-SERVER",
    "edits": [
