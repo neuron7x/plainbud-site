@@ -236,6 +236,23 @@
    "note": "На 1,3 м (перетин смуг таблиці) береться м'якша межа 18 т замість суворішої 16 т."
   },
   {
+   "id": "M-AXLES-group-load-unrounded",
+   "task": "KARTA-AXLES",
+   "edits": [
+    {
+     "file": "web/js/karta-axles.mjs",
+     "find": "load: Math.round(g.axles.reduce((s, a) => s + a.t, 0) * 1000) / 1000, twin:",
+     "replace": "load: g.axles.reduce((s, a) => s + a.t, 0), twin:"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_axles.test.cjs"
+   ],
+   "note": "Сума групи без округлення: 24.000000000000004 т — «потрібен дозвіл» і плата при перевищенні 0 %."
+  },
+  {
    "id": "M-AXLES-over-60-guessed",
    "task": "KARTA-AXLES",
    "edits": [

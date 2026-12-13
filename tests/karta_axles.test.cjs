@@ -88,3 +88,11 @@ test('властивість: більше навантаження на буд�
     }
   }
 });
+
+test('аудит 13.12: сума навантажень групи округлена до 0,001 т — 6,98 + 9,08 + 7,94 = 24 т рівно на межі, без дозволу і плати', async () => {
+  const { check } = await load();
+  const r = check({ axles: [{ t: 7 }, { t: 9 }, { t: 6.98, trailer: true }, { t: 9.08, trailer: true }, { t: 7.94, trailer: true }], gaps: [3.6, 6, 1.35, 1.35] });
+  const tri = r.groups[2];
+  assert.equal(tri.load, 24); assert.equal(tri.limit, 24); assert.equal(tri.overPct, 0);   // без округлення: 24.000000000000004 і «перевищення 0 %»
+  assert.equal(r.permit, false); assert.equal(r.feePerKm, 0);
+});
