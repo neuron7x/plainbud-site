@@ -181,6 +181,10 @@
   function openMenu(on, restoreFocus = true) {
     if (on === !menu.hidden) return;
     if (on) returnFocus = /** @type {HTMLElement|null} */ (document.activeElement);
+    /* Розмір основи — ДО блокування прокрутки: overflow:hidden прибирає класичну смугу прокрутки, ширина зростає, і
+       вимір після нього вже дав би висоту з іншим переносом рядків (рецензія PR 187). */
+    const main = /** @type {HTMLElement|null} */ ($('#main'));
+    const box = main && on ? main.getBoundingClientRect() : null;
     menu.hidden = !on;
     burger.setAttribute('aria-expanded', String(on));
     document.body.style.overflow = on ? 'hidden' : '';
@@ -189,9 +193,7 @@
     /* Аудит 13.12 (Ф1): inert на всьому <main> змушував перераховувати стилі сторінки — відкриття й закриття меню
        224–496 мс при 4× сповільненні. Під непрозорим меню основа не видима, тож разом з inert — content-visibility:
        hidden із точним розміром (прокрутка й висота документа не змінюються); без перерахунку — 3–11 мс. */
-    const main = /** @type {HTMLElement|null} */ ($('#main'));
-    if (main && on) {
-      const box = main.getBoundingClientRect();                      // дробові пікселі: offsetHeight округлює, і документ «стрибав» на 1 px
+    if (main && box) {                                               // дробові пікселі: offsetHeight округлює, і документ «стрибав» на 1 px
       main.style.containIntrinsicSize = `${box.width}px ${box.height}px`;
       main.style.contentVisibility = 'hidden';
     }
