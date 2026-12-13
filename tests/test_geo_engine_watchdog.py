@@ -24,8 +24,9 @@ def server(status):
 def messages(tmp_path, monkeypatch, status, seconds=.5):
     assert hasattr(E, 'watchdog'), 'у рушія немає сторожа'
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
-    path = str(tmp_path / 'notify.sock'); sock.bind(path); sock.settimeout(.05)
-    monkeypatch.setenv('NOTIFY_SOCKET', path)
+    # абстрактний сокет Linux (як у systemd: @…): шлях tmp_path під паралельним pytest довший за межу AF_UNIX у 108 байтів
+    name = f'pbt-notify-{tmp_path.name}-{id(sock)}'; sock.bind('\0' + name); sock.settimeout(.05)
+    monkeypatch.setenv('NOTIFY_SOCKET', '@' + name)
     httpd = server(status)
     threading.Thread(target=E.watchdog, args=(httpd.server_address[1], .05), daemon=True).start()
     got, end = [], time.monotonic() + seconds

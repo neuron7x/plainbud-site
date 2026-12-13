@@ -23,8 +23,10 @@ def test_preload_covers_only_the_public_theme_first_screen_fonts():
         assert (ROOT / "web" / "fonts" / subset).is_file() and subset in faces, subset
     assert 'themeFontPreload' not in html and 'themeFontPreload' not in (ROOT / "web" / "js" / "site.js").read_text(encoding="utf-8")
     assert not re.search(r'<link[^>]*rel="preload"(?![^>]*href=)[^>]*>', html), 'preload без href'
-    for variant in ("IBMPlexSans-600-cyrillic.woff2", "IBMPlexSans-400-cyrillic.woff2", "Tektur-var-cyrillic.woff2"):
+    for variant in ("IBMPlexSans-400-cyrillic.woff2", "Tektur-var-cyrillic.woff2"):
         assert variant in faces and (ROOT / "web" / "fonts" / variant).is_file()      # «Графіт» і лого живі, лише без preload
+    # 13.12 (аудит фронтенду, Ф4б): IBM Plex Sans 400/500/600 — один змінний файл; вага 600 — з того самого файла діапазоном
+    assert re.search(r"font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;[^}]*IBMPlexSans-400-cyrillic\.woff2", faces)
 
 
 def test_save_data_does_not_fetch_autoplay_videos(browser, server):
@@ -72,4 +74,32 @@ def test_two_logical_cores_use_posters_and_never_fetch_autoplay_media(browser, s
         assert page.locator("#park .unit").count() == 32
         assert page.locator("#cine .cine__ch").count() == 6
     finally:
+        ctx.close()
+
+
+def test_hero_video_starts_after_lcp_without_waiting_for_the_load_event(browser, server):
+    """Виміряно 12.12 (лабораторний мобільний профіль у CI): LCP 1,3–1,4 с, а перший кадр відео героя — 4,2–4,8 с:
+    кліп чекав подію load, яку тримає будь-який повільний ресурс сторінки. Тепер — одразу після LCP у найближчий простій.
+    Тут подія load штучно не настає (зображення лого першого екрана не віддається), а кліп мусить почати вантажитись."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    held = []
+    try:
+        pg = ctx.new_page()
+        pg.route("**/media/logo/plainbud-logo.webp*", lambda route: held.append(route))   # відповідь не прийде, доки не відпустимо
+        pg.goto(server["base"] + "/", wait_until="domcontentloaded")
+        started = False
+        for _ in range(50):                                                    # до 10 с; стан, а не годинник
+            state = pg.evaluate("[document.readyState, document.getElementById('heroVideo').dataset.ready || '']")
+            if state[1] == '1':
+                started = True
+                break
+            pg.wait_for_timeout(200)
+        assert held, "зображення лого не запитувалось — умова тесту не створена"
+        assert started and state[0] != "complete", state                       # кліп під'єднано, а load ще не настав
+    finally:
+        for route in held:
+            try:
+                route.abort()
+            except Exception:  # noqa: BLE001 — сторінка вже закрита
+                pass
         ctx.close()

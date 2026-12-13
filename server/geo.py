@@ -7,12 +7,27 @@ import json
 import math
 import sqlite3
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 BBOX = (44.0, 52.6, 22.0, 40.5)            # Україна з запасом: широта від–до, довгота від–до
 TIMEOUT_S = 6.0
+# Спільний дедлайн одного запиту карти (аудит 13.12, сервер №2): маршрут — до трьох викликів рушія (легковий, автопоїзд,
+# лист), і з таймаутом 6 с на кожен виклик під навантаженням відповідь сягала 18 с. Тепер кожен виклик отримує залишок.
+DEADLINE_S = 8.0
+_req = threading.local()
+
+
+def begin(seconds=None):
+    """Почати запит карти в цьому потоці: дедлайн = зараз + seconds (типово DEADLINE_S)."""
+    _req.deadline = time.monotonic() + (DEADLINE_S if seconds is None else seconds)
+
+
+def _left():
+    deadline = getattr(_req, 'deadline', None)
+    return TIMEOUT_S if deadline is None else min(TIMEOUT_S, deadline - time.monotonic())
 TRUCK = {'height': 4.0, 'width': 2.55, 'length': 16.5, 'weight': 40.0, 'axle_load': 10.0}   # типовий автопоїзд із тралом
 TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0)}
 REACH_KM = (1.0, 180.0)                    # радіус зони дорогами: швидкість ≤ 90 км/год × час ≤ 2 год
@@ -72,11 +87,14 @@ def truck(params):
 
 
 def _engine(action, body):
+    left = _left()
+    if left <= 0.05:                                    # дедлайн запиту вичерпано — рушій не кличемо
+        raise Unavailable('deadline')
     req = urllib.request.Request(f'{_engine_url}/{action}', data=json.dumps(body).encode('utf-8'), method='POST',
                                  headers={'content-type': 'application/json'})
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPHandler)
     try:
-        with opener.open(req, timeout=TIMEOUT_S) as r:
+        with opener.open(req, timeout=left) as r:
             return json.loads(r.read(8 * 1024 * 1024).decode('utf-8'))
     except urllib.error.HTTPError as e:
         if e.code == 400:
@@ -104,7 +122,47 @@ def route(a, b, dims=None):
             continue
         s = trip['summary']
         out[name] = {'km': round(s['length'], 1), 'min': round(s['time'] / 60), 'shape': trip['legs'][0]['shape']}
+    if out.get('truck'):
+        out['truck']['sheet'] = sheet(out['truck']['shape'])
     return out
+
+
+SHEET_RUNS = 2500           # ділянок у листі маршруту (1170 км Полтава → Ужгород ≈ 1500); довший — лист обрізано й це сказано
+
+
+def sheet(shape):
+    """Лист маршруту автопоїзда: ділянки однієї лінії OSM поспіль — кілометр від старту, довжина, клас рушія і теги з шару
+    дорожніх ознак (roads.sqlite). Рушій проходить форму маршруту ребро за ребром (trace_attributes, edge_walk).
+    Рушій недоступний або не впізнав форму → None: маршрут лишається, листа немає — це відомість, не помилка."""
+    body = {'encoded_polyline': shape, 'shape_match': 'edge_walk', 'costing': 'truck',
+            'filters': {'attributes': ['edge.way_id', 'edge.length', 'edge.road_class'], 'action': 'include'}}
+    try:
+        edges = _engine('trace_attributes', body).get('edges')
+    except (BadRequest, Unavailable, AttributeError):
+        return None
+    if not isinstance(edges, list) or not edges:         # порожній трейс — маршрут не перевірено, а не «0 км без обмежень»
+        return None
+    runs, km = [], 0.0
+    for e in edges:
+        length = e.get('length') if isinstance(e, dict) else None
+        if not isinstance(length, (int, float)) or not math.isfinite(length) or length < 0:
+            continue
+        way = e.get('way_id') if type(e.get('way_id')) is int else None
+        if runs and runs[-1]['way'] == way and way is not None:
+            runs[-1]['km'] += length
+        else:
+            runs.append({'way': way, 'from_km': km, 'km': length, 'class': e.get('road_class')})
+        km += length
+    tags = road_tags_many([r['way'] for r in runs])
+    merged = []                                           # сусідні лінії з тими самими тегами й класом — одна ділянка листа:
+    for r in runs:                                        # 1170 км — 3645 ліній OSM, але значно менше різних ділянок
+        osm = tags.get(r['way'])
+        if merged and merged[-1]['osm'] == osm and merged[-1]['class'] == r['class'] and osm is not None:
+            merged[-1]['km'] += r['km']
+        else:
+            merged.append({'way': r['way'], 'from_km': r['from_km'], 'km': r['km'], 'class': r['class'], 'osm': osm})
+    out = [{**r, 'from_km': round(r['from_km'], 2), 'km': round(r['km'], 2)} for r in merged[:SHEET_RUNS]]
+    return {'km': round(km, 1), 'runs': out, 'complete': len(merged) <= SHEET_RUNS}
 
 
 def reach(text):
@@ -222,6 +280,25 @@ def search(q, limit=8):
             hits.append((not n.startswith(q), KINDS[r[1]], -r[4], r[0], r))
     hits.sort(key=lambda h: h[:4])
     return [_place(h[4]) for h in hits[:limit]]
+
+
+def road_tags_many(ways):
+    """{way_id: теги} для кількох ліній одним відкриттям шару; чого немає — немає ключа."""
+    ids = sorted({w for w in ways if type(w) is int and w > 0})
+    path = _dir / 'roads.sqlite' if _dir else None
+    if not ids or path is None or not path.is_file():
+        return {}
+    out = {}
+    try:
+        with closing(sqlite3.connect(f'file:{urllib.parse.quote(str(path))}?mode=ro&immutable=1', uri=True, timeout=1)) as db:
+            for way in ids:                               # сталий запит із параметром; до 600 пошуків за ключем — мілісекунди
+                row = db.execute('SELECT tags FROM road WHERE id = ?', (way,)).fetchone()
+                tags = json.loads(row[0]) if row else None
+                if isinstance(tags, dict) and tags:
+                    out[way] = {str(k)[:20]: str(v)[:40] for k, v in tags.items()}
+    except (sqlite3.Error, ValueError):
+        return {}
+    return out
 
 
 def road_tags(way_id):

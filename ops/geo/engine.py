@@ -18,8 +18,21 @@ try:                                                      # запуск скр�
 except ImportError:
     from ops.geo.notify import notify
 
-ACTIONS = ('route', 'isochrone', 'locate')
-MAX_BODY = 64 * 1024
+ACTIONS = ('route', 'isochrone', 'locate', 'trace_attributes')
+MAX_BODY = 512 * 1024             # trace_attributes несе форму маршруту (polyline6): 1000 км ≈ 100–200 КБ [оцінка]
+
+
+TRACE_MAX_M = 400_000             # межа trace рушія; edge_walk Valhalla допускає 5× = 2000 км — уся Україна (найдовше ≈ 1700 км)
+TRACE_MAX_SHAPE = 100_000         # точок форми: Полтава → Ужгород ≈ 1170 км уміщується з запасом
+
+
+def tune(config):
+    """Межі trace під лист маршруту (аудит 13.12): типові 200 км (edge_walk — 1000 км) і 16 000 точок обривали лист довгих
+    маршрутів — Полтава → Ужгород 1170 км давав «Path distance exceeds the max distance limit: 1000000 meters»."""
+    trace = config['service_limits']['trace']
+    trace['max_distance'] = float(max(trace.get('max_distance', 0), TRACE_MAX_M))
+    trace['max_shape'] = int(max(trace.get('max_shape', 0), TRACE_MAX_SHAPE))
+    return config
 
 
 def make_handler(actor_for_thread, gate):
@@ -43,7 +56,7 @@ def make_handler(actor_for_thread, gate):
                 req = json.loads(self.rfile.read(n))
             except ValueError:
                 return self._send(400, {'error': 'json'})
-            if not gate.acquire(timeout=10):
+            if not gate.acquire(timeout=3):              # фасад сайту чекає ≤ 8 с на весь запит: довше чекати слот — рахувати покинуте
                 return self._send(503, {'error': 'busy'})
             try:
                 out = getattr(actor_for_thread(), action)(req)
@@ -67,7 +80,7 @@ def main(argv=None):
     ap.add_argument('--parallel', type=int, default=2)
     a = ap.parse_args(argv)
     import valhalla
-    config = valhalla.get_config(tile_extract=a.tiles, tile_dir='', verbose=False)
+    config = tune(valhalla.get_config(tile_extract=a.tiles, tile_dir='', verbose=False))
     local = threading.local()
 
     def actor():
@@ -75,6 +88,7 @@ def main(argv=None):
             local.actor = valhalla.Actor(config)
         return local.actor
     actor().status()                                      # зламаний граф — відмова на старті, не на першому кліку
+    ThreadingHTTPServer.request_queue_size = 64          # черга прийому: сайт пускає до GEO_PARALLEL=12 запитів разом, типові 5 — мало
     httpd = ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(actor, threading.BoundedSemaphore(a.parallel)))
     httpd.daemon_threads = True
     print(f'geo engine on 127.0.0.1:{a.port}, pyvalhalla {valhalla.__version__}', flush=True)

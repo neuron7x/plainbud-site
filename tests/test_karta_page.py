@@ -83,7 +83,9 @@ def test_map_runs_under_strict_csp_and_a_click_gives_place_road_and_both_routes(
         pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
         pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
         text = pg.locator('#ktPanel').inner_text()
-        for part in ('М-03 · Харківське шосе', 'магістральна', 'тверде, рівне', 'міст', 'По прямій (WGS84)',
+        # шару дорожніх ознак тут немає: панель каже це прямо, категорія рушія — оцінка, обмеження — невідомі (вада 12.12)
+        for part in ('М-03 · Харківське шосе', 'магістральна', 'в OSM не записано; оцінка рушія: тверде, рівне', 'міст',
+                     'обмеження маси й габаритів невідомі', 'не означає, що його немає на дорозі', 'По прямій (WGS84)',
                      '145 км · 1 год 54 хв', '151,2 км · 3 год 47 хв', 'за середньої швидкості 40 км/год'):       # автопоїзд: 151,2 ÷ 40 = 3,78 год
             assert part in text, (part, text)
         route = pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.map(f => [f.properties.profile, f.geometry.coordinates]))")
@@ -212,7 +214,7 @@ def test_a_decimal_inside_the_limits_is_computed_as_entered_not_as_the_typical_t
         pg.locator('#ktDims input[name=t]').blur()
         assert settled(pg, "document.querySelector('#ktPanel').textContent.includes('4 × 2,55 × 22,3 м, 41,2 т')"), pg.locator('#ktPanel').inner_text()
         assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-permit', 'is-local', 'is-heat']
-        assert 'довжина 22,3 м понад 22 м; маса 41,2 т понад 40 т' in pg.locator('#ktNorms').inner_text()
+        assert 'довжина 22,3 м понад 18,75 м; маса 41,2 т понад 40 т' in pg.locator('#ktNorms').inner_text()
         assert {**geo.TRUCK, 'length': 22.3, 'weight': 41.2} in [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
         assert pg.evaluate("[...document.querySelectorAll('#ktDims input, #ktSpeed')].every(i => i.checkValidity())")   # і рамка поля не каже «помилка»
         assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
@@ -329,20 +331,21 @@ def test_restriction_signs_come_from_the_data_layer_with_plain_labels_and_an_hon
 
 def test_click_names_the_real_osm_surface_and_warns_when_the_truck_exceeds_a_posted_limit(browser, srv, tmp_path):
     """Шар roads.sqlite: замість категорії рушія «тверде, рівне» панель називає матеріал і стан з OSM, а обмеження
-    маси лінії порівнює з введеними габаритами. Без шару — як раніше (контроль у тесті кліку вище)."""
+    маси лінії порівнює з введеними габаритами. Без шару панель каже «в OSM не записано» (тест кліку вище)."""
     eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
     c, pg = open_map(browser, srv, tmp_path, eng.url)
     try:
         with sqlite3.connect(tmp_path / 'geo' / 'roads.sqlite') as db:
             db.execute('CREATE TABLE road(id INTEGER PRIMARY KEY, tags TEXT NOT NULL)')
-            db.execute('INSERT INTO road VALUES (?, ?)', (882849313, json.dumps({'surface': 'asphalt', 'smoothness': 'bad', 'maxweight': '30', 'bridge': 'yes'})))
+            db.execute('INSERT INTO road VALUES (?, ?)', (882849313, json.dumps({'surface': 'asphalt', 'smoothness': 'bad', 'maxweight': '30', 'bridge': 'yes', 'toll': 'no'})))
         db.close()
         pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
         pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
         text = pg.locator('#ktPanel').inner_text()
         for part in ('асфальт', 'поганий', 'Обмеження: маса', '30 т', 'Автопоїзд не проходить: маса 40 т понад 30 т', 'Дані лінії OSM 882849313'):
             assert part in text, (part, text)
-        assert 'тверде, рівне' not in text, text                                    # категорія рушія не підміняє даних
+        assert 'тверде, рівне' not in text and 'не записано' not in text, text       # категорія рушія не підміняє даних
+        assert 'міст' in text and 'платна дорога' not in text, text                 # toll=no — відсутність ознаки
         pg.locator('#ktTools summary').click()
         pg.locator('#ktDims input[name=t]').fill('24')
         pg.locator('#ktDims input[name=t]').blur()
@@ -350,3 +353,74 @@ def test_click_names_the_real_osm_surface_and_warns_when_the_truck_exceeds_a_pos
         assert pg.errors == [], pg.errors
     finally:
         c.close(); eng.close()
+
+
+def test_a_long_value_in_the_panel_wraps_inside_the_panel_instead_of_running_off_its_edge(browser, srv, tmp_path):
+    """13.12 (живий сайт, знімок 1440 × 900): рядок «Покриття — в OSM не записано; оцінка рушія: тверде, рівне» виходив за
+    правий край панелі й обрізався — значення рядка не переносилось (white-space: nowrap). Тепер переноситься."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        assert 'в OSM не записано' in pg.locator('#ktPanel').inner_text()
+        over = pg.evaluate("""() => { const p = document.getElementById('ktPanel').getBoundingClientRect();
+            return [...document.querySelectorAll('#ktPanel .kt-rows li > *')].map(e => [e.textContent, Math.round(e.getBoundingClientRect().right - p.right)])
+              .filter(([, d]) => d > 0); }""")
+        assert over == [], over                                              # жоден рядок не виходить за край панелі
+        assert pg.evaluate("document.getElementById('ktPanel').scrollWidth <= document.getElementById('ktPanel').clientWidth")
+    finally:
+        c.close(); eng.close()
+
+
+def test_when_the_engine_gives_no_route_sheet_the_panel_says_the_route_is_unchecked(browser, srv, tmp_path):
+    """Аудит 13.12: рушій не дав листа (довгий маршрут понад межу trace, збій) — панель мовчала, і логіст бачив маршрут без
+    жодного застереження, наче перевірений. Тепер прямо: лист не побудовано, обмеження не перевірено."""
+    eng = Engine(fail_actions=('trace_attributes',))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        text = pg.locator('#ktPanel').inner_text()
+        assert 'Лист маршруту не побудовано' in text and 'не перевірено' in text, text
+        assert 'Державними дорогами' not in text
+    finally:
+        c.close(); eng.close()
+
+
+def test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_per_kilometre(browser, srv, tmp_path):
+    """Схема осей трала (типово: законний 3+3 на 40 т — та сама маса, що в полі «Маса») → вердикт за ПДР 22.5б/в і державна
+    плата за постановою КМУ № 879 (ядро — web/js/karta-axles.mjs). Курс євро НБУ вводить логіст. Рецензія PR 185: зміна осей
+    переносить їх суму в масу маршруту; маса, вписана руками інакше, — застереження, за якою масою рахується маршрут."""
+    c, pg = open_map(browser, srv, tmp_path, 'http://127.0.0.1:9')
+    try:
+        assert pg.locator('#ktAxleOut').count() == 1 and pg.locator('#ktAxleCount').count() == 1, 'панелі осей немає'
+        pg.locator('#ktTools summary').click()
+        out = pg.locator('#ktAxleOut')
+        text = out.inner_text()
+        assert 'Осі й маса в нормі: маса 40 т з 40 т' in text and 'строєні осі: 17,5 т з 24 т' in text and '0 €/км' in text, text
+        assert pg.locator('#ktDims input[name=t]').input_value() == '40' and 'Маса в габаритах' not in text   # один автопоїзд
+        pg.locator('#ktEur').fill('50'); pg.locator('#ktEur').blur()
+        for i in (3, 4, 5):
+            pg.locator(f'#ktAxles input[name=t{i}]').fill('8.4')
+        pg.locator('#ktAxles input[name=t5]').blur()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('Потрібен дозвіл: маса 47,7 т з 40 т')"), out.inner_text()
+        assert '0,5 €/км' in out.inner_text() and '≈ 2500 грн за 100 км' in out.inner_text(), out.inner_text()
+        assert settled(pg, "document.querySelector('#ktDims input[name=t]').value === '47.7'")          # маса маршруту — сума осей
+        pg.locator('#ktDims input[name=t]').fill('45'); pg.locator('#ktDims input[name=t]').blur()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('маршрут і зона рахуються за 45 т')"), out.inner_text()
+        assert pg.locator('#ktAxles input[type=number]').count() == 11 and pg.locator('#ktAxles input[type=checkbox]').count() == 12
+        assert all(pg.locator('#ktAxles input[type=number]').nth(i).get_attribute('aria-label') for i in range(11))
+        # рецензія PR 166: кількість осей змінна — 2+2 має межу 36 т; введені значення перших осей зберігаються
+        pg.locator('#ktAxleCount').fill('4'); pg.locator('#ktAxleCount').blur()
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 7")
+        assert pg.locator('#ktAxles input[name=t3]').input_value() == '8.4'
+        pg.locator('#ktAxles input[name=p2]').check()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('з 36 т')"), out.inner_text()
+        pg.locator('#ktAxleCount').fill('9'); pg.locator('#ktAxleCount').blur()
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 17")
+        pg.locator('#ktAxleCount').fill('2'); pg.locator('#ktAxleCount').blur()          # одиночний двовісний: межа 18 т
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('з 18 т')"), out.inner_text()
+        assert pg.errors == [] or all('/api/geo/' in e for e in pg.errors), pg.errors
+    finally:
+        c.close()

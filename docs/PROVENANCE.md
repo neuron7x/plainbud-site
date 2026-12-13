@@ -194,7 +194,7 @@ CC-BY 4.0 для схеми), граф доріг — Valhalla. Відстані
 | IBM Plex Sans 400/500/600, 4 підмножини | Google Fonts (upstream github.com/IBM/plex, Version 3.201) | OFL 1.1, © 2017 IBM Corp., Reserved Font Name «Plex» | 12 |
 | IBM Plex Mono 400/500, 4 підмножини | Google Fonts (upstream github.com/IBM/plex, Version 2.3) | OFL 1.1, © 2017 IBM Corp., Reserved Font Name «Plex» | 8 |
 
-Разом 32 файлів woff2, 605916 байтів (592 КіБ); вимір `stat` на дереві цього коміту. sha256 кожного файла:
+Разом 24 файлів woff2, 346404 байтів (338 КіБ); вимір `stat` на дереві цього коміту. sha256 кожного файла:
 
 | Файл | Гарнітура | Байтів | sha256 |
 |---|---|---:|---|
@@ -210,14 +210,6 @@ CC-BY 4.0 для схеми), граф доріг — Valhalla. Відстані
 | `IBMPlexSans-400-cyrillic.woff2` | IBM Plex Sans | 29512 | `9409ee21811f0f5272b7e1d828fe8838005b0573481ef906e7e55b63f6610ab0` |
 | `IBMPlexSans-400-latin-ext.woff2` | IBM Plex Sans | 30964 | `d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81` |
 | `IBMPlexSans-400-latin.woff2` | IBM Plex Sans | 45712 | `e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470` |
-| `IBMPlexSans-500-cyrillic-ext.woff2` | IBM Plex Sans | 23568 | `7d0037a170882a49e65a45c38ef195237bb07b1cc791d078379f0ac0d7ae1935` |
-| `IBMPlexSans-500-cyrillic.woff2` | IBM Plex Sans | 29512 | `9409ee21811f0f5272b7e1d828fe8838005b0573481ef906e7e55b63f6610ab0` |
-| `IBMPlexSans-500-latin-ext.woff2` | IBM Plex Sans | 30964 | `d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81` |
-| `IBMPlexSans-500-latin.woff2` | IBM Plex Sans | 45712 | `e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470` |
-| `IBMPlexSans-600-cyrillic-ext.woff2` | IBM Plex Sans | 23568 | `7d0037a170882a49e65a45c38ef195237bb07b1cc791d078379f0ac0d7ae1935` |
-| `IBMPlexSans-600-cyrillic.woff2` | IBM Plex Sans | 29512 | `9409ee21811f0f5272b7e1d828fe8838005b0573481ef906e7e55b63f6610ab0` |
-| `IBMPlexSans-600-latin-ext.woff2` | IBM Plex Sans | 30964 | `d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81` |
-| `IBMPlexSans-600-latin.woff2` | IBM Plex Sans | 45712 | `e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470` |
 | `Onest-400-cyrillic.woff2` | Onest | 6680 | `51adb4c8c5dc00b8a1974b32754665e5cc7522de621fdd3cb233e6834d98b480` |
 | `Onest-400-latin.woff2` | Onest | 14748 | `93dfb945d217bb541c46e5cdef85bb86095009522fcede783215827e7ca14439` |
 | `Onest-500-cyrillic.woff2` | Onest | 6868 | `a345dcbda6c18991c6efeebce60452eae57c29d5f659e0a1d8b615fb49808c49` |
