@@ -75,6 +75,7 @@ def main(argv=None):
             local.actor = valhalla.Actor(config)
         return local.actor
     actor().status()                                      # зламаний граф — відмова на старті, не на першому кліку
+    ThreadingHTTPServer.request_queue_size = 64          # черга прийому: сайт пускає до GEO_PARALLEL=12 запитів разом, типові 5 — мало
     httpd = ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(actor, threading.BoundedSemaphore(a.parallel)))
     httpd.daemon_threads = True
     print(f'geo engine on 127.0.0.1:{a.port}, pyvalhalla {valhalla.__version__}', flush=True)
