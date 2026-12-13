@@ -2314,6 +2314,21 @@
    "note": "Звіт без --apply змінює чергу доставки: власник не встигає вирішити, чи слати старі заявки."
   },
   {
+   "id": "M-OPS-units-drift-silent",
+   "task": "OPS-O1",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        elif live.read_bytes() != src.read_bytes():\n            out.append(src.name)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_installed_units_that_drift_from_the_repo_are_reported_once_per_change"
+   ],
+   "note": "Юніт на хості відрізняється від репо, а автодеплой мовчить."
+  },
+  {
    "id": "M-OUTBOX-backoff-off-by-one",
    "task": "OUTBOX-BACKOFF",
    "edits": [

@@ -12,6 +12,9 @@
      Збій → checkout попереднього SHA → restart → health; журнал «rolled_back», код 1.
 Провенанс: <state>/current (SHA, що крутиться), <state>/history.jsonl (кожна активація/відмова/відкат).
 Зупинка сторожем живлення CRM (~/.local/state/pbt-power-guard/stopped.json) → нічого не робимо.
+Аудит 13.12 (О1): щотакту — звірка user-юнітів репо (ops/systemd/*.service|*.timer) зі встановленими в
+~/.config/systemd/user; зміна набору розбіжностей → запис «units_drift» (або «units_in_sync»). Лише звіт: юніти
+ставить людина (systemctl --user daemon-reload), бо ім'я pbt-site.service тримає CRM.
 """
 import argparse
 import fcntl
@@ -41,6 +44,33 @@ REQUIRED = frozenset({
 OK = {'success', 'skipped', 'neutral'}
 HEALTH_WAIT_S = 45
 GUARD = Path.home() / '.local/state/pbt-power-guard/stopped.json'
+UNIT_DIR = Path.home() / '.config/systemd/user'
+
+
+def units_drift(checkout, unit_dir=UNIT_DIR):
+    """Імена юнітів репо, яких на хості немає або вони відрізняються байтами; відсортовано (стабільний запис)."""
+    out = []
+    for src in sorted((Path(checkout) / 'ops' / 'systemd').glob('*')):
+        if src.suffix not in ('.service', '.timer') or not src.is_file():
+            continue
+        live = Path(unit_dir) / src.name
+        if not live.is_file():
+            out.append(src.name + ' (немає)')
+        elif live.read_bytes() != src.read_bytes():
+            out.append(src.name)
+    return out
+
+
+def drift_record(checkout, state, unit_dir=UNIT_DIR):
+    """Запис журналу лише коли набір розбіжностей змінився (ідемпотентно: той самий стан — нуль записів)."""
+    now = units_drift(checkout, unit_dir)
+    mark = Path(state) / 'units_drift'
+    before = mark.read_text(encoding='utf-8') if mark.exists() else ''
+    text = '\n'.join(now)
+    if text == before:
+        return None
+    mark.write_text(text, encoding='utf-8')
+    return {'event': 'units_drift', 'units': now} if now else {'event': 'units_in_sync'}
 
 
 def run(cmd, cwd=None, timeout=120):
@@ -155,11 +185,16 @@ def main(argv=None):
             code, rec = step(Path(a.checkout), state, a.dry_run)
         except Exception as e:  # noqa: BLE001 — такт не падає назавжди; наступний повторить
             code, rec = 0, {'event': 'error', 'detail': f'{type(e).__name__}: {e}'[:300]}
-        if rec:
-            rec = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S%z'), **rec}
-            with open(state / 'history.jsonl', 'a', encoding='utf-8') as h:
-                h.write(json.dumps(rec, ensure_ascii=False) + '\n')
-            print(json.dumps(rec, ensure_ascii=False))
+        try:
+            drift = drift_record(Path(a.checkout), state)
+        except OSError as e:
+            drift = {'event': 'units_drift_unreadable', 'detail': f'{type(e).__name__}: {e}'[:200]}
+        for item in (rec, drift):
+            if item:
+                item = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S%z'), **item}
+                with open(state / 'history.jsonl', 'a', encoding='utf-8') as h:
+                    h.write(json.dumps(item, ensure_ascii=False) + '\n')
+                print(json.dumps(item, ensure_ascii=False))
         return code
 
 
