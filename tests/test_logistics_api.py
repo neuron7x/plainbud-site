@@ -121,6 +121,8 @@ def test_engine_down_is_503_and_no_road_between_points_is_422(srv, geo_dir, fail
 def test_the_reference_crm_client_speaks_the_contract_against_the_real_server(srv, geo_dir):  # noqa: F811
     """integrations/crm/logistics_client.py — файл, який CRM копіює до себе; тут він говорить зі справжнім процесом сайту."""
     import importlib.util
+    assert (__import__('pathlib').Path(__file__).resolve().parents[1] / 'integrations' / 'crm' / 'logistics_client.py').exists(), \
+        'integrations/crm/logistics_client.py відсутній'
     spec = importlib.util.spec_from_file_location('crm_logistics_client', __import__('pathlib').Path(__file__).resolve().parents[1] / 'integrations' / 'crm' / 'logistics_client.py')
     assert spec is not None and spec.loader is not None, 'integrations/crm/logistics_client.py відсутній'
     client = importlib.util.module_from_spec(spec); spec.loader.exec_module(client)

@@ -9,17 +9,13 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const FILE = path.join(ROOT, 'tests', 'contracts', 'logistics_vectors.json');
 
-test('вектори логістичних ядер збігаються з тим, що ядра JS дають зараз (файл не застарів)', async () => {
+test('вектори логістичних ядер збігаються з тим, що ядра JS дають зараз, і покривають кожну функцію, межі таблиць, законні й незаконні автопоїзди та відмови', async () => {
   assert.ok(fs.existsSync(FILE), 'tests/contracts/logistics_vectors.json відсутній');
   assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'logistics_vectors.mjs')), 'tools/logistics_vectors.mjs відсутній');
   const { build, render } = await import('../tools/logistics_vectors.mjs');
   const text = fs.readFileSync(FILE, 'utf8');
   assert.equal(text, render(build()), 'перегенеруйте: node tools/logistics_vectors.mjs > tests/contracts/logistics_vectors.json');
-});
-
-test('вектори покривають кожну функцію ядер, межі таблиць, законні й незаконні автопоїзди та відмови', async () => {
-  assert.ok(fs.existsSync(FILE), 'tests/contracts/logistics_vectors.json відсутній');
-  const { cases } = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+  const { cases } = JSON.parse(text);
   const fns = new Set(cases.map(c => c.fn));
   for (const fn of ['groupLimit', 'grossLimit', 'check', 'feeUah', 'describeGroup', 'envelope', 'compare', 'number', 'describe', 'roadKind', 'summarize']) assert.ok(fns.has(fn), fn);
   const checks = cases.filter(c => c.fn === 'check' && c.out);
