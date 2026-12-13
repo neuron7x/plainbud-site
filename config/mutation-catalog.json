@@ -279,6 +279,21 @@
    "note": "Підсумок перед надсиланням пише модель, а не поля: клієнт підтверджує текст, що розходиться із заявкою."
   },
   {
+   "id": "M-ASSIST-malformed-model-fields-trusted",
+   "task": "CI-7",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}   # схема — лише рядки\n",
+     "replace": "        return data\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_a_malformed_model_answer_never_breaks_the_turn"
+   ],
+   "note": "Поле відповіді моделі не-рядком (intent: [...]) валить хід розмови: клієнт отримує 400 замість відповіді правил."
+  },
+  {
    "id": "M-ASSIST-redirect-followed",
    "task": "ASSISTANT",
    "edits": [
