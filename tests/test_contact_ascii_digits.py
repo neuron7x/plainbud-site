@@ -11,7 +11,11 @@ import server.domain as domain
     ('０٦٧ 123 45 67', '+380671234567'),
 ], ids=['arabic-indic', 'fullwidth', 'mixed'])   # ASCII-ідентифікатори: негативний контроль на базі вибирає тести за id
 def test_decimal_digits_of_any_script_are_stored_as_ascii(typed, stored):
-    assert domain._contact('phone', typed) == stored
+    try:
+        got = domain._contact('phone', typed)
+    except ValueError:                                  # відмова замість нормалізації — теж вада: асерт, а не виняток
+        got = None
+    assert got == stored
 
 
 @pytest.mark.parametrize('typed', ['+٣٨٠٩٧١٢٣٤٥٦', '+٣٨٠٩٧١٢٣٤٥٦٧٨'], ids=['eight-digits', 'ten-digits'])
