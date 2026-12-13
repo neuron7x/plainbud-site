@@ -40,7 +40,8 @@ RESERVED_SUFFIXES = ('localhost', 'test', 'example', 'invalid', 'local', 'intern
                      'example.com', 'example.net', 'example.org')
 PLACEHOLDER = re.compile(r'changeme|change-me|todo|tbd|your|domain|placeholder|xxx', re.I)
 UNITS = ['pbt-site.service', 'pbt-site-backup.service', 'pbt-site-backup.timer', 'pbt-site-retention.service',
-         'pbt-site-retention.timer', 'pbt-site-health.service', 'pbt-site-health.timer', 'pbt-site-restart.service']
+         'pbt-site-retention.timer', 'pbt-site-health.service', 'pbt-site-health.timer', 'pbt-site-restart.service',
+         'plainbud-geo.service']
 TIMERS = ['pbt-site-backup.timer', 'pbt-site-retention.timer', 'pbt-site-health.timer']
 STATE_PROPS = ['-p', 'DynamicUser=yes', '-p', 'User=pbt-site', '-p', 'Group=pbt-site', '-p', 'StateDirectory=pbt-site',
                '-p', 'EnvironmentFile=-/etc/pbt-site/env', '-p', 'Environment=PBT_DATA_DIR=/var/lib/pbt-site',
@@ -307,9 +308,10 @@ class Host:
             self.ctl('daemon-reload')
         if 'journald' in changed:
             self.ctl('restart', 'systemd-journald.service')
-        self.ctl('enable', '--quiet', 'pbt-site.service', *TIMERS)
+        self.ctl('enable', '--quiet', 'pbt-site.service', 'plainbud-geo.service', *TIMERS)
         if switching or changed & {'units', 'env'}:
             self.ctl('restart', 'pbt-site.service')
+            self.ctl('try-restart', 'plainbud-geo.service', check=False)   # рушій біжить лише з даними; код — з нового релізу
         else:
             self.ctl('start', 'pbt-site.service')
         self.ctl('start', *TIMERS)

@@ -1432,13 +1432,15 @@
     /* відео героя — після load і першого простою: до того кадр тримає постер, а 3–5 МБ не конкурують зі шрифтами й скриптами */
     const afterLoad = fn => { const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 1));
       document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }); };
-    /* JS_NOTES §6 */
+    /* JS_NOTES §6: після LCP або першої дії — одразу в найближчий простій, не чекаючи load (виміряно 12.12: перший кадр
+       героя 4,2–4,8 с при LCP 1,3–1,4 с; потокові контейнери — затримку давало саме очікування load). Без API LCP — після load. */
+    const soon = fn => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 300 }) : setTimeout(fn, 1));
     const afterLcp = fn => {
       let started = false;
-      const go = () => { if (started) return; started = true; INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };
+      const go = () => { if (started) return; started = true; INPUTS.forEach(t => removeEventListener(t, go, true)); soon(fn); };
       const INPUTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
       INPUTS.forEach(t => addEventListener(t, go, { capture: true, passive: true, once: true }));
-      if (!(window.PerformanceObserver && PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint'))) return go();
+      if (!(window.PerformanceObserver && PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint'))) { started = true; return afterLoad(fn); }
       const po = new PerformanceObserver(list => { if (list.getEntries().length) { po.disconnect(); go(); } });
       po.observe({ type: 'largest-contentful-paint', buffered: true });
     };

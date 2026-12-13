@@ -212,7 +212,7 @@ def test_a_decimal_inside_the_limits_is_computed_as_entered_not_as_the_typical_t
         pg.locator('#ktDims input[name=t]').blur()
         assert settled(pg, "document.querySelector('#ktPanel').textContent.includes('4 × 2,55 × 22,3 м, 41,2 т')"), pg.locator('#ktPanel').inner_text()
         assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-permit', 'is-local', 'is-heat']
-        assert 'довжина 22,3 м понад 22 м; маса 41,2 т понад 40 т' in pg.locator('#ktNorms').inner_text()
+        assert 'довжина 22,3 м понад 18,75 м; маса 41,2 т понад 40 т' in pg.locator('#ktNorms').inner_text()
         assert {**geo.TRUCK, 'length': 22.3, 'weight': 41.2} in [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
         assert pg.evaluate("[...document.querySelectorAll('#ktDims input, #ktSpeed')].every(i => i.checkValidity())")   # і рамка поля не каже «помилка»
         assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
