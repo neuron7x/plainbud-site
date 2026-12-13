@@ -2,6 +2,10 @@
 
 `make ops-install` запускають із живої копії `~/plainbud-site` за окремим дозволом власника; `ops/systemd/` — директиви збігаються з живими user-юнітами (звірено 11.12.2026; коментарі в репо — документація). Нові юніти — лише `plainbud-*`: `pbt-*` належить еталону живої CRM. User-юніти використовують цей робочий каталог. Інсталятор перевіряє робочі каталоги системи перед перезапуском, перезапускає `pbt-site.service` на 127.0.0.1:4180 і вмикає таймери після підтвердження активного сервісу. Сторож здоров’я запускається щохвилини, резервне копіювання бази двічі на добу.
 
+Сторож здоров'я (`ops/health.py`) робить три спроби й перезапускає сервіс лише тоді, коли той мовчить або каже про
+зламану базу в кожній із них (код 1). Брак місця на диску (код 2) перезапуском не лікується: сторож пише це в журнал
+і сервіс не чіпає.
+
 Сторож здоров'я не запускається, доки існує
 `~/.local/state/pbt-power-guard/stopped.json`: це durable marker навмисної
 батарейної зупинки PBT CRM. Після відновлення живлення power guard видаляє
@@ -20,6 +24,17 @@ marker, і наступний tick таймера автоматично пов�
 Where the state lives is one rule for the server and every tool here (`ops/statepath.py`): state directory = `PBT_DATA_DIR`, else `<site>/data`; lead database = `LEAD_DB`, else `<state directory>/leads.db`. Without `--db`, `restore.py`, `outbox_health.py` and `readiness.py` act on that database.
 
 A second server on the same `LEAD_DB` refuses to start (`single_process_guard`), and restore holds the same kernel lock; a second concurrent backup exits 2. Measured sandbox limits, readiness, drills and rollback: `docs/ASSURANCE.md`.
+
+## Ремонт черги доставки
+
+`ops/outbox_repair.py` (без `--apply` — лише звіт у лічильниках):
+
+- `backfill --channel webhook [--after-id N]` — додає в чергу заявки, прийняті до того, як канал налаштували. Запускати
+  після підключення CRM; чи слати туди старі заявки — рішення власника.
+- `redrive --channel webhook` — повертає в чергу остаточні відмови (`failed`), наприклад після 401 від приймача під час
+  його розгортання.
+
+Сервер зупиняти не треба; повтор команди нічого не змінює.
 
 ## Строк зберігання заявок (B7)
 

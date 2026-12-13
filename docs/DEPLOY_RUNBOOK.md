@@ -20,6 +20,7 @@
 | Ротація журналів | logrotate `server.log` (тиждень × 5, ≤ 50 МБ), journald ≤ 500 МБ / 1 міс | — | агент — зроблено |
 | Відкат ≤ 5 хв | `deploy.py rollback`, автоматичний відкат при збої health/smoke | — | агент — зроблено |
 | Перевірка процедури | `.github/workflows/deploy-e2e.yml` (чистий Ubuntu 24.04, systemd) | — | агент — зроблено |
+| Карта на сервері | юніт `plainbud-geo.service` (ставить `deploy.py`), дані — `python3 ops/geo/install.py --system` від root після install; без даних карта відповідає 503, сайт працює | реліз `geo-*` на хості | агент — за дозволом D1 |
 | Smoke | `ops/deploy/smoke.py` | robots.txt / sitemap.xml: з доменом smoke їх вимагає, а файлів ще немає | агент — після B4 (генератор із `business.json`) |
 | Канал доставки (B3) | outbox + HMAC; smoke відмовляє в тестовій заявці, якщо канал налаштовано | канал, секрет, авторизований живий тест | **власник** |
 | Відновлення на іншому хості (R2) | `ops/restore_drill.py` | RPO/RTO, другий хост | власник + оператор |
@@ -114,6 +115,7 @@ python3 /opt/pbt-site/current/ops/deploy/deploy.py rollback --to <sha> # наз�
 |---|---|---|
 | `/api/health` 503 `db:false` | `journalctl -u pbt-site -n 200`; `ls -l /var/lib/private/pbt-site` | місце на диску; цілісність бази: `sqlite3 … 'PRAGMA integrity_check'` на копії; відкат релізу, якщо почалось після install |
 | `disk:false` | `df -h /var/lib` | `journalctl --vacuum-size=200M`; знімки в `backups/` (`BACKUP_KEEP`) |
+| Сторож пише `health FAIL …` і не перезапускає | код 2: немає місця (`disk=False`) — `df -h /var/lib` | звільнити місце; перезапуск не потрібен |
 | Сторож перезапускає сервіс щохвилини | `systemctl status pbt-site-health pbt-site-restart` | відкат на попередній SHA |
 | Немає TLS / помилка сертифіката | `journalctl -u caddy -n 200` | DNS A/AAAA, порти 80/443, ліміти ACME CA |
 | Заявки не доходять (після B3) | `python3 ops/outbox_health.py` під ідентичністю сервісу | `ops/readiness.py`; канал і секрет у `/etc/pbt-site/env` |

@@ -39,7 +39,7 @@
 | `web/js/site.js`, `web/js/dom.js`, `web/js/physics.js`, `web/js/clock.js`, `web/js/blueprint.js`, `web/js/cine.js`, `web/js/assistant.js` | Головна сторінка: форма заявки, рух, креслення, відео, асистент |
 | `web/js/data.js` | **Згенерований** (розділ 7) |
 | `web/js/karta.js`, `web/js/karta-style.js` | Сторінка карти: DOM і стиль MapLibre |
-| `web/js/karta-norms.mjs`, `web/js/karta-road.mjs`, `web/js/karta-travel.mjs` | Чисті ядра карти без DOM: норми габаритів, теги дороги, час і зона. Взірець: логіка в ядрі з Node-тестом, DOM-файл тонкий |
+| `web/js/karta-norms.mjs`, `web/js/karta-road.mjs`, `web/js/karta-travel.mjs`, `web/js/karta-sheet.mjs`, `web/js/karta-axles.mjs` | Чисті ядра карти без DOM: норми габаритів, теги дороги, час і зона. Взірець: логіка в ядрі з Node-тестом, DOM-файл тонкий |
 | `web/js/quote.js` | Ядро оцінки вартості; сторінки його не вантажать (`docs/QUOTE_PILOT.md`) |
 
 **Потік заявки:** форма або асистент → `POST /api/lead` → `server/domain.py` → рядок `leads` і рядки `outbox` в одній
@@ -56,6 +56,7 @@ Telegram. Заявка збережена до доставки; збій кан
 |---|---|
 | `ops/README.md`, `ops/install.sh` | User-юніти живої копії: встановлення й оновлення |
 | `ops/statepath.py` | Де лежить стан: каталог `PBT_DATA_DIR` і база `LEAD_DB` — одне правило для всіх інструментів `ops/` |
+| `ops/outbox_repair.py` | Ремонт черги доставки: дозаповнення заявок, прийнятих до підключення каналу, і повтор остаточних відмов (без `--apply` — лише звіт) |
 | `ops/systemd/` | Юніти живої копії (`systemd --user`); `ops/systemd/system/` — кандидат для окремого сервера |
 | `ops/local_autodeploy.py` | **Автодеплой**: кожні 5 хв викочує `main`, на якому весь CI зелений (розділ 6) |
 | `ops/health.py`, `ops/readiness.py`, `ops/outbox_health.py`, `ops/incident_correlate.py` | Сторож здоров'я; таблиця готовності; стан черги доставки; класифікація тривоги |
