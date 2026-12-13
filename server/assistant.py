@@ -507,12 +507,18 @@ def llm_turn(history, draft, today):
         opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler, urllib.request.HTTPHandler)
         with opener.open(req, timeout=TIMEOUT_S) as r:
             resp = json.loads(r.read(256 * 1024).decode('utf-8'))
-        if resp.get('stop_reason') not in ('end_turn', None):
+        # 13.12 (аудит CI №7): форма відповіді моделі — дані ззовні. Тіло-список, блок-рядок чи поле-список (intent: [...])
+        # раніше давали AttributeError/TypeError поза except → клієнт отримував 400 замість відповіді правил (інваріант 4).
+        if not isinstance(resp, dict) or resp.get('stop_reason') not in ('end_turn', None):
             return None
-        text = next((b.get('text') for b in resp.get('content', []) if b.get('type') == 'text'), None)
-        data = json.loads(text) if text else None
-        return data if isinstance(data, dict) else None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
+        blocks = resp.get('content')
+        text = next((b.get('text') for b in (blocks if isinstance(blocks, list) else [])
+                     if isinstance(b, dict) and b.get('type') == 'text'), None)
+        data = json.loads(text) if isinstance(text, str) and text else None
+        if not isinstance(data, dict):
+            return None
+        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}   # схема — лише рядки
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
     finally:
         _slots.release()

@@ -161,6 +161,28 @@ def test_model_failures_fall_back_to_rules(fake_llm, status, raw):              
     assert r['source'] == 'rules' and r['draft']['type'] == 'rent' and r['draft']['place'] == 'Миргород', r
 
 
+MALFORMED = [
+    json.dumps([]).encode(),                                                                   # тіло — список
+    json.dumps({'stop_reason': 'end_turn', 'content': 'текст'}).encode(),                      # content — рядок
+    json.dumps({'stop_reason': 'end_turn', 'content': ['текст']}).encode(),                    # блок — рядок
+    json.dumps({'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 7}]}).encode(),
+    json.dumps({'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': json.dumps(
+        {'intent': ['price'], 'type': ['rent'], 'subject': {'x': 1}, 'reply': ['Де об’єкт?']}, ensure_ascii=False)}]}).encode(),
+]
+
+
+@pytest.mark.parametrize('raw', MALFORMED, ids=['list-body', 'content-str', 'block-str', 'text-int', 'fields-not-str'])
+def test_a_malformed_model_answer_never_breaks_the_turn(fake_llm, raw):                          # (4)
+    """Аудит CI №7 (13.12): форма відповіді моделі — дані ззовні. Будь-яка неочікувана форма — відповідь правил,
+    а не виняток (раніше AttributeError/TypeError → 400 клієнтові)."""
+    fake_llm(raw=raw)
+    try:
+        r = A.turn({'message': 'потрібен бульдозер у Миргороді'}, today=TODAY)
+    except Exception as e:  # noqa: BLE001 — сам виняток і є вадою
+        raise AssertionError(f'хід розмови впав: {type(e).__name__}: {e}') from None
+    assert r['source'] == 'rules' and r['draft']['type'] == 'rent' and r['draft']['place'] == 'Миргород', r
+
+
 def test_no_key_means_no_network(monkeypatch):
     monkeypatch.delenv('ANTHROPIC_API_KEY', raising=False)
     monkeypatch.setattr(A, 'API', 'http://127.0.0.1:9/never')
