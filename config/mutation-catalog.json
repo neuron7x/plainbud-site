@@ -189,6 +189,21 @@
    ]
   },
   {
+   "id": "M-AUTODEPLOY-count-not-names",
+   "task": "OPS-AUTODEPLOY",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    return 'green' if REQUIRED <= {r.get('name') for r in runs} else 'pending'\n",
+     "replace": "    return 'green' if len(runs) >= 6 else 'pending'\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_the_gate_waits_for_every_required_check_by_name_not_for_a_count"
+   ],
+   "note": "Ворота знову рахують кількість: шість ранніх зелених викочують SHA до повного гейта."
+  },
+  {
    "id": "M-AUTODEPLOY-engine-left-stale",
    "task": "OPS-AUTODEPLOY",
    "edits": [
