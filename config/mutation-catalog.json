@@ -1820,6 +1820,21 @@
    ]
   },
   {
+   "id": "M-SMOKE-intake-any-status",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/smoke.py",
+     "find": "    ok = status == 422 and reply.get('error') == 'validation' and isinstance(reply.get('fields'), dict) and bool(reply['fields'])\n",
+     "replace": "    ok = True\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_smoke_reddens_on_each_broken_property"
+   ],
+   "note": "Smoke не перевіряє прийом заявок: зламаний POST /api/lead викочується наживо."
+  },
+  {
    "id": "M-STATIC-nul-path-unhandled",
    "task": "STATIC-PATH",
    "edits": [
