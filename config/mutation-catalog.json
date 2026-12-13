@@ -1453,6 +1453,186 @@
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
+   "id": "M-LOGISTICS-API-no-shared-deadline",
+   "task": "LOGISTICS",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                _geo.begin(GEO_DEADLINE_S)                  # один дедлайн на всі виклики рушія, як у /api/geo/* (рецензія PR 191)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_the_endpoint_runs_under_the_shared_map_deadline"
+   ],
+   "note": "Запит CRM тримає слоти рушія довше за спільний дедлайн карти."
+  },
+  {
+   "id": "M-LOGISTICS-API-open-without-secret",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        secret = ENV('LOGISTICS_SECRET') or ''\n        if not secret:\n",
+     "replace": "        secret = ENV('LOGISTICS_SECRET') or ''\n        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_a_configured_secret_the_endpoint_does_not_exist"
+   ],
+   "note": "Без секрету кінцева точка відкрита: вимкнене за замовчуванням стає ввімкненим."
+  },
+  {
+   "id": "M-LOGISTICS-API-signature-ignored",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_unsigned_or_wrongly_signed_requests_are_refused_before_any_computation"
+   ],
+   "note": "Підпис не перевіряється: будь-хто з мережі ганяє рушій від імені CRM."
+  },
+  {
+   "id": "M-LOGISTICS-API-truncated-sheet-priced",
+   "task": "LOGISTICS",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    state_km = sheet['kinds']['state'] if sheet and sheet['complete'] else None\n",
+     "replace": "    state_km = sheet['kinds']['state'] if sheet else None\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it"
+   ],
+   "note": "Обрізаний лист дає занижену плату за маршрут як остаточну."
+  },
+  {
+   "id": "M-LOGISTICS-API-unknown-fields-accepted",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    if not isinstance(v, dict) or not set(v) <= {'axles', 'gaps', 'h', 'w', 'l'}:\n",
+     "replace": "    if not isinstance(v, dict):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_bad_input_is_422_with_a_human_reason_and_the_engine_untouched"
+   ],
+   "note": "Невідоме поле автопоїзда мовчки ігнорується: опечатка «hight» дає типову висоту 4 м."
+  },
+  {
+   "id": "M-LOGISTICS-API-unknown-km-in-fee-silent",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    elif sheet['kinds']['unknown'] > 0:\n",
+     "replace": "    elif False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+   ],
+   "note": "Км без номера дороги мовчки випадають з плати: логіст бачить занижені гривні без пояснення."
+  },
+  {
+   "id": "M-LOGISTICS-py-bankers-round",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "    return math.floor(x + 0.5)\n",
+     "replace": "    return round(x)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Python-порт округлює банківським round(): x,5 → до парного; розходиться з Math.round JS."
+  },
+  {
+   "id": "M-LOGISTICS-py-local-ref-is-state",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "_STATE, _LOCAL = re.compile(r'[МНРТ]-'), re.compile(r'[ОС]-')",
+     "replace": "_STATE, _LOCAL = re.compile(r'[МНРТОС]-'), re.compile(r'[ОС]-')"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Місцеві дороги (О-, С-) рахуються державними: км для плати й межа 24 т хибні."
+  },
+  {
+   "id": "M-LOGISTICS-py-mass-band-inclusive",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "        band = next((b for b in FEE_MASS if mass <= b[0]), None)\n",
+     "replace": "        band = next((b for b in FEE_MASS if mass < b[0]), None)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Межа смуги маси № 879 стає виключною: 44 т рахується як (44; 52]."
+  },
+  {
+   "id": "M-LOGISTICS-py-shear-end-axles",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "    for j in range(n):\n        for direction in (1, -1):\n",
+     "replace": "    for j in (0, n - 1):\n        for direction in (1, -1):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Порт рахує поперечну силу лише з крайньою віссю на опорі."
+  },
+  {
+   "id": "M-LOGISTICS-py-tridem-not-doubled",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "            fee += band[1] * (2 if r['count'] == 3 and not r['twin'] else 1)\n",
+     "replace": "            fee += band[1]\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Порт не подвоює ставку строєних осей з одиночними шинами (№ 879 п. 31)."
+  },
+  {
+   "id": "M-LOGISTICS-py-unicode-digits",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "_NUM = re.compile(r'\\s*([0-9]+(?:[.,][0-9]+)?)\\s*(t|т|m|м)?\\s*', re.I)",
+     "replace": "_NUM = re.compile(r'\\s*(\\d+(?:[.,]\\d+)?)\\s*(t|т|m|м)?\\s*', re.I)"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Порт приймає не-ASCII цифри (\\d Python ширший за \\d JS): «٣» стає обмеженням 3 т."
+  },
+  {
    "id": "M-MEDIA-cine-ignores-power",
    "task": "MEDIA-444",
    "edits": [
