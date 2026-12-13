@@ -1,4 +1,5 @@
 """Перевірка реальних переходів від каталогу й кошторису до заявки."""
+import re
 from playwright.sync_api import expect
 import pytest
 
@@ -38,7 +39,7 @@ def test_broken_site_script_keeps_submit_disabled(browser, server):
     ctx = browser.new_context()
     try:
         page = ctx.new_page()
-        page.route('**/js/site.js', lambda route: route.abort())
+        page.route(re.compile(r'/js/site\.js(\?|$)'), lambda route: route.abort())   # Ф3: URL несе ?v=
         page.goto(server['base'], wait_until='domcontentloaded')
         expect(page.locator('#send')).to_be_disabled()
         assert not page.locator('html').evaluate("e => e.classList.contains('reveal-ready')")
