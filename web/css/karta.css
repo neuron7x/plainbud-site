@@ -55,8 +55,8 @@ body{display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:va
 .kt-coord{margin:0 0 16px;font:400 13px/1.4 var(--f-m);color:var(--ink-2)}
 .kt-rows{margin:0 0 16px;padding:0;list-style:none;border-top:1px solid var(--line)}
 .kt-rows li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}
-.kt-rows span{color:var(--ink-2)}
-.kt-rows b{font:500 15px/1.4 var(--f-m);text-align:right;white-space:nowrap}
+.kt-rows span{color:var(--ink-2);flex:0 0 auto}
+.kt-rows b{font:500 15px/1.4 var(--f-m);text-align:right;min-width:0;overflow-wrap:anywhere}
 .kt-rows li{flex-wrap:wrap}
 .kt-rows .is-truck b{color:var(--gold)}
 .kt-photo{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;margin:0 0 14px;border-radius:12px;border:1px solid var(--line)}

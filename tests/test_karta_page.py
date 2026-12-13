@@ -353,3 +353,22 @@ def test_click_names_the_real_osm_surface_and_warns_when_the_truck_exceeds_a_pos
         assert pg.errors == [], pg.errors
     finally:
         c.close(); eng.close()
+
+
+def test_a_long_value_in_the_panel_wraps_inside_the_panel_instead_of_running_off_its_edge(browser, srv, tmp_path):
+    """13.12 (живий сайт, знімок 1440 × 900): рядок «Покриття — в OSM не записано; оцінка рушія: тверде, рівне» виходив за
+    правий край панелі й обрізався — значення рядка не переносилось (white-space: nowrap). Тепер переноситься."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        assert 'в OSM не записано' in pg.locator('#ktPanel').inner_text()
+        over = pg.evaluate("""() => { const p = document.getElementById('ktPanel').getBoundingClientRect();
+            return [...document.querySelectorAll('#ktPanel .kt-rows li > *')].map(e => [e.textContent, Math.round(e.getBoundingClientRect().right - p.right)])
+              .filter(([, d]) => d > 0); }""")
+        assert over == [], over                                              # жоден рядок не виходить за край панелі
+        assert pg.evaluate("document.getElementById('ktPanel').scrollWidth <= document.getElementById('ktPanel').clientWidth")
+    finally:
+        c.close(); eng.close()
+
