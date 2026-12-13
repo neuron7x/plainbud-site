@@ -213,9 +213,11 @@ def test_soak_workflow_can_measure_real_main_sha_not_only_a_pr():
 
 
 def test_soak_workflow_preserves_1800s_and_readonly_permissions():
+    """13.12 (аудит CI №2): обсяг — tools/soak_scope.py; повні 1800 с лишаються для push у main і для PR, що чіпає вимірюване."""
     workflow = (ROOT / '.github/workflows/runtime-soak.yml').read_text()
     assert 'contents: read' in workflow
-    assert '--profile soak --duration-s 1800' in workflow
+    assert '--profile "$SOAK_PROFILE" --duration-s "$SOAK_DURATION"' in workflow
+    assert 'python tools/soak_scope.py --event "$PBT_EVENT" --base "$PBT_BASE_SHA" --head HEAD --github-env "$GITHUB_ENV"' in workflow
     assert 'timeout-minutes: 45' in workflow
     assert 'if: always()' in workflow
     assert 'ref: ${{ github.event.pull_request.head.sha || github.sha }}' in workflow

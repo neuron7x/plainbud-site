@@ -448,6 +448,21 @@
    "note": "Гейт знову послідовний: 31 хв замість ≈9 на кожне злиття."
   },
   {
+   "id": "M-CI-soak-scope-always-short",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": "tools/soak_scope.py",
+     "find": "    return 'soak' if any(path == p or path.startswith(p) for path in changed for p in FULL) else 'smoke'\n",
+     "replace": "    return 'smoke'\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_soak_scope.py"
+   ],
+   "note": "Зміна сервера в PR проходить лише 8-секундну витримку: регресія пам'яті чи доставки не видна до main."
+  },
+  {
    "id": "M-CONTACTS-browser-drops-email-channel",
    "task": "WEB-07.T",
    "edits": [
