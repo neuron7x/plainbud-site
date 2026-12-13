@@ -123,6 +123,14 @@ def test_two(setup):
     assert code == 1 and 'test_two: not-run' in out, out
 
 
+
+def test_an_exception_on_base_is_not_an_assertion(repo):
+    r, base = repo
+    commit(r, {'mod.py': 'def f():\n    return 1\n\ndef g():\n    return 2\n',
+               'tests/test_new.py': 'import mod\n\ndef test_g():\n    assert mod.g() == 2\n'}, 'feat')
+    code, out = run(r, base)
+    assert code == 1 and 'test_g: not-run' in out, out                    # AttributeError на базі — не доказ зміни
+
 def test_unexecuted_base_test_cannot_use_green_exemption(repo):
     r, base = repo
     suite = '''import mod
