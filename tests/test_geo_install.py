@@ -77,3 +77,28 @@ def test_installing_a_release_without_the_layer_removes_the_layer_of_another_rel
     changed = I.install('geo-old', target, _release(tmp_path, old)[3])
     assert not (target / 'roads.sqlite').exists() and changed == [*old, '-roads.sqlite', 'manifest.json'], changed
     assert I.install('geo-old', target, _release(tmp_path, old)[3]) == []                       # повтор — нуль змін
+
+
+def test_public_release_download_needs_no_gh_and_names_only_this_repository(tmp_path):
+    """Сервер без gh (режим --system): файл релізу — потоком з адреси github.com/<repo>/releases/download/<tag>/<name>."""
+    import io
+    assert hasattr(I, 'url_fetch') and hasattr(I, 'latest_tag_public'), 'режиму без gh немає'
+    seen = []
+
+    class Body(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            self.close()
+
+    def opener(url, timeout):
+        seen.append((url, timeout))
+        if 'api.github.com' in url:
+            return Body(json.dumps([{'tag_name': 'v1'}, {'tag_name': 'geo-20261212-30'}, {'tag_name': 'geo-20261211-28'}]).encode())
+        return Body(b'x' * (3 << 20))
+    I.url_fetch('geo-20261212-30', 'places.json', tmp_path / 'p.part', opener=opener)
+    assert (tmp_path / 'p.part').read_bytes() == b'x' * (3 << 20)
+    assert seen[0][0] == 'https://github.com/neuron7x/plainbud-site/releases/download/geo-20261212-30/places.json'
+    assert I.latest_tag_public(opener=opener) == 'geo-20261212-30'
+    assert I.SYSTEM_DIR.as_posix() == '/var/lib/pbt-site/geo'
