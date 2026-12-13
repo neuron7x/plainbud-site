@@ -1453,6 +1453,66 @@
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
+   "id": "M-LOGISTICS-py-bankers-round",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "    return math.floor(x + 0.5)\n",
+     "replace": "    return round(x)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Python-порт округлює банківським round(): x,5 → до парного; розходиться з Math.round JS."
+  },
+  {
+   "id": "M-LOGISTICS-py-mass-band-inclusive",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "        band = next((b for b in FEE_MASS if mass <= b[0]), None)\n",
+     "replace": "        band = next((b for b in FEE_MASS if mass < b[0]), None)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Межа смуги маси № 879 стає виключною: 44 т рахується як (44; 52]."
+  },
+  {
+   "id": "M-LOGISTICS-py-shear-end-axles",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "    for j in range(n):\n        for direction in (1, -1):\n",
+     "replace": "    for j in (0, n - 1):\n        for direction in (1, -1):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Порт рахує поперечну силу лише з крайньою віссю на опорі."
+  },
+  {
+   "id": "M-LOGISTICS-py-tridem-not-doubled",
+   "task": "LOGISTICS-PY",
+   "edits": [
+    {
+     "file": "server/logistics.py",
+     "find": "            fee += band[1] * (2 if r['count'] == 3 and not r['twin'] else 1)\n",
+     "replace": "            fee += band[1]\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_parity.py"
+   ],
+   "note": "Порт не подвоює ставку строєних осей з одиночними шинами (№ 879 п. 31)."
+  },
+  {
    "id": "M-MEDIA-cine-ignores-power",
    "task": "MEDIA-444",
    "edits": [

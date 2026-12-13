@@ -35,6 +35,7 @@
 | `server/domain.py` | Чиста валідація заявки: словники й межі довжин контракту з CRM |
 | `server/assistant.py` | Асистент заявок: правила + необов'язковий LLM (`docs/ASSISTANT.md`) |
 | `server/geo.py`, `server/geodesy.py` | Фасад карти: валідація, запити до рушія, файли геоданих; геодезія WGS84 |
+| `server/logistics.py` | Python-порт ядер осей, плати й відсіву мостів (для CRM і серверного API) — тримається золотими векторами `tests/contracts/logistics_vectors.json`, які дає `tools/logistics_vectors.mjs` з ядер JS |
 | `server/delivery_transport.py` | Одна спроба доставки в дочірньому процесі з абсолютним дедлайном; секрет — через stdin |
 | `web/js/site.js`, `web/js/dom.js`, `web/js/physics.js`, `web/js/clock.js`, `web/js/blueprint.js`, `web/js/cine.js`, `web/js/assistant.js` | Головна сторінка: форма заявки, рух, креслення, відео, асистент |
 | `web/js/data.js` | **Згенерований** (розділ 7) |
@@ -76,7 +77,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | Генератори з `--check` (розділ 7) | `tools/data_build.py`, `tools/contacts_build.py`, `tools/fallback_build.py`, `tools/asset_version.py`, `tools/sky.py`, `tools/crane.py`, `tools/inline.py` |
 | Графіка й палітра | `tools/logo.py`, `tools/lut.py`, `tools/reach.py`, `tools/sprocket.py`, `tools/track_tile.py`, `tools/reference_palette.py`, `tools/geo_map.py`, `tools/copyedit.py` |
 | Медіа сайту | `tools/media.py`, `tools/stock.py`, `tools/sr.py`, `tools/media_budget.py`, `tools/artifact_budget.py`, `tools/artifact_video_fit.py` |
-| Гейти зміни (розділ 9) | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/dom_sinks.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
+| Гейти зміни (розділ 9) | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/logistics_vectors.mjs`, `tools/dom_sinks.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
 | Докази й постачання | `tools/assurance_check.py`, `tools/meta_evidence_gate.py`, `tools/evidence_gate.py`, `tools/evidence_collect.py`, `tools/evidence_reconcile.py`, `tools/external_receipts.py`, `tools/supply_chain.py`, `tools/security_receipt.py` |
 | Виміри | `tools/shots.py`, `tools/compare_shots.py`, `tools/visual_contract.py`, `tools/perf_probe.py`, `tools/runtime_soak.py`, `tools/verify_soak_evidence.py` |
 | Офлайн-відновлення відео (CUDA; у гейті не біжать, потрібні для `docs/PROVENANCE.md`) | `tools/cinema_checkpoint.py`, `tools/cinema_controls.py`, `tools/cinema_grade.py`, `tools/cinema_models.py`, `tools/cinema_pq.py`, `tools/cinema_splice.py`, `tools/cinema_verify.py`, `tools/field_cinema.py`, `tools/field_restore.py` |
