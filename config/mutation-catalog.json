@@ -2179,6 +2179,21 @@
    "note": "Черга прийому знову 5: сплеск з'єднань чекає повтору SYN 1 с (p99 1,85 с при 50 клієнтах)."
   },
   {
+   "id": "M-SERVER-log-raw-path",
+   "task": "OPS-LOG",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                 route_class(getattr(self, 'path', '') or ''), ttfb)",
+     "replace": "                 getattr(self, 'path', '') or '', ttfb)"
+    }
+   ],
+   "oracle": [
+    "tests/test_access_log.py"
+   ],
+   "note": "Журнал знову пише сирий шлях запиту — разом із ним телефони й адреси з параметрів (PII)."
+  },
+  {
    "id": "M-SITE-active-chip-rerenders",
    "task": "SITE-PERF",
    "edits": [

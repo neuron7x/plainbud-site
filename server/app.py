@@ -899,6 +899,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def handle_one_request(self):
         self._vary_encoding = False
+        self._t0 = time.monotonic()
         self._hdr_deadline, self._hdr_expired, self._hdr_bytes = time.monotonic() + self.header_timeout, False, 0
         try:
             super().handle_one_request()      # stdlib ковтає TimeoutError і мовчки закриває з'єднання
@@ -1069,7 +1070,12 @@ class Handler(SimpleHTTPRequestHandler):
         if not re.fullmatch(r'[1-5][0-9]{2}', status):
             status = 'event'
         method = self.command if getattr(self, 'command', None) in ('GET', 'HEAD', 'POST', 'OPTIONS') else 'OTHER'
-        log.info('http client_hash=%s method=%s status=%s', _ip_hash(self.client_ip()), method, status)
+        # Аудит 13.12 (сервер №3): маршрут — ЗАКРИТИЙ клас (ніколи сирий шлях: PII), ttfb — від початку запиту до статусу.
+        # Тепер із журналу рахуються p50/p99 і частка помилок по класах (раніше рядок мав лише метод і статус).
+        t0 = getattr(self, '_t0', None)
+        ttfb = round((time.monotonic() - t0) * 1000) if t0 is not None else -1
+        log.info('http client_hash=%s method=%s status=%s route=%s ttfb_ms=%s', _ip_hash(self.client_ip()), method, status,
+                 route_class(getattr(self, 'path', '') or ''), ttfb)
 
     def end_headers(self):
         for k, v in SEC_HEADERS.items():
@@ -1624,6 +1630,36 @@ class Handler(SimpleHTTPRequestHandler):
             log.warning('lead idempotency conflict id=%s', row[0])
             return lambda: self.send_json(409, {'ok': False, 'error': 'idempotency_conflict'})
         return lambda: self.send_json(201, {'ok': True, 'ref': f'PBT-{row[0]:06d}', 'replayed': True})
+
+
+GEO_NAMES = frozenset({'meta', 'route', 'locate', 'search', 'iso'})
+STATIC_CLASSES = (('.css', 'static.css'), ('.js', 'static.js'), ('.mjs', 'static.js'), ('.woff2', 'static.font'), ('.pbf', 'static.glyph'),
+                  ('.webp', 'static.img'), ('.avif', 'static.img'), ('.png', 'static.img'), ('.jpg', 'static.img'), ('.svg', 'static.img'),
+                  ('.mp4', 'static.video'), ('.webm', 'static.video'), ('.json', 'static.json'))
+
+
+def route_class(path):
+    """Шлях запиту → закритий клас для журналу: жодного сирого шляху чи параметра (там буває PII — телефон, адреса)."""
+    p = path.split('?', 1)[0].split('#', 1)[0]
+    if p in ('', '/', '/index.html'):
+        return 'home'
+    if p in ('/karta', '/karta/', '/karta/index.html'):
+        return 'karta'
+    if p in ('/api/lead', '/api/assist', '/api/health', '/api/config'):
+        return p[5:]
+    if p.startswith('/api/geo/'):
+        name = p[9:]
+        return f'geo.{name}' if name in GEO_NAMES else 'geo.other'
+    if p.startswith('/api/'):
+        return 'api.other'
+    if p.startswith('/geo/'):
+        return 'geo.data'
+    if p.startswith('/media/'):
+        return 'media'
+    for ext, name in STATIC_CLASSES:
+        if p.endswith(ext):
+            return name
+    return 'other'
 
 
 class Server(ThreadingHTTPServer):
