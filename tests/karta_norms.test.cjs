@@ -11,15 +11,15 @@ const keys = (assess, d) => assess(d).map(x => x.key);
 test('типовий автопоїзд 4,0 × 2,55 × 16,5 м, 40 т — без дозволу, але з межею місцевих доріг і спеки', async () => {
   const { assess } = await load();
   assert.deepEqual(keys(assess, {}), ['ok', 'local', 'heat']);
-  assert.deepEqual(keys(assess, { h: 4, w: 2.6, l: 22, t: 40 }), ['ok', 'local', 'heat']);       // рівно на межі — ще норма
+  assert.deepEqual(keys(assess, { h: 4, w: 2.6, l: 18.75, t: 40 }), ['ok', 'local', 'heat']);       // рівно на межі — ще норма
   assert.deepEqual(keys(assess, { t: 24 }), ['ok']);                                             // 24 т — і місцеві дороги в нормі
 });
 
 test('кожне перевищення називається числом, дозвіл потрібен від першого сантиметра понад норму', async () => {
   const { assess } = await load();
-  const [first] = assess({ h: 4.05, w: 2.65, l: 22.5, t: 40.5 });
+  const [first] = assess({ h: 4.05, w: 2.65, l: 18.8, t: 40.5 });
   assert.equal(first.key, 'permit');
-  for (const part of ['ширина 2,65 м понад 2,6 м', 'висота 4,05 м понад 4 м', 'довжина 22,5 м понад 22 м', 'маса 40,5 т понад 40 т']) assert.ok(first.text.includes(part), part);
+  for (const part of ['ширина 2,65 м понад 2,6 м', 'висота 4,05 м понад 4 м', 'довжина 18,8 м понад 18,75 м', 'маса 40,5 т понад 40 т']) assert.ok(first.text.includes(part), part);
 });
 
 test('пороги супроводу й погоджень — постанова № 30: прикриття 3,5/24, поліція 3,75/30, залізниця 5/26/4,5/52, обстеження 60', async () => {
@@ -80,4 +80,16 @@ test('межі введення одні на трьох рівнях: чист�
   const reach = /^REACH_KM = \(([\d.]+), ([\d.]+)\)/m.exec(geo);
   assert.ok(reach, 'REACH_KM у server/geo.py');
   assert.equal(Number(reach[2]), SPEED.max * longest / 60);                                      // найбільша зона сторінки ще проходить сервер
+});
+
+test('довжина тягача з напівпричепом (трала) без дозволу — 18,75 м, а не 22 м автопоїзда з причепом (ПДР п. 22.5а)', async () => {
+  const { assess, LIMIT } = await load();
+  assert.equal(LIMIT.l, 18.75);
+  assert.deepEqual(keys(assess, { l: 18.75, t: 24 }), ['ok']);
+  for (const l of [18.8, 20, 21.9, 22]) {                                  // до 12.12 тут карта казала «у межах норми»
+    const [first] = assess({ l, t: 24 });
+    assert.equal(first.key, 'permit', String(l));
+    assert.match(first.text, new RegExp(`довжина ${String(l).replace('.', ',')} м понад 18,75 м`));
+  }
+  assert.match(assess({ t: 24 })[0].text, /18,75 м/);                        // і текст норми з комою, а не «18.75»
 });

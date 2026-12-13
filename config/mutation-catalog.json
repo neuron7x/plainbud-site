@@ -890,6 +890,36 @@
    ]
   },
   {
+   "id": "M-GEO-engine-calls-queue-instead-of-refusal",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "            if not _geo_slots.acquire(blocking=False):\n",
+     "replace": "            if not _geo_slots.acquire(timeout=30):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_engine_calls_have_a_per_client_and_a_site_wide_ceiling_and_refusal_is_immediate"
+   ],
+   "note": "Понад стелю сайту запит стає в чергу й тримає потік-з'єднання замість негайної відмови."
+  },
+  {
+   "id": "M-GEO-engine-calls-unbounded-per-client",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if not _geo_clients.acquire(who):\n            return self.geo_busy(429, who)\n",
+     "replace": "        _geo_clients.acquire(who)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_engine_calls_have_a_per_client_and_a_site_wide_ceiling_and_refusal_is_immediate"
+   ],
+   "note": "Один клієнт займає запитами до рушія скільки завгодно потоків сайту (аудит 12.12)."
+  },
+  {
    "id": "M-GEO-system-engine-never-started",
    "task": "GEO-SERVER",
    "edits": [
@@ -903,6 +933,21 @@
     "tests/test_deploy_procedure.py::test_the_server_unit_set_carries_the_map_engine_with_the_site_identity_and_the_installer_paths"
    ],
    "note": "На сервері після першого встановлення геоданих рушій не запускається (try-restart не піднімає зупинений юніт): карта — 503."
+  },
+  {
+   "id": "M-GEO-tiles-without-client-share",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "            if not media_acquire(who):\n                log.warning('tiles rejected:",
+     "replace": "            if not (media_acquire(who) or True):\n                log.warning('tiles rejected:"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_tile_ranges_are_streamed_under_the_media_share_of_one_client"
+   ],
+   "note": "Тайли карти віддаються без межі одночасних відповідей на клієнта."
   },
   {
    "id": "M-KARTA-dims-invalid-becomes-typical",
@@ -920,6 +965,23 @@
     "tests/karta_norms.test.cjs"
    ],
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
+  },
+  {
+   "id": "M-KARTA-norms-road-train-length",
+   "task": "KARTA-NORMS",
+   "edits": [
+    {
+     "file": "web/js/karta-norms.mjs",
+     "find": "export const LIMIT = Object.freeze({ w: 2.6, h: 4.0, l: 18.75, t: 40 });",
+     "replace": "export const LIMIT = Object.freeze({ w: 2.6, h: 4.0, l: 22, t: 40 });"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_norms.test.cjs"
+   ],
+   "note": "Довжину трала (тягач з напівпричепом) міряють межею автопоїзда з причепом 22 м: трал 20 м «у межах норми» без дозволу."
   },
   {
    "id": "M-KARTA-speed-field-falls-back",
@@ -1500,6 +1562,21 @@
     "tests/test_ops_state_path.py::test_the_rule_state_directory_then_database_holds_for_every_combination"
    ],
    "note": "База заявок шукається в <сайт>/data попри PBT_DATA_DIR: на живій копії restore й стан черги дивляться не в живу базу (аудит 12.12)."
+  },
+  {
+   "id": "M-PERF-hero-waits-for-load",
+   "task": "PERF-HERO",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "INPUTS.forEach(t => removeEventListener(t, go, true)); soon(fn); };",
+     "replace": "INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_policy.py::test_hero_video_starts_after_lcp_without_waiting_for_the_load_event"
+   ],
+   "note": "Кліп героя знову чекає подію load: перший кадр відео на 4,2–4,8 с при LCP 1,3–1,4 с (вимір 12.12)."
   },
   {
    "id": "M-QUOTE-unknown-delivery-as-zero",
