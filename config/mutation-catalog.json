@@ -1453,6 +1453,66 @@
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
+   "id": "M-LOGISTICS-API-open-without-secret",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        secret = ENV('LOGISTICS_SECRET') or ''\n        if not secret:\n",
+     "replace": "        secret = ENV('LOGISTICS_SECRET') or ''\n        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_a_configured_secret_the_endpoint_does_not_exist"
+   ],
+   "note": "Без секрету кінцева точка відкрита: вимкнене за замовчуванням стає ввімкненим."
+  },
+  {
+   "id": "M-LOGISTICS-API-signature-ignored",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_unsigned_or_wrongly_signed_requests_are_refused_before_any_computation"
+   ],
+   "note": "Підпис не перевіряється: будь-хто з мережі ганяє рушій від імені CRM."
+  },
+  {
+   "id": "M-LOGISTICS-API-unknown-fields-accepted",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    if not isinstance(v, dict) or not set(v) <= {'axles', 'gaps', 'h', 'w', 'l'}:\n",
+     "replace": "    if not isinstance(v, dict):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_bad_input_is_422_with_a_human_reason_and_the_engine_untouched"
+   ],
+   "note": "Невідоме поле автопоїзда мовчки ігнорується: опечатка «hight» дає типову висоту 4 м."
+  },
+  {
+   "id": "M-LOGISTICS-API-unknown-km-in-fee-silent",
+   "task": "LOGISTICS-API",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    elif sheet['kinds']['unknown'] > 0:\n",
+     "replace": "    elif False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+   ],
+   "note": "Км без номера дороги мовчки випадають з плати: логіст бачить занижені гривні без пояснення."
+  },
+  {
    "id": "M-LOGISTICS-py-bankers-round",
    "task": "LOGISTICS-PY",
    "edits": [

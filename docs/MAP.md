@@ -22,6 +22,7 @@
 | `ops/` | Експлуатація: юніти, деплой, бекап, геодані (розділ 4) |
 | `tools/` | Генератори, гейти, докази (розділ 5) |
 | `tests/` | pytest (`tests/test_*.py`), Node-тести чистих ядер (`tests/*.test.cjs`), `tests/conftest.py` |
+| `integrations/crm/` | Клієнт CRM для API сайту — копіюється в CRM як є: `integrations/crm/logistics_client.py` (`docs/geo/CRM_LOGISTICS_API.md`) |
 | `assurance/` | Зобов'язання й доказова справа: `assurance/ledger.json`, `assurance/case.json` |
 | `docs/` | Документи; статус кожного — розділ 12 |
 | `artifacts/` | Відстежувані знімки аудиту дизайну + тимчасові звіти гейтів. **`make clean` стирає теку цілком** |
@@ -35,6 +36,7 @@
 | `server/domain.py` | Чиста валідація заявки: словники й межі довжин контракту з CRM |
 | `server/assistant.py` | Асистент заявок: правила + необов'язковий LLM (`docs/ASSISTANT.md`) |
 | `server/geo.py`, `server/geodesy.py` | Фасад карти: валідація, запити до рушія, файли геоданих; геодезія WGS84 |
+| `server/logistics_api.py` | `POST /api/v1/logistics/assess` для CRM: підпис HMAC, вхід, склад відповіді; без `LOGISTICS_SECRET` — 404 |
 | `server/logistics.py` | Python-порт ядер осей, плати й відсіву мостів (для CRM і серверного API) — тримається золотими векторами `tests/contracts/logistics_vectors.json`, які дає `tools/logistics_vectors.mjs` з ядер JS |
 | `server/delivery_transport.py` | Одна спроба доставки в дочірньому процесі з абсолютним дедлайном; секрет — через stdin |
 | `web/js/site.js`, `web/js/dom.js`, `web/js/physics.js`, `web/js/clock.js`, `web/js/blueprint.js`, `web/js/cine.js`, `web/js/assistant.js` | Головна сторінка: форма заявки, рух, креслення, відео, асистент |
@@ -168,6 +170,6 @@ SQLite. **Канал** — вебхук CRM або Telegram. **Гейт** — `m
 
 | Статус | Документи |
 |---|---|
-| Чинне | `docs/MAP.md`, `docs/PRODUCTION_READINESS.md`, `docs/CANON.md`, `docs/ASSURANCE.md`, `docs/PRODUCTION_HOLD.md`, `docs/DESIGN.md`, `docs/PROVENANCE.md`, `docs/BIBLIOGRAPHY.md`, `docs/ASSISTANT.md`, `docs/DEPLOY_RUNBOOK.md`, `docs/geo/SPEC.md`, `docs/geo/NORMS.md`, `docs/geo/LOGISTICS_PLAN.md`, `docs/design/CSS_RATIONALE.md`, `docs/design/JS_NOTES.md`, `docs/design/KINEMATICS.md`, `docs/QUOTE_PILOT.md`, `docs/WEB_ENGINEERING.md`, `docs/VISUAL_EVIDENCE.md`, `docs/RUNTIME_SOAK.md`, `docs/SECURITY_ASSURANCE_MATRIX.md`, `docs/EXACT_HEAD_EVIDENCE_PROTOCOL.md` |
+| Чинне | `docs/MAP.md`, `docs/PRODUCTION_READINESS.md`, `docs/CANON.md`, `docs/ASSURANCE.md`, `docs/PRODUCTION_HOLD.md`, `docs/DESIGN.md`, `docs/PROVENANCE.md`, `docs/BIBLIOGRAPHY.md`, `docs/ASSISTANT.md`, `docs/DEPLOY_RUNBOOK.md`, `docs/geo/SPEC.md`, `docs/geo/NORMS.md`, `docs/geo/LOGISTICS_PLAN.md`, `docs/design/CSS_RATIONALE.md`, `docs/design/JS_NOTES.md`, `docs/design/KINEMATICS.md`, `docs/QUOTE_PILOT.md`, `docs/WEB_ENGINEERING.md`, `docs/VISUAL_EVIDENCE.md`, `docs/RUNTIME_SOAK.md`, `docs/SECURITY_ASSURANCE_MATRIX.md`, `docs/EXACT_HEAD_EVIDENCE_PROTOCOL.md`, `docs/geo/CRM_LOGISTICS_API.md` |
 | Запис на дату | `docs/RELEASE_STATUS.md` (09.10), `docs/OWNER_DECISIONS.md`, `docs/OWNER_PACKET_20261209.md`, `docs/PLAINBUD_REBRAND.md`, `docs/INDUSTRIAL_PRECISION.md`, `docs/INTEGRITY_HARDENING.md`, `docs/HTTP_SOURCE_INTEGRITY.md`, `docs/OUTBOUND_DELIVERY_DEADLINE.md`, `docs/OUTBOX_OBSERVABILITY.md`, `docs/RUNTIME_EVIDENCE_HARDENING.md`, `docs/SECURITY_EVIDENCE.md`, `docs/SECURITY_INTEGRATION.md`, `docs/LIGHTHOUSE_20261209.md`, `docs/MULTIFILE_BUDGET_PROOF_20261122.md` |
 | Чернетка, не опубліковано | `docs/drafts/privacy-draft.md` |
