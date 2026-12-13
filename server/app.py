@@ -54,9 +54,9 @@ def _load_sibling(name):
 
 
 if __package__:
-    from . import geo as _geo, geodesy as _geodesy
+    from . import geo as _geo, geodesy as _geodesy, logistics_api as _logistics_api
 else:
-    _geo, _geodesy = _load_sibling('geo'), _load_sibling('geodesy')
+    _geo, _geodesy, _logistics_api = _load_sibling('geo'), _load_sibling('geodesy'), _load_sibling('logistics_api')
 
 CTRL = _domain.CTRL
 KYIV = _domain.KYIV
@@ -1323,7 +1323,70 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(500, {'ok': False, 'error': 'assistant'})
         return self.send_json(200, {'ok': True, **out})
 
+    def logistics_assess(self):
+        """POST /api/v1/logistics/assess для CRM (server/logistics_api.py, docs/geo/CRM_LOGISTICS_API.md). Без секрету — 404:
+        кінцевої точки немає. Порядок бар'єрів: медіатип і рамка → розмір → тіло → підпис → JSON → квоти карти → обчислення."""
+        secret = ENV('LOGISTICS_SECRET') or ''
+        if not secret:
+            return self.send_json(404, {'ok': False, 'error': 'not_found'})
+        ip = self.client_ip()
+        if self.reject_media_or_framing():
+            return None
+        lengths = self.headers.get_all('Content-Length') or []
+        n = int(lengths[0]) if lengths else 0
+        if n <= 0 or n > _logistics_api.MAX_BODY:
+            return self.send_json(413, {'ok': False, 'error': 'size'})
+        self._body_deadline = time.monotonic() + self.body_timeout
+        try:
+            raw = self.rfile.read(n)
+        except TimeoutError:
+            self.close_connection = True
+            return self.send_json(408, {'ok': False, 'error': 'request_timeout'})
+        except Exception:  # noqa: BLE001
+            self.close_connection = True
+            return self.send_json(400, {'ok': False, 'error': 'json'})
+        finally:
+            self._body_deadline = None
+            try:
+                self.connection.settimeout(self.timeout)
+            except OSError:
+                pass
+        if len(raw) != n:
+            self.close_connection = True
+            return self.send_json(400, {'ok': False, 'error': 'json'})
+        if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):
+            log.warning('logistics refused: signature ip_hash=%s', _ip_hash(ip))
+            return self.send_json(401, {'ok': False, 'error': 'signature'})
+        try:
+            body = json.loads(raw.decode('utf-8'))
+        except (UnicodeDecodeError, ValueError):
+            return self.send_json(400, {'ok': False, 'error': 'json'})
+        who = rate_identity(ip)
+        if not _geo_clients.acquire(who):                     # квоти рушія спільні з /api/geo/*: CRM не витіснить карту
+            return self.geo_busy(429, who)
+        try:
+            if not _geo_slots.acquire(blocking=False):      # усі слоти рушія зайняті — негайна відмова, не черга
+                return self.geo_busy(503, who)
+            try:
+                _geo.begin(GEO_DEADLINE_S)                  # один дедлайн на всі виклики рушія, як у /api/geo/* (рецензія PR 191)
+                code, out = 200, _logistics_api.assess(body, _geo)
+            except _logistics_api.Refused as e:
+                code, out = e.code, {'ok': False, 'error': e.error, 'detail': e.detail}
+            except _geo.Unavailable as e:
+                log.warning('logistics unavailable: %s', e)
+                code, out = 503, {'ok': False, 'error': 'geo'}
+            except Exception as e:  # noqa: BLE001 — запобіжник: жоден вхід не валить обробник
+                log.error('logistics crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
+                code, out = 500, {'ok': False, 'error': 'logistics'}
+            finally:
+                _geo_slots.release()
+        finally:
+            _geo_clients.release(who)
+        return self.send_json(code, out)
+
     def do_POST(self):
+        if self.path.split('?')[0] == _logistics_api.PATH:
+            return self.logistics_assess()
         if self.path.split('?')[0] == '/api/assist':
             return self.assist()
         if self.path.split('?')[0] != '/api/lead':

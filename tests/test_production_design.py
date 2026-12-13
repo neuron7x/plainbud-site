@@ -69,6 +69,10 @@ def test_hero_clip_is_requested_only_after_lcp_with_poster_first(page_factory):
     assert 'poster="media/video/hero-wide.webp' in tag and 'preload="none"' in tag and ' src=' not in tag
     page = page_factory(1440, 900)
     page.wait_for_function("() => !!document.getElementById('heroVideo').currentSrc", timeout=10000)
+    # Запис Resource Timing з'являється, коли завантаження кліпу ЗАКІНЧИЛОСЬ (до 3,8 МБ): під навантаженням раннера currentSrc
+    # уже є, а запису ще немає — тест бачив clip: [] (CI PR 190, 13.12). Чекаємо сам запис; startTime — момент запиту.
+    page.wait_for_function("() => performance.getEntriesByType('resource').some(e => /media\\/video\\/hero-/.test(e.name) && !/\\.webp/.test(e.name))",
+                           timeout=30000)
     timing = page.evaluate("""() => new Promise(done => new PerformanceObserver(list => {
         const lcp = list.getEntries()[0].startTime;
         const clip = performance.getEntriesByType('resource').filter(e => /media\\/video\\/hero-/.test(e.name) && !/\\.webp/.test(e.name));

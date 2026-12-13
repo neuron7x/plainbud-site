@@ -1,0 +1,180 @@
+"""POST /api/v1/logistics/assess — контракт сайт → CRM (docs/geo/CRM_LOGISTICS_API.md) на справжньому процесі сервера
+з підставним рушієм маршрутів: підпис, відмови з поясненням, склад відповіді, недоступний рушій."""
+import hashlib
+import hmac
+import json
+import urllib.error
+import urllib.request
+
+import pytest
+
+from test_geo_api import Engine, geo_dir  # noqa: F401
+from test_leads import srv  # noqa: F401
+
+PATH = '/api/v1/logistics/assess'
+SECRET = 'test-logistics-secret'
+TRAWL = {'axles': [{'t': 7}, {'t': 9.5, 'twin': True}, {'t': 9.5, 'twin': True},
+                   {'t': 8.4, 'twin': True, 'trailer': True}, {'t': 8.4, 'twin': True, 'trailer': True}, {'t': 8.4, 'twin': True, 'trailer': True}],
+         'gaps': [3.6, 1.35, 5, 1.31, 1.31], 'h': 4.3, 'w': 3.2, 'l': 20}
+BODY = {'from': {'lat': 49.5883, 'lon': 34.5514}, 'to': {'lat': 49.9935, 'lon': 36.2304}, 'vehicle': TRAWL, 'eur_rate': 44.5}
+
+
+def call(base, body, secret=SECRET, ctype='application/json', sign=None):
+    raw = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode('utf-8')
+    h = {'Content-Type': ctype}
+    sig = sign if sign is not None else (hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest() if secret else None)
+    if sig:
+        h['X-PBT-Signature'] = sig
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base + PATH, raw, h, method='POST'), timeout=10) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b'{}')
+
+
+def test_without_a_configured_secret_the_endpoint_does_not_exist(srv, geo_dir):  # noqa: F811
+    s = srv(GEO_DIR=geo_dir, LOGISTICS_SECRET='')
+    assert call(s.base, BODY)[0] == 404                                   # навіть підписаний запит: секрету немає — точки немає
+
+
+def test_unsigned_or_wrongly_signed_requests_are_refused_before_any_computation(srv, geo_dir):  # noqa: F811
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        assert call(s.base, BODY, secret='')[0] == 401
+        assert call(s.base, BODY, secret='other-secret')[0] == 401
+        assert call(s.base, BODY, sign='0' * 64)[0] == 401
+        assert eng.seen == []                                             # рушій не чіпали
+        assert call(s.base, BODY, ctype='text/plain')[0] == 415
+        assert call(s.base, b'{' + b' ' * 17000 + b'}')[0] == 413
+        assert call(s.base, b'{not json')[0] == 400                       # підписаний, але не JSON
+    finally:
+        eng.close()
+
+
+def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, geo_dir):  # noqa: F811
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, BODY)
+        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1'
+        assert out['from'] == {'lat': 49.5883, 'lon': 34.5514}
+        assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}     # походження відповіді
+        assert out['route']['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'} and out['route']['auto']['km'] == 145.0
+        st = out['axles']['state']
+        assert st['mass'] == 51.2 and st['grossLimit'] == 40 and st['permit'] is True
+        assert st['overDims'] == ['висота', 'ширина', 'довжина']
+        assert st['feePerKm'] == pytest.approx(0.4 + 0.1 + 0.06 * 3)         # маса (44;52], строєні +5 % (0;5], три габарити
+        assert out['axles']['local']['grossLimit'] == 24
+        # лист: 4 ділянки підставного рушія без шару доріг → усе «без номера», плата за маршрут — 0 грн з поясненням
+        assert out['sheet']['kinds'] == {'state': 0, 'local': 0, 'unknown': 19.8} and out['sheet']['noData'] == 19.8
+        assert out['fee']['state_km'] == 0 and out['fee']['uah'] == 0 and 'без номера в OSM у плату не включено' in out['fee']['note']
+        (_, truck_req), = [(a, r) for a, r in eng.seen if a == 'route' and r['costing'] == 'truck']
+        assert truck_req['costing_options']['truck'] | {} == {'height': 4.3, 'width': 3.2, 'length': 20.0, 'weight': 51.2, 'axle_load': 10.0}
+    finally:
+        eng.close()
+
+
+def test_place_names_resolve_through_the_settlement_list_and_the_answer_says_which(srv, geo_dir):  # noqa: F811
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, {**BODY, 'from': {'place': 'полтава'}, 'to': {'place': 'Харків'}})
+        assert code == 200 and out['from']['place'] == 'Полтава' and out['to']['place'] == 'Харків'
+        code, out = call(s.base, {**BODY, 'to': {'place': 'Ніде-Нема'}})
+        assert code == 422 and out['error'] == 'to_not_found' and 'Ніде-Нема' in out['detail']
+    finally:
+        eng.close()
+
+
+@pytest.mark.parametrize('patch, error', [
+    ({'vehicle': {**TRAWL, 'gaps': [3.6]}}, 'vehicle'),                   # осі й відстані не узгоджені
+    ({'vehicle': {**TRAWL, 'h': 9}}, 'vehicle'),
+    ({'vehicle': {**TRAWL, 'colour': 'red'}}, 'vehicle'),
+    ({'vehicle': {**TRAWL, 'axles': [{'t': 7, 'twin': 'yes'}, {'t': 9}]}}, 'vehicle'),
+    ({'from': {'lat': 55.75, 'lon': 37.61}}, 'from'),                     # поза Україною
+    ({'eur_rate': 0}, 'eur_rate'),
+    ({'extra': 1}, 'body'),
+])
+def test_bad_input_is_422_with_a_human_reason_and_the_engine_untouched(srv, geo_dir, patch, error):  # noqa: F811
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, {**BODY, **patch})
+        assert code == 422 and out['error'] == error and out['detail'], out
+        assert [a for a, _ in eng.seen if a == 'route'] == []
+    finally:
+        eng.close()
+
+
+@pytest.mark.parametrize('fail, code, error', [(500, 503, 'geo'), (400, 422, 'no_route')])
+def test_engine_down_is_503_and_no_road_between_points_is_422(srv, geo_dir, fail, code, error):  # noqa: F811
+    eng = Engine(fail=fail)
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        got = call(s.base, BODY)
+        assert got[0] == code and got[1]['error'] == error, got
+    finally:
+        eng.close()
+
+
+def test_the_reference_crm_client_speaks_the_contract_against_the_real_server(srv, geo_dir):  # noqa: F811
+    """integrations/crm/logistics_client.py — файл, який CRM копіює до себе; тут він говорить зі справжнім процесом сайту."""
+    import importlib.util
+    assert (__import__('pathlib').Path(__file__).resolve().parents[1] / 'integrations' / 'crm' / 'logistics_client.py').exists(), \
+        'integrations/crm/logistics_client.py відсутній'
+    spec = importlib.util.spec_from_file_location('crm_logistics_client', __import__('pathlib').Path(__file__).resolve().parents[1] / 'integrations' / 'crm' / 'logistics_client.py')
+    assert spec is not None and spec.loader is not None, 'integrations/crm/logistics_client.py відсутній'
+    client = importlib.util.module_from_spec(spec); spec.loader.exec_module(client)
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        out = client.assess(s.base, SECRET, {**BODY, 'from': {'place': 'Полтава'}})
+        assert out['contract'] == 'logistics/v1' and out['from']['place'] == 'Полтава' and out['axles']['state']['permit'] is True
+        with pytest.raises(client.LogisticsError) as bad:
+            client.assess(s.base, SECRET, {**BODY, 'eur_rate': -1})
+        assert bad.value.status == 422 and bad.value.error == 'eur_rate' and bad.value.detail and not bad.value.retryable
+        with pytest.raises(client.LogisticsError) as wrong:
+            client.assess(s.base, 'not-the-secret', BODY)
+        assert wrong.value.status == 401
+        with pytest.raises(client.LogisticsError) as none:
+            client.assess(s.base, '', BODY)
+        assert none.value.error == 'no_secret'
+        assert [a for a, _ in eng.seen if a == 'route'] == ['route', 'route']       # до рушія дійшов лише один запит (легковий + автопоїзд)
+    finally:
+        eng.close()
+
+
+def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it():
+    """Рецензія PR 191: обрізаний лист (complete=false) знає лише частину км державними — плата з них занижена.
+    Тоді state_km і гривні — None, а примітка пояснює чому. Повний лист — плата рахується."""
+    import types
+    from pathlib import Path
+    assert (Path(__file__).resolve().parents[1] / 'server' / 'logistics_api.py').exists(), 'server/logistics_api.py відсутній'
+    import server.geo as real
+    import server.logistics_api as api
+    runs = [{'from_km': 0, 'km': 50.0, 'osm': {'ref': 'М-03', 'class': 'primary'}}]
+
+    def fake(complete):
+        g = types.SimpleNamespace(BadRequest=real.BadRequest, Unavailable=real.Unavailable, point=real.point)
+        g.truck = lambda dims: {'costing': 'truck'}
+        g.route = lambda a, b, routing: {'geodesic_km': 40, 'auto': {'km': 50, 'min': 40},
+                                         'truck': {'km': 50, 'min': 50, 'shape': 's', 'sheet': {'km': 50, 'runs': runs, 'complete': complete}}}
+        g.meta = lambda: {'osm_timestamp': 't', 'tiles_sha256': 'h'}
+        return g
+    whole = api.assess(BODY, fake(True))
+    assert whole['fee']['state_km'] == 50 and whole['fee']['uah'] is not None
+    cut = api.assess(BODY, fake(False))
+    assert cut['fee']['state_km'] is None and cut['fee']['uah'] is None
+    assert 'лист маршруту обрізано' in cut['fee']['note']
+
+
+def test_the_endpoint_runs_under_the_shared_map_deadline():
+    """Рецензія PR 191: без begin() кожен виклик рушія мав власні 6 с — маршрут, автопоїзд і лист разом виходили за
+    спільний бюджет GEO_DEADLINE_S і довше тримали слоти карти."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / 'server' / 'app.py').read_text(encoding='utf-8')
+    assert 'def logistics_assess' in src, 'кінцевої точки логістики немає'
+    body = src[src.index('def logistics_assess'):]
+    body = body[:body.index('\n    def ', 1)]
+    assert body.index('_geo.begin(GEO_DEADLINE_S)') < body.index('_logistics_api.assess(body, _geo)')
