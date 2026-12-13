@@ -585,10 +585,11 @@
     chips.addEventListener('click', e => {
       const b = e.target.closest('.chip'); if (!b) return;
       reveal1(b);
+      if (b.getAttribute('aria-pressed') === 'true') return;            // аудит 13.12 (Ф7): та сама категорія — без перерендеру й мерехтіння
       $$('.chip', chips).forEach(c => c.setAttribute('aria-pressed', String(c === b)));
       const cat = b.dataset.cat;
       $$('.unit', grid).forEach((u, i) => { u.hidden = !(cat === 'all' || u.dataset.cat === cat); if (!u.hidden) { u.classList.remove('is-in'); u.style.setProperty('--d', `${(i % 8) * 50}ms`); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.add('is-in'))); } });
-      measure();
+      requestAnimationFrame(() => setTimeout(measure, 0));               // Ф7: розкладку міряємо ПІСЛЯ того, як новий фільтр намальовано (рецензія PR 188: rAF — ще до paint)
     });
     if (finePointer) grid.addEventListener('pointermove', e => {         /* нахил картки за вказівником */
       if (!motion() || doc.dataset.theme === 'precision') return;

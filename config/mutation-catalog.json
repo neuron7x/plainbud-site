@@ -2179,6 +2179,21 @@
    "note": "Черга прийому знову 5: сплеск з'єднань чекає повтору SYN 1 с (p99 1,85 с при 50 клієнтах)."
   },
   {
+   "id": "M-SITE-active-chip-rerenders",
+   "task": "SITE-PERF",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      if (b.getAttribute('aria-pressed') === 'true') return;            // аудит 13.12 (Ф7): та сама категорія — без перерендеру й мерехтіння\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_site.py::test_pressing_the_already_active_chip_does_not_rerender_the_fleet"
+   ],
+   "note": "Повторне натискання активної категорії знову перерендерює всі картки: мерехтіння й затримка до 0,6 с."
+  },
+  {
    "id": "M-SITE-menu-renders-page-beneath",
    "task": "SITE-PERF",
    "edits": [
