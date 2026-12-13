@@ -102,7 +102,7 @@ def groups(axles, gaps):
         load = 0
         for a in g['axles']:
             load += a['t']
-        res.append({'count': len(g['axles']), 'gaps': g['gaps'], 'load': load,
+        res.append({'count': len(g['axles']), 'gaps': g['gaps'], 'load': js_round(load * 1e6) / 1e6,   # = karta-axles.mjs (1e-6 т)
                     'twin': all(bool(a.get('twin')) for a in g['axles']),
                     'trailer': all(bool(a.get('trailer')) for a in g['axles']),
                     'eachMax': max(a['t'] for a in g['axles'])})
@@ -373,8 +373,13 @@ def summarize(sheet, dims=None):
         for w in describe(osm, dims)['warnings']:
             issues.append({'at': _r1(_num0(run.get('from_km'))), 'key': w['key'], 'text': w['text']})
     t = 40 if dims.get('t') is None else dims['t']
+    head = []
     if t > LOCAL_T and kinds['local'] > 0:
-        issues.insert(0, {'at': 0, 'key': 'over', 'text': f"{_c(_r1(kinds['local']))} км місцевими дорогами: там межа {LOCAL_T} т, "
-                                                          f"а маса {_c(t)} т — потрібен дозвіл або інший шлях."})
+        head.append({'at': 0, 'key': 'over', 'text': f"{_c(_r1(kinds['local']))} км місцевими дорогами: там межа {LOCAL_T} т, "
+                                                     f"а маса {_c(t)} т — потрібен дозвіл або інший шлях."})
+    if t > LOCAL_T and kinds['unknown'] > 0:    # = karta-sheet.mjs (аудит 13.12, M2): дорога без номера може бути місцевою
+        head.append({'at': 0, 'key': 'local', 'text': f"{_c(_r1(kinds['unknown']))} км доріг без номера в OSM: тип невідомий, "
+                                                      f"а на місцевих межа {LOCAL_T} т при масі {_c(t)} т — перевірте ці ділянки."})
+    issues[:0] = head
     return {'km': _r1(_num0(sheet.get('km'))), 'complete': sheet.get('complete') is not False,
             'kinds': {k: _r1(v) for k, v in kinds.items()}, 'noData': _r1(no_data), 'issues': issues}
