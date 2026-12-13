@@ -5,7 +5,7 @@
     "id": "R01",
     "reason": "FK constraint exists but connection helper lacks PRAGMA; risk of orphan writes, not evidence of existing corruption",
     "severity": "P2",
-    "source": "server/app.py:86-110",
+    "source": "server/app.py::db;server/app.py::migrate",
     "source_ids": [
       "SQLITE-FK"
     ],
@@ -21,7 +21,7 @@
     "id": "R02",
     "reason": "Multiple sequential rename operations; full failure atomicity not established",
     "severity": "P1",
-    "source": "ops/restore.py:93-103",
+    "source": "ops/restore.py::_publish",
     "source_ids": [
       "NIST-CP",
       "SQLITE-BACKUP"
@@ -39,7 +39,7 @@
     "id": "R03",
     "reason": "Local integrity-checked snapshots do not survive assumed loss of storage",
     "severity": "P1",
-    "source": "ops/backup.py:33-72;ops/systemd/pbt-site-backup.timer",
+    "source": "ops/backup.py::main;ops/systemd/plainbud-site-backup.timer",
     "source_ids": [
       "NIST-CP"
     ],
@@ -57,7 +57,7 @@
     "id": "R04",
     "reason": "2xx response is transport outcome, not business processing receipt",
     "severity": "P1",
-    "source": "server/delivery_transport.py:86-95;server/app.py:557-594",
+    "source": "server/delivery_transport.py::main;server/app.py::deliver_due",
     "source_ids": [
       "OWASP-ASVS"
     ],
@@ -77,7 +77,7 @@
     "id": "R05",
     "reason": "Existing separate operator CLI has aggregate lag; public /api/health intentionally does not",
     "severity": "P1",
-    "source": "server/app.py:969-981;ops/outbox_health.py:89-131",
+    "source": "server/app.py::Handler.health;server/app.py::Handler._probe_health;ops/outbox_health.py::main",
     "source_ids": [
       "NIST-SSDF"
     ],
@@ -94,7 +94,7 @@
     "id": "R06",
     "reason": "pr_number=8, draft=true, event=pull_request restrict reproducibility beyond PR8",
     "severity": "P1",
-    "source": "tools/meta_evidence_gate.py:176-190",
+    "source": "tools/meta_evidence_gate.py::verify_manifest",
     "source_ids": [
       "SLSA"
     ],
@@ -114,7 +114,7 @@
     "id": "R07",
     "reason": "Recomputes p75 samples but does not itself reject limit violation; perf_probe has its own checks",
     "severity": "P2",
-    "source": "tools/meta_evidence_gate.py:223-231",
+    "source": "tools/meta_evidence_gate.py::verify_mobile",
     "source_ids": [
       "CWV"
     ],
@@ -131,7 +131,7 @@
     "id": "R08",
     "reason": "Key in JS memory; reload after accepted/undelivered response may issue new logical request",
     "severity": "P2",
-    "source": "web/js/site.js:585-651",
+    "source": "web/js/site.js::bindIdempotencyKey;web/js/site.js::leadDigest;web/js/site.js::pendingRead;web/js/site.js::pendingWrite;web/js/site.js::pendingClear",
     "source_ids": [
       "HTTP"
     ],
@@ -149,7 +149,7 @@
     "id": "R09",
     "reason": "UI collects contact; no approved retention period and erasure policy evidence",
     "severity": "P1",
-    "source": "docs/OWNER_DECISIONS.md;web/index.html:299-327",
+    "source": "docs/OWNER_DECISIONS.md;web/index.html::lead",
     "source_ids": [
       "UA-PD"
     ],
@@ -244,7 +244,7 @@
     "id": "R14",
     "reason": "AST scans selected primitives in server/ops, not complete app/security graph",
     "severity": "P2",
-    "source": "tools/security_static.py:63-111;.github/workflows/security-assurance.yml",
+    "source": "tools/security_static.py::scan_source;tools/security_static.py::run;.github/workflows/security-assurance.yml",
     "source_ids": [
       "OWASP-ASVS",
       "OWASP-WSTG"
@@ -262,7 +262,7 @@
     "id": "R15",
     "reason": "Many innerHTML sinks; unsafe behavior not independently demonstrated",
     "severity": "P2",
-    "source": "web/js/site.js:302-315;477-496",
+    "source": "web/js/site.js::renderPark;web/js/site.js::applyBusiness",
     "source_ids": [
       "OWASP-ASVS"
     ],
@@ -295,7 +295,7 @@
     "id": "R17",
     "reason": "Limits are per interpreter; multi-process production requires explicit policy or shared coordination",
     "severity": "P2",
-    "source": "server/app.py:138-257",
+    "source": "server/app.py::LIMITS;server/app.py::RATE_IP_CAP;server/app.py::RATE_OVERFLOW_CAP;server/app.py::_prune;server/app.py::rate_identity;server/app.py::_touch;server/app.py::rate_ok;server/app.py::rate_commit",
     "source_ids": [
       "OWASP-ASVS"
     ],
@@ -311,7 +311,7 @@
     "id": "R18",
     "reason": "Canonical metadata and deployed authoritative domain need consistency; no present site canonical tag",
     "severity": "P2",
-    "source": "web/index.html:1-48;config/business.json",
+    "source": "web/index.html;config/business.json",
     "source_ids": [
       "UA-ECOM"
     ],
@@ -345,7 +345,7 @@
     "id": "R20",
     "reason": "Trust of XFF under TRUST_PROXY=1 requires verified actual proxy topology",
     "severity": "P2",
-    "source": "server/app.py:866-900;992-1027",
+    "source": "server/app.py::Handler.client_ip;server/app.py::Handler.behind_trusted_proxy;server/app.py::trusted_proxy_peer;server/app.py::Handler.do_POST",
     "source_ids": [
       "HTTP",
       "OWASP-ASVS"
@@ -400,7 +400,7 @@
     "id": "R23",
     "reason": "Health heartbeat means scheduler activity, not forward progress",
     "severity": "P1",
-    "source": "ops/outbox_health.py;server/app.py:611-636",
+    "source": "ops/outbox_health.py;server/app.py::delivery_worker",
     "source_ids": [
       "NIST-SSDF"
     ],

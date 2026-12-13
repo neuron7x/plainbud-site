@@ -52,7 +52,7 @@
    "obligation_id": "EVD-02",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "tools/meta_evidence_gate.py:176-190",
+    "tools/meta_evidence_gate.py::verify_manifest",
     "tests/test_meta_evidence_gate.py"
    ],
    "defect_or_requirement": "Implement versioned policy for target {pull_request,push,workflow_dispatch}, independent expected SHA and authorized state",
@@ -104,7 +104,7 @@
    "obligation_id": "EVD-03",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "tools/meta_evidence_gate.py:80-90",
+    "tools/meta_evidence_gate.py::junit",
     "tests/test_meta_evidence_gate.py"
    ],
    "defect_or_requirement": "Generate canonical required-test-ID inventory with versioned contract and machine-derived JUnit matching",
@@ -149,7 +149,7 @@
    "obligation_id": "EVD-04",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "tools/meta_evidence_gate.py:223-231",
+    "tools/meta_evidence_gate.py::verify_mobile",
     "tools/perf_probe.py",
     "tests/test_perf_probe.py"
    ],
@@ -404,7 +404,8 @@
    "obligation_id": "DB-01",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:86-110",
+    "server/app.py::db",
+    "server/app.py::migrate",
     "ops/outbox_health.py",
     "ops/restore.py"
    ],
@@ -451,7 +452,10 @@
    "obligation_id": "DB-02",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:94-126",
+    "server/app.py::migrate",
+    "server/app.py::_schema_ok",
+    "server/app.py::_try_migrate",
+    "server/app.py::migrate_retry_worker",
     "tests/test_leads.py",
     "ops/restore.py"
    ],
@@ -501,7 +505,9 @@
    "obligation_id": "DB-03",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:1042-1144",
+    "server/app.py::Handler.do_POST",
+    "server/app.py::Handler.rate_limited",
+    "server/app.py::Handler.idem_replay",
     "tests/test_atomic_lead_quota.py"
    ],
    "defect_or_requirement": "Model state machine for BEGIN IMMEDIATE, replay, conflict and outbox; test across faults",
@@ -549,7 +555,7 @@
    "obligation_id": "DB-04",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:1065-1120",
+    "server/app.py::Handler.do_POST",
     "tests/test_leads.py"
    ],
    "defect_or_requirement": "Fault injection at precise cutpoints with isolated DB and restart, no live data",
@@ -597,7 +603,11 @@
    "obligation_id": "DB-05",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "web/js/site.js:585-665",
+    "web/js/site.js::bindIdempotencyKey",
+    "web/js/site.js::leadDigest",
+    "web/js/site.js::pendingRead",
+    "web/js/site.js::pendingWrite",
+    "web/js/site.js::pendingClear",
     "tests/test_frontend_finish.py"
    ],
    "defect_or_requirement": "Design short-lived request-ID-only restore with opt-out/TTL and privacy-safe expiry; avoid storing contact in localStorage",
@@ -643,7 +653,7 @@
    "obligation_id": "DB-06",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "ops/restore.py:93-103",
+    "ops/restore.py::_publish",
     "tests/test_backup_safety.py"
    ],
    "defect_or_requirement": "Prepare validated alternate generation, atomic final publish strategy, sidecar controls, cleanup and rollback proof",
@@ -696,7 +706,7 @@
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
     "ops/backup.py",
-    "ops/systemd/pbt-site-backup.timer"
+    "ops/systemd/plainbud-site-backup.timer"
    ],
    "defect_or_requirement": "Use designated approved remote store, encryption, authenticated digest, minimal privilege, retention policy and receipts; no secrets in repo",
    "evidence_class": [
@@ -805,8 +815,13 @@
    "obligation_id": "NET-01",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:678-780",
-    "server/app.py:992-1031"
+    "server/app.py::_HeaderDeadlineReader",
+    "server/app.py::_Slice",
+    "server/app.py::Handler.setup",
+    "server/app.py::Handler.handle_one_request",
+    "server/app.py::Handler._disarm",
+    "server/app.py::Handler.parse_request",
+    "server/app.py::Handler.do_POST"
    ],
    "defect_or_requirement": "Preserve existing deadlines and run adversarial negative coverage from RFC 9110 mapped table",
    "evidence_class": [
@@ -856,7 +871,9 @@
    "obligation_id": "NET-02",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:866-900",
+    "server/app.py::Handler.client_ip",
+    "server/app.py::Handler.behind_trusted_proxy",
+    "server/app.py::trusted_proxy_peer",
     "ops/README.md",
     "ops/systemd/pbt-site.service"
    ],
@@ -923,8 +940,9 @@
    "obligation_id": "NET-03",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:436-461",
-    "server/delivery_transport.py:39-59"
+    "server/app.py::_safe_outbound_url",
+    "server/delivery_transport.py::safe_outbound_url",
+    "server/delivery_transport.py::RejectRedirect"
    ],
    "defect_or_requirement": "Confirm threat model: deployment-controlled URL vs attacker-controlled input; apply approved endpoints and policy validation",
    "evidence_class": [
@@ -969,7 +987,7 @@
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
     "server/delivery_transport.py",
-    "server/app.py:557-594"
+    "server/app.py::deliver_due"
    ],
    "defect_or_requirement": "Create isolated fake receiver with dedup and ACK-correlation; live receipts separate authorized operation",
    "evidence_class": [
@@ -1043,7 +1061,14 @@
    "obligation_id": "NET-05",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:138-257",
+    "server/app.py::LIMITS",
+    "server/app.py::RATE_IP_CAP",
+    "server/app.py::RATE_OVERFLOW_CAP",
+    "server/app.py::_prune",
+    "server/app.py::rate_identity",
+    "server/app.py::_touch",
+    "server/app.py::rate_ok",
+    "server/app.py::rate_commit",
     "tests/test_rate_resource_bound.py"
    ],
    "defect_or_requirement": "Test actual deployment topology; enforce one-worker bound or add shared persistent limiter only if multi-process required",
@@ -1092,8 +1117,8 @@
    "obligation_id": "NET-06",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "web/js/site.js:302-315",
-    "web/js/site.js:477-496"
+    "web/js/site.js::renderPark",
+    "web/js/site.js::applyBusiness"
    ],
    "defect_or_requirement": "Replace unsafe composition where necessary with URL allowlist/DOM APIs; never invent actual exploit without repro",
    "evidence_class": [
@@ -1410,7 +1435,7 @@
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
     "web/css/site.css",
-    "web/js/site.js:114-135",
+    "web/js/site.js::applyTheme",
     "tests/test_hero_video_contrast.py"
    ],
    "defect_or_requirement": "Evaluate both themes state+session CLS, motion pause and frame contrast with matched screenshots",
@@ -1505,7 +1530,7 @@
    "obligation_id": "WEB-06",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "web/index.html:1-48",
+    "web/index.html",
     "config/business.json",
     "docs/RELEASE_STATUS.md"
    ],
@@ -1673,7 +1698,8 @@
    "obligation_id": "OPS-01",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:969-981",
+    "server/app.py::Handler.health",
+    "server/app.py::Handler._probe_health",
     "ops/outbox_health.py",
     "ops/health.py"
    ],
@@ -1826,7 +1852,7 @@
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
     "docs/drafts/privacy-draft.md",
-    "web/index.html:299-327"
+    "web/index.html::lead"
    ],
    "defect_or_requirement": "Owner/legal review current Ukrainian law, publish accurate notice, minimization and user rights routes; no invented law",
    "evidence_class": [
@@ -1871,7 +1897,8 @@
    "obligation_id": "OPS-05",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:86-110",
+    "server/app.py::db",
+    "server/app.py::migrate",
     "ops/backup.py",
     "ops/restore.py"
    ],
@@ -2299,8 +2326,14 @@
    "obligation_id": "ADV-05",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py:260-374",
-    "web/js/site.js:504-525",
+    "server/domain.py::clean",
+    "server/domain.py::validate",
+    "server/domain.py::_int",
+    "server/domain.py::kyiv_date",
+    "server/domain.py::date_allowed",
+    "server/domain.py::_date",
+    "server/domain.py::_contact",
+    "web/js/site.js::V",
     "web/js/quote.js"
    ],
    "defect_or_requirement": "Design common canonical UTC/Kyiv date policy and differential test vectors; do not silently change API",
