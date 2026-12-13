@@ -22,16 +22,31 @@ class Srv:
              'RATE_LEAD_10MIN': '10000', 'RATE_LEAD_DAY': '10000', 'TELEGRAM_BOT_TOKEN': '', 'TELEGRAM_CHAT_ID': '',
              'LEAD_WEBHOOK_URL': '', 'LEAD_WEBHOOK_SECRET': '', 'DELIVERY_POLL_S': '0.1', 'DELIVERY_BACKOFF_S': '0.05',
              'DELIVERY_TIMEOUT': '1', **{k: str(v) for k, v in env.items()}}
-        self.p = subprocess.Popen([sys.executable, str(ROOT / 'server' / 'app.py')], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(self.base + '/api/health', timeout=.5); return
-            except urllib.error.HTTPError:          # сервер відповів (напр. 503 здоров'я) — піднявся
-                return
-            except Exception:  # noqa: BLE001
-                time.sleep(.05)
-        self.p.kill(); self.p.wait(5)                # не лишати сироту: фікстура ще не знає про цей процес
-        raise RuntimeError('server did not start')
+        # 13.12 (CI PR 189/192): «server did not start» без жодної причини — stderr ішов у /dev/null, а очікування було
+        # 100 спроб (≈5 с, якщо порт відмовляє). Тепер: stderr — у файл і в текст помилки; процес, що помер, — одразу
+        # причина (а «порт уже зайнятий» між _port() і bind — ще одна спроба з новим портом); живий, але повільний — до 20 с.
+        err_fd, self.stderr_path = tempfile.mkstemp(prefix='pbt-srv-err-')
+        os.close(err_fd)
+        for attempt in (1, 2):
+            with open(self.stderr_path, 'wb') as err:
+                self.p = subprocess.Popen([sys.executable, str(ROOT / 'server' / 'app.py')], env=e, stdout=subprocess.DEVNULL, stderr=err)
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline and self.p.poll() is None:
+                try:
+                    urllib.request.urlopen(self.base + '/api/health', timeout=.5); return
+                except urllib.error.HTTPError:      # сервер відповів (напр. 503 здоров'я) — піднявся
+                    return
+                except Exception:  # noqa: BLE001
+                    time.sleep(.05)
+            tail = Path(self.stderr_path).read_text(encoding='utf-8', errors='replace')[-1500:]
+            if self.p.poll() is not None and 'Address already in use' in tail and attempt == 1:
+                self.port = _port(); self.base = f'http://127.0.0.1:{self.port}'; e['PORT'] = str(self.port)
+                continue
+            break
+        if self.p.poll() is None:
+            self.p.kill()                            # не лишати сироту: фікстура ще не знає про цей процес
+        self.p.wait(5)
+        raise RuntimeError(f'server did not start (rc={self.p.returncode}); stderr:\n{tail}')
 
     def post(self, data, key=None):
         h = {'Content-Type': 'application/json', 'Origin': self.base}
