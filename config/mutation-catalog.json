@@ -2179,6 +2179,21 @@
    "note": "Черга прийому знову 5: сплеск з'єднань чекає повтору SYN 1 с (p99 1,85 с при 50 клієнтах)."
   },
   {
+   "id": "M-SITE-menu-renders-page-beneath",
+   "task": "SITE-PERF",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      main.style.contentVisibility = 'hidden';\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_menu_accessibility.py::test_opening_the_menu_skips_rendering_the_page_beneath_without_moving_it"
+   ],
+   "note": "Під відкритим меню знову малюється вся сторінка: відкриття меню 224–496 мс на слабкому телефоні."
+  },
+  {
    "id": "M-SMOKE-intake-any-status",
    "task": "OPS-DEPLOY",
    "edits": [
