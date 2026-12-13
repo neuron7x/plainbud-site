@@ -577,7 +577,7 @@
       $$('.chip', chips).forEach(c => c.setAttribute('aria-pressed', String(c === b)));
       const cat = b.dataset.cat;
       $$('.unit', grid).forEach((u, i) => { u.hidden = !(cat === 'all' || u.dataset.cat === cat); if (!u.hidden) { u.classList.remove('is-in'); u.style.setProperty('--d', `${(i % 8) * 50}ms`); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.add('is-in'))); } });
-      requestAnimationFrame(measure);                                    // Ф7: розкладку міряє наступний кадр, не сам клік (INP до 648 мс)
+      requestAnimationFrame(() => setTimeout(measure, 0));               // Ф7: розкладку міряємо ПІСЛЯ того, як новий фільтр намальовано (рецензія PR 188: rAF — ще до paint)
     });
     if (finePointer) grid.addEventListener('pointermove', e => {         /* нахил картки за вказівником */
       if (!motion() || doc.dataset.theme === 'precision') return;
