@@ -1895,6 +1895,21 @@
    "note": "Рядок коментаря «contact: …» у повідомленні оператору виглядає як окреме поле заявки (CWE-117)."
   },
   {
+   "id": "M-VENDOR-byte-changed",
+   "task": "SUPPLY-CHAIN",
+   "edits": [
+    {
+     "file": "web/vendor/pmtiles.js",
+     "find": "Wrong magic number",
+     "replace": "Wrong magic numbr"
+    }
+   ],
+   "oracle": [
+    "tests/test_vendor_integrity.py"
+   ],
+   "note": "Вендорену бібліотеку змінено без нового запису походження — підміна коду в браузері відвідувача."
+  },
+  {
    "id": "M-WEB-01-hide-focused",
    "task": "WEB-01.T",
    "edits": [
