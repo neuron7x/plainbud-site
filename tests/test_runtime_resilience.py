@@ -37,7 +37,7 @@ def test_default_retry_window_survives_a_weekend_outage(tmp_path):
     """Типові налаштування: остання спроба не раніше ніж через 48 год після першої (було 8 спроб ≈ 64 хв)."""
     code = (f"import importlib.util as u; s=u.spec_from_file_location('app',{str(ROOT / 'server/app.py')!r}); "
             "a=u.module_from_spec(s); s.loader.exec_module(a); "
-            "print(sum(min(a.DELIVERY_BACKOFF_S * 2 ** (n - 1), a.DELIVERY_BACKOFF_MAX_S) for n in range(1, a.DELIVERY_MAX_ATTEMPTS)))")
+            "print(sum(min(a._outbox.DELIVERY_BACKOFF_S * 2 ** (n - 1), a._outbox.DELIVERY_BACKOFF_MAX_S) for n in range(1, a._outbox.DELIVERY_MAX_ATTEMPTS)))")
     env = {'PATH': '/usr/bin:/bin', 'PBT_DATA_DIR': str(tmp_path)}
     out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, env=env, cwd=ROOT, timeout=60)
     assert out.returncode == 0, out.stderr
@@ -64,7 +64,7 @@ def test_the_delivery_worker_schedules_each_retry_by_the_capped_doubling_rule(tm
             "for n in range(1, 13):\n"
             "    c=a.db(); cur=c.execute(\"INSERT INTO leads(created,type,payload) VALUES('t','rent',?)\", (json.dumps({'type':'rent','subject':'x','method':'phone','contact':'0671234567'}),))\n"
             "    lid=cur.lastrowid; c.execute(\"INSERT INTO outbox(lead_id,channel,attempts,next_at) VALUES(?,'webhook',?,0)\", (lid, n-1)); c.commit(); c.close()\n"
-            "    a.deliver_due()\n"
+            "    a._outbox.deliver_due()\n"
             "    c=a.db(); att,last,nxt,st=c.execute('SELECT attempts,last_at,next_at,status FROM outbox WHERE lead_id=?',(lid,)).fetchone()\n"
             "    c.execute(\"UPDATE outbox SET status='failed' WHERE lead_id=?\",(lid,)); c.commit(); c.close()\n"
             "    out.append([n, att, st, round(nxt-last, 3)])\n"

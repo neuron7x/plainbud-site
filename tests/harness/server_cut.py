@@ -70,7 +70,7 @@ if CUT == 'before_reply':
     app.Handler.send_json = send_json
 
 if CUT == 'after_remote_ack':
-    _attempt = app._attempt_delivery
+    _attempt = app._outbox._attempt_delivery
 
     def attempt(row):
         result = _attempt(row)
@@ -78,7 +78,7 @@ if CUT == 'after_remote_ack':
             die()  # Remote acknowledged; the local status write never happens.
         return result
 
-    app._attempt_delivery = attempt
+    app._outbox._attempt_delivery = attempt
 
 if os.environ.get('PBT_ALLOW_SECOND_SERVER') == '1':
     app.acquire_single_process_guard = lambda: None

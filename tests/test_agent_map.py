@@ -61,8 +61,9 @@ def test_agents_canon_and_readme_point_to_the_map_and_tell_the_truth_about_mergi
     for name, body in (('AGENTS.md', agents), ('docs/CANON.md', canon)):
         assert 'codex/' not in body and 'будь-яка назва, крім `main`' in body, name
     # число повторів доставки в правилах дорівнює типовому значенню в коді
-    default = re.search(r"^DELIVERY_MAX_ATTEMPTS = int\(ENV\('DELIVERY_MAX_ATTEMPTS'\) or (\d+)\)$", text('server/app.py'), re.M)
-    assert default, 'DELIVERY_MAX_ATTEMPTS у server/app.py'
+    assert (ROOT / 'server/outbox.py').is_file(), 'server/outbox.py відсутній'
+    default = re.search(r"^DELIVERY_MAX_ATTEMPTS = int\(ENV\('DELIVERY_MAX_ATTEMPTS'\) or (\d+)\)$", text('server/outbox.py'), re.M)
+    assert default, 'DELIVERY_MAX_ATTEMPTS у server/outbox.py'
     assert f'до {default.group(1)} разів (`DELIVERY_MAX_ATTEMPTS`)' in agents
 
 
