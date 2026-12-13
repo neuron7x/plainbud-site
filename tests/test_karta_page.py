@@ -360,6 +360,7 @@ def test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_
     за постановою КМУ № 879 (ядро — web/js/karta-axles.mjs). Курс євро НБУ вводить логіст."""
     c, pg = open_map(browser, srv, tmp_path, 'http://127.0.0.1:9')
     try:
+        assert pg.locator('#ktAxleOut').count() == 1 and pg.locator('#ktAxleCount').count() == 1, 'панелі осей немає'
         pg.locator('#ktTools summary').click()
         out = pg.locator('#ktAxleOut')
         text = out.inner_text()
@@ -373,6 +374,16 @@ def test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_
         assert '0 €/км' in out.inner_text()
         assert pg.locator('#ktAxles input[type=number]').count() == 11 and pg.locator('#ktAxles input[type=checkbox]').count() == 12
         assert all(pg.locator('#ktAxles input[type=number]').nth(i).get_attribute('aria-label') for i in range(11))
+        # рецензія PR 166: кількість осей змінна — 2+2 має межу 36 т; введені значення перших осей зберігаються
+        pg.locator('#ktAxleCount').fill('4'); pg.locator('#ktAxleCount').blur()
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 7")
+        assert pg.locator('#ktAxles input[name=t3]').input_value() == '5'
+        pg.locator('#ktAxles input[name=p2]').check()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('з 36 т')"), out.inner_text()
+        pg.locator('#ktAxleCount').fill('9'); pg.locator('#ktAxleCount').blur()
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 17")
+        pg.locator('#ktAxleCount').fill('2'); pg.locator('#ktAxleCount').blur()          # одиночний двовісний: межа 18 т
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('з 18 т')"), out.inner_text()
         assert pg.errors == [] or all('/api/geo/' in e for e in pg.errors), pg.errors
     finally:
         c.close()

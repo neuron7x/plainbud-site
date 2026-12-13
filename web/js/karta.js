@@ -125,32 +125,41 @@ const norms = () => { const { dims, dimsWhy } = entry();
 norms();
 $('ktDims').addEventListener('change', () => { norms(); axles(); if (last) inspect(last.lat, last.lon, last.title); else reach(); });
 
-/* Осі трала: типова схема (тягач 3 осі + напівпричіп 3 осі) редагується в полях; перевірка — ПДР 22.5б/в, плата — № 879.
-   Ядро — web/js/karta-axles.mjs; тут лише поля й текст. */
-const AXLES = [[7, 3.6, false, false], [9, 1.35, true, false], [9, 4.2, true, false], [8, 1.31, true, true], [8, 1.31, true, true], [8, null, true, true]];
-const axBox = $('ktAxles');
-AXLES.forEach(([t, gap, twin, trailer], i) => {
+/* Осі трала: типова схема (тягач 3 осі + напівпричіп 3 осі), кількість осей — 2–9 (рецензія PR 166: 2+2 з межею 36 т,
+   одиночний автомобіль, трал 3+4); перевірка — ПДР 22.5б/в, плата — № 879. Ядро — web/js/karta-axles.mjs; тут лише поля й текст. */
+const AXLES = [[7, 3.6, false, false], [9, 1.35, true, false], [9, 4.2, true, false], [8, 1.31, true, true], [8, 1.31, true, true], [8, 1.31, true, true]];
+const NEW_AXLE = [8, 1.31, true, true], AXLES_MAX = 9;
+const axBox = $('ktAxles'), axCount = $('ktAxleCount');
+const axleCount = () => Math.min(AXLES_MAX, Math.max(2, Math.round(Number(axCount.value)) || AXLES.length));
+function axleRows() {
+  const f = /** @type {any} */ (axBox).elements, n = axleCount();
+  const rows = Array.from({ length: n }, (_, i) => f[`t${i}`]                     // наявні значення зберігаються, нові осі — типові
+    ? [f[`t${i}`].value, f[`g${i}`] ? f[`g${i}`].value : String((AXLES[i] || NEW_AXLE)[1]), f[`w${i}`].checked, f[`p${i}`].checked]
+    : (AXLES[i] || NEW_AXLE));
   const num = (name, value, label, min, max) => { const inp = el('input'); inp.type = 'number'; inp.step = 'any'; inp.min = String(min); inp.max = String(max);
     inp.inputMode = 'decimal'; inp.name = name; inp.value = String(value); inp.setAttribute('aria-label', label); return inp; };
   const box = (name, checked, text) => { const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.name = name; c.checked = checked; l.append(c, el('span', '', text)); return l; };
-  axBox.append(el('span', '', `${i + 1}`), num(`t${i}`, t, `Вісь ${i + 1}: навантаження, т`, 0.5, 60),
-    gap == null ? el('span') : num(`g${i}`, gap, `Від осі ${i + 1} до осі ${i + 2}, м`, 0.3, 20), box(`w${i}`, twin, 'спарені'), box(`p${i}`, trailer, 'напівпричіп'));
-});
+  axBox.replaceChildren(axBox.querySelector('legend'));
+  rows.forEach(([t, gap, twin, trailer], i) => axBox.append(el('span', '', `${i + 1}`), num(`t${i}`, t, `Вісь ${i + 1}: навантаження, т`, 0.5, 60),
+    i === n - 1 ? el('span') : num(`g${i}`, gap, `Від осі ${i + 1} до осі ${i + 2}, м`, 0.3, 20), box(`w${i}`, twin, 'спарені'), box(`p${i}`, trailer, 'напівпричіп')));
+}
+axleRows();
 function axles() {
-  const f = /** @type {any} */ (axBox).elements, out = $('ktAxleOut');
-  const ax = AXLES.map((_, i) => ({ t: Number(f[`t${i}`].value), twin: f[`w${i}`].checked, trailer: f[`p${i}`].checked }));
-  const gaps = AXLES.slice(0, -1).map((_, i) => Number(f[`g${i}`].value));
+  const f = /** @type {any} */ (axBox).elements, out = $('ktAxleOut'), n = axleCount();
+  const ax = Array.from({ length: n }, (_, i) => ({ t: Number(f[`t${i}`].value), twin: f[`w${i}`].checked, trailer: f[`p${i}`].checked }));
+  const gaps = Array.from({ length: n - 1 }, (_, i) => Number(f[`g${i}`].value));
   const { dims } = entry();
   let r;
   try { r = check({ axles: ax, gaps, h: dims.h, w: dims.w, l: dims.l }); } catch (e) { out.replaceChildren(el('li', 'is-stop', `Схема осей: ${e.message}.`)); return; }
   const eur = Number($('ktEur').value), per100 = feeUah(r.feePerKm, 100, eur);
   out.replaceChildren(
-    el('li', r.permit ? 'is-permit' : 'is-ok', `${r.permit ? 'Потрібен дозвіл' : 'Осі й маса в нормі'}: маса ${dec(r.mass)} т з ${dec(r.grossLimit)} т (дороги державного значення).`),
+    el('li', r.permit ? 'is-permit' : 'is-ok', `${r.permit ? 'Потрібен дозвіл' : 'Осі й маса в нормі'}: маса ${dec(r.mass)} т${r.grossLimit == null ? ' — межу маси для такої схеми таблиця не визначає' : ` з ${dec(r.grossLimit)} т`} (дороги державного значення).`),
     ...r.groups.map(g => el('li', g.limit == null || g.overPct > 0 ? 'is-permit' : 'is-local', describeGroup(g))),
     el('li', 'is-local', r.feePerKm == null ? `Державна плата: ${r.feeNote}.`
       : `Державна плата: ${dec(r.feePerKm)} €/км доріг державного значення${per100 == null ? '' : ` ≈ ${dec(per100)} грн за 100 км`} (постанова КМУ № 879).`));
 }
-axBox.addEventListener('change', axles); $('ktEur').addEventListener('change', axles); axles();
+axBox.addEventListener('change', axles); $('ktEur').addEventListener('change', axles);
+axCount.addEventListener('change', () => { axleRows(); axles(); }); axles();
 
 /* зона досяжності (ізохрона) автопоїздом із введеними габаритами: від обраної точки, а доки її немає — від бази */
 let isoSeq = 0;
