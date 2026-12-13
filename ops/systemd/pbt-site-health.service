@@ -1,4 +1,5 @@
-# Сторож: /api/health (БД читається/пишеться, є місце) з таймаутом 5 с; збій або зависання → перезапуск сервісу
+# Сторож: /api/health (БД читається/пишеться, є місце), три спроби по 5 с. Перезапуск сервісу — лише на код 1 (мовчить
+# або зламана база в усіх спробах); код 2 (немає місця на диску) перезапуском не лікується — юніт лишається failed.
 [Unit]
 Description=ПЛЕЙНБУД health watchdog
 # PBT CRM power guard writes this durable marker before stopping the site.
@@ -10,4 +11,4 @@ ConditionPathExists=!%h/.local/state/pbt-power-guard/stopped.json
 Type=oneshot
 WorkingDirectory=%h/plainbud-site
 Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
-ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py || /usr/bin/systemctl --user restart pbt-site.service'
+ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || exec /usr/bin/systemctl --user restart pbt-site.service; exit $rc'

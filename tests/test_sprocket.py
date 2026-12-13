@@ -107,7 +107,10 @@ def test_teeth_mesh_with_the_track_and_rotation_is_a_compositor_transform(page_f
         let tx = v('--tx'), rot = v('--rot'), tp = v('--tp'), chain = 0, centre = 0, turn = 0;
         const sample = () => { const x = v('--tx'), r = v('--rot'), p = v('--tp');
           chain += wrap(x - tx, P); turn += wrap(r - rot, 360); centre += (p - tp) * tw; tx = x; rot = r; tp = p; };
-        for (let i = 0; i < 120; i++) { scrollBy(0, 2); await f(); sample(); }   // повільно: траки не змазані — видно зачеплення
+        // повільно (2 px на кадр): траки не змазані — видно зачеплення. Скільки кадрів — за станом, а не за годинником: щонайменше
+        // 120, далі доки ланцюг не пройде 80 px (до 600 кадрів). CI 12.12 (прогін 48970808126): за 120 кадрів під навантаженням
+        // ланцюг пройшов лише 44 px — зуб і ланцюг збіглись до 0,03 px, але перевірка «справді котилося» (> 60) не пройшла.
+        for (let i = 0; i < 600 && (i < 120 || Math.abs(chain) <= 80); i++) { scrollBy(0, 2); await f(); sample(); }
         for (let i = 0; i < 300 && t.style.getPropertyValue('--smear') !== '0'; i++) { await f(); sample(); }
         for (let i = 0; i < 60; i++) { await f(); sample(); }
         const sp = t.querySelector('.track__sprocket');
