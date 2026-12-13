@@ -1127,6 +1127,36 @@
    "note": "Ребра однієї лінії OSM не зливаються: лист маршруту розпадається на сотні дрібних ділянок."
   },
   {
+   "id": "M-GEO-sheet-merge-ignores-class",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "        if merged and merged[-1]['osm'] == osm and merged[-1]['class'] == r['class'] and osm is not None:\n",
+     "replace": "        if merged and merged[-1]['osm'] == osm and osm is not None:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_sheet_merge.py"
+   ],
+   "note": "Злиття ігнорує клас дороги: магістраль і другорядна з однаковими тегами — одна ділянка."
+  },
+  {
+   "id": "M-GEO-sheet-no-merge",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "        if merged and merged[-1]['osm'] == osm and merged[-1]['class'] == r['class'] and osm is not None:\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_sheet_merge.py"
+   ],
+   "note": "Сусідні лінії з тими самими тегами не зливаються: лист довгого рейсу впирається в межу й обрізається."
+  },
+  {
    "id": "M-GEO-system-engine-never-started",
    "task": "GEO-SERVER",
    "edits": [
@@ -1155,6 +1185,21 @@
     "tests/test_geo_api.py::test_tile_ranges_are_streamed_under_the_media_share_of_one_client"
    ],
    "note": "Тайли карти віддаються без межі одночасних відповідей на клієнта."
+  },
+  {
+   "id": "M-GEO-trace-limits-default",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "ops/geo/engine.py",
+     "find": "    trace['max_distance'] = float(max(trace.get('max_distance', 0), TRACE_MAX_M))\n",
+     "replace": "    trace['max_distance'] = float(trace.get('max_distance', 0))\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_engine_trace_limits.py"
+   ],
+   "note": "Межа trace лишається типовою: лист маршруту понад 1000 км не будується."
   },
   {
    "id": "M-KARTA-SHEET-unknown-roads-silent",
@@ -1189,6 +1234,21 @@
     "tests/karta_norms.test.cjs"
    ],
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
+  },
+  {
+   "id": "M-KARTA-no-sheet-silent",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "    } else if (R.truck) {                                                   // аудит 13.12: листа немає — так і сказати, а не мовчати\n",
+     "replace": "    } else if (false) {\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_when_the_engine_gives_no_route_sheet_the_panel_says_the_route_is_unchecked"
+   ],
+   "note": "Листа немає — панель мовчить, і маршрут виглядає перевіреним."
   },
   {
    "id": "M-KARTA-norms-road-train-length",

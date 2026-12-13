@@ -110,6 +110,8 @@ async function inspect(lat, lon, title) {
         nodes.push(ul);
       }
       nodes.push(el('p', 'kt-note', `${sh.complete ? '' : 'Лист скорочено: маршрут довший за межу. '}Відсутність обмеження в листі не означає, що його немає на дорозі: дані OSM на дату релізу.`));
+    } else if (R.truck) {                                                   // аудит 13.12: листа немає — так і сказати, а не мовчати
+      nodes.push(el('p', 'kt-note kt-err', 'Лист маршруту не побудовано: обмеження на шляху автопоїзда не перевірено. Перед рейсом звірте маршрут окремо.'));
     }
     map.getSource('route').setData({ type: 'FeatureCollection', features: ['auto', 'truck'].filter(p => R[p]).map(p => ({ type: 'Feature', properties: { profile: p }, geometry: { type: 'LineString', coordinates: decode(R[p].shape) } })) });
   } else {

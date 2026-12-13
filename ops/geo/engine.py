@@ -22,6 +22,19 @@ ACTIONS = ('route', 'isochrone', 'locate', 'trace_attributes')
 MAX_BODY = 512 * 1024             # trace_attributes несе форму маршруту (polyline6): 1000 км ≈ 100–200 КБ [оцінка]
 
 
+TRACE_MAX_M = 400_000             # межа trace рушія; edge_walk Valhalla допускає 5× = 2000 км — уся Україна (найдовше ≈ 1700 км)
+TRACE_MAX_SHAPE = 100_000         # точок форми: Полтава → Ужгород ≈ 1170 км уміщується з запасом
+
+
+def tune(config):
+    """Межі trace під лист маршруту (аудит 13.12): типові 200 км (edge_walk — 1000 км) і 16 000 точок обривали лист довгих
+    маршрутів — Полтава → Ужгород 1170 км давав «Path distance exceeds the max distance limit: 1000000 meters»."""
+    trace = config['service_limits']['trace']
+    trace['max_distance'] = float(max(trace.get('max_distance', 0), TRACE_MAX_M))
+    trace['max_shape'] = int(max(trace.get('max_shape', 0), TRACE_MAX_SHAPE))
+    return config
+
+
 def make_handler(actor_for_thread, gate):
     class H(BaseHTTPRequestHandler):
         timeout = 15
@@ -67,7 +80,7 @@ def main(argv=None):
     ap.add_argument('--parallel', type=int, default=2)
     a = ap.parse_args(argv)
     import valhalla
-    config = valhalla.get_config(tile_extract=a.tiles, tile_dir='', verbose=False)
+    config = tune(valhalla.get_config(tile_extract=a.tiles, tile_dir='', verbose=False))
     local = threading.local()
 
     def actor():
