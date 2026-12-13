@@ -371,4 +371,3 @@ def test_a_long_value_in_the_panel_wraps_inside_the_panel_instead_of_running_off
         assert pg.evaluate("document.getElementById('ktPanel').scrollWidth <= document.getElementById('ktPanel').clientWidth")
     finally:
         c.close(); eng.close()
-
