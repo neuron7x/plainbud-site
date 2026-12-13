@@ -2,7 +2,8 @@
 PY ?= python3
 PORT ?= 4180
 # Паралельний pytest: файл тестів цілком на одному воркері (--dist loadfile — спільні фікстури файлу не діляться між процесами).
-# PYTEST_WORKERS=0 — послідовно, як раніше. Плагін вмикається явно: CI ставить PYTEST_DISABLE_PLUGIN_AUTOLOAD=1.
+# PYTEST_WORKERS=0 — послідовно, як раніше. Плагіни — лише явні, як у CI (PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 і вдома):
+# інакше вдома xdist реєструвався б двічі — автозавантаженням і через -p.
 PYTEST_WORKERS ?= 4
 PYTEST_PAR = $(if $(filter 0,$(PYTEST_WORKERS)),,-p xdist.plugin -n $(PYTEST_WORKERS) --dist loadfile)
 
@@ -10,7 +11,7 @@ run:            ## сайт + API заявок: http://127.0.0.1:$(PORT)/
 	PORT=$(PORT) $(PY) server/app.py
 
 test:           ## API + безпека + браузер (3 в'юпорти) + WCAG 2.2 AA (axe)
-	$(PY) -m pytest -q -p no:cacheprovider $(PYTEST_PAR)
+	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PY) -m pytest -q -p no:cacheprovider $(PYTEST_PAR)
 
 test-api:       ## лише API/безпека
 	$(PY) -m pytest -q -p no:cacheprovider tests/test_api.py tests/test_leads.py tests/test_hardening.py

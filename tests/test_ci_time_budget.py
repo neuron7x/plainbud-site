@@ -39,7 +39,7 @@ def test_the_gate_runs_pytest_in_parallel_with_the_plugin_named_explicitly():
     workers = re.search(r'(?m)^PYTEST_WORKERS \?= (\d+)$', make)
     assert workers and int(workers.group(1)) >= 2, 'make test без паралельних воркерів'
     assert '-p xdist.plugin -n $(PYTEST_WORKERS) --dist loadfile' in make
-    assert re.search(r'(?m)^\t\$\(PY\) -m pytest -q -p no:cacheprovider \$\(PYTEST_PAR\)$', make)
+    assert re.search(r'(?m)^\tPYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \$\(PY\) -m pytest -q -p no:cacheprovider \$\(PYTEST_PAR\)$', make)
     lock = (root / 'requirements.txt').read_text(encoding='utf-8')
     for pkg in ('pytest-xdist==', 'execnet=='):
         block = re.search(rf'(?m)^{re.escape(pkg)}\S+ \\\n((?:    --hash=sha256:[0-9a-f]{{64}}(?: \\)?\n)+)', lock)
