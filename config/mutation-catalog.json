@@ -433,6 +433,36 @@
    "note": "Поперечна сила лише з крайньою віссю на опорі: важка внутрішня вісь недооцінюється (рецензія PR 168)."
   },
   {
+   "id": "M-CI-mobile-lab-failure-skips-ratchet",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": ".github/workflows/pr-quality.yml",
+     "find": "    if: github.event_name == 'pull_request' && !cancelled()\n    needs: [baseline-control, release-gate, mobile-lab]\n",
+     "replace": "    if: github.event_name == 'pull_request'\n    needs: [baseline-control, release-gate, mobile-lab]\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ci_time_budget.py::test_a_failed_mobile_lab_still_blocks_the_merge_through_a_required_check"
+   ],
+   "note": "Упала mobile-lab лише пропускає обов'язковий храповик, а пропущене ruleset читає як зелене: злиття з червоними лабораторними метриками."
+  },
+  {
+   "id": "M-CI-mobile-lab-waits-for-gate",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": ".github/workflows/pr-quality.yml",
+     "find": "    name: Synthetic dual-theme mobile LCP/CLS → lab metrics (parallel to the full gate)\n",
+     "replace": "    name: Synthetic dual-theme mobile LCP/CLS → lab metrics (parallel to the full gate)\n    needs: [release-gate]\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ci_time_budget.py::test_mobile_lab_runs_in_its_own_job_beside_the_gate_with_the_same_command_and_artifact"
+   ],
+   "note": "Проба LCP/CLS знову чекає повного гейта: +3,3 хв критичного шляху на кожне злиття."
+  },
+  {
    "id": "M-CI-pytest-serial-again",
    "task": "CI-SPEED",
    "edits": [
