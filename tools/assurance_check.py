@@ -36,8 +36,8 @@ REQUIRED_FIELDS = ('obligation_id', 'source_revision', 'source_location', 'defec
 TECHNICAL = tuple(f'C{i}' for i in range(1, 10))
 # NORMATIVE_SPECIFICATION: the source tasks, pinned here so they cannot move with the evidence that cites them.
 NORMATIVE_DIGESTS = {
-    'assurance/source/tasks.json': '4fe7f37f2de6481f3cab4341cfee2a28ad4a6b8f485524db0e75652bc5488846',
-    'assurance/source/risks.json': 'bb40cd3c37d51bf60b1cc0c3a2e485ccad620dc2fac364c5bb33eabb82c7afdd',
+    'assurance/source/tasks.json': '7da16736eb21e2d9e16445373c42a05a033a508ce0e70ed17ed52baa71f55b57',
+    'assurance/source/risks.json': '62c6211d7c4279cc6a85f262611548db61442d39441a475b6a3b293eebfcad56',
     'assurance/source/gates.json': 'ddffb64eab63d28f718f3e428847e996fce58578acfde56cf21c2ede04f0f2a4',
     'assurance/source/owner_decisions.json': 'e5e750f58f99d629d6b3c06eea2e40598d349231b4203aae60050a6bbc24b774',
 }
