@@ -111,3 +111,23 @@ def test_a_change_of_the_map_engine_code_restarts_the_engine_too(live, monkeypat
     assert D.activate(checkout, git(checkout, 'rev-parse', 'origin/main'))[0] is True
     assert calls == [['--user', 'restart', D.UNIT], ['--user', 'try-restart', 'plainbud-geo.service']]
     assert D.engine_changed(checkout, '', 'HEAD') is True                    # стара ревізія невідома — перезапуск
+
+
+def test_a_failed_map_engine_restart_fails_the_activation_so_the_step_rolls_back(live, monkeypatch):
+    """Рецензія PR 170: try-restart рушія з ненульовим кодом ігнорувався — викатку записувало успішною, таймер не повторював,
+    а рушій лишався старим чи зупиненим. Тепер це збій активації: step() відкочує на попередній SHA."""
+    origin, checkout, state = live
+    real = D.run
+
+    def fake(cmd, cwd=None, timeout=120):
+        if cmd[0] == 'systemctl':
+            return subprocess.CompletedProcess(cmd, 1 if 'try-restart' in cmd else 0, '', 'engine failed')
+        return real(cmd, cwd, timeout)
+    monkeypatch.setattr(D, 'run', fake)
+    monkeypatch.setattr(D, 'verify', lambda checkout: (True, 'smoke PASS'))
+    (origin / 'ops' / 'geo').mkdir(parents=True)
+    (origin / 'ops' / 'geo' / 'engine.py').write_text('ACTIONS = ()\n')
+    git(origin, 'add', '-A'); git(origin, 'commit', '-qm', 'engine')
+    git(checkout, 'fetch', '-q', 'origin')
+    ok, detail = D.activate(checkout, git(checkout, 'rev-parse', 'origin/main'))
+    assert ok is False and 'plainbud-geo.service' in detail and 'engine failed' in detail

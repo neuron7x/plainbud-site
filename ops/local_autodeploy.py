@@ -82,7 +82,9 @@ def activate(checkout, sha):
         if out.returncode:
             return False, f'{cmd[0]}: {out.stderr.strip()[:200]}'
     if engine_changed(checkout, old, sha):
-        run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)
+        out = run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)
+        if out.returncode:                                   # рецензія PR 170: рушій не піднявся — викатка не вдалася, відкат
+            return False, f'{ENGINE_UNIT}: {out.stderr.strip()[:200]}'
     return verify(checkout)
 
 

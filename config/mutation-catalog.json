@@ -194,7 +194,7 @@
    "edits": [
     {
      "file": "ops/local_autodeploy.py",
-     "find": "    if engine_changed(checkout, old, sha):\n        run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)\n",
+     "find": "    if engine_changed(checkout, old, sha):\n        out = run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)\n        if out.returncode:                                   # рецензія PR 170: рушій не піднявся — викатка не вдалася, відкат\n            return False, f'{ENGINE_UNIT}: {out.stderr.strip()[:200]}'\n",
      "replace": ""
     }
    ],
@@ -202,6 +202,89 @@
     "tests/test_local_autodeploy.py::test_a_change_of_the_map_engine_code_restarts_the_engine_too"
    ],
    "note": "Автодеплой не перезапускає рушій карти після зміни його коду: живий рушій лишається на старій версії (13.12 — лист маршруту не будувався)."
+  },
+  {
+   "id": "M-AUTODEPLOY-engine-restart-failure-ignored",
+   "task": "OPS-AUTODEPLOY",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if out.returncode:                                   # рецензія PR 170: рушій не піднявся — викатка не вдалася, відкат\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_failed_map_engine_restart_fails_the_activation_so_the_step_rolls_back"
+   ],
+   "note": "Збій перезапуску рушія карти ігнорується: викатка записана успішною, рушій старий або зупинений."
+  },
+  {
+   "id": "M-AXLES-band-overlap-lenient",
+   "task": "KARTA-AXLES",
+   "edits": [
+    {
+     "file": "web/js/karta-axles.mjs",
+     "find": "    if (d <= 1.3) return s ? 16 : 10;",
+     "replace": "    if (d < 1.3) return s ? 16 : 10;"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_axles.test.cjs"
+   ],
+   "note": "На 1,3 м (перетин смуг таблиці) береться м'якша межа 18 т замість суворішої 16 т."
+  },
+  {
+   "id": "M-AXLES-over-60-guessed",
+   "task": "KARTA-AXLES",
+   "edits": [
+    {
+     "file": "web/js/karta-axles.mjs",
+     "find": "    if (band) fee += band[1]; else unknown.push('маса понад 60 т",
+     "replace": "    if (band) fee += band[1]; else fee += 1.56; if (false) unknown.push('маса понад 60 т"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_axles.test.cjs"
+   ],
+   "note": "Плата за масу понад 60 т вгадується однією ставкою замість чесного «розраховує орган»."
+  },
+  {
+   "id": "M-AXLES-tractor-wide-tandem-normed",
+   "task": "KARTA-AXLES",
+   "edits": [
+    {
+     "file": "web/js/karta-axles.mjs",
+     "find": "    if (d <= GROUP_GAP_M) return g.trailer ? (s ? 20 : 11.5) : null;",
+     "replace": "    if (d <= GROUP_GAP_M) return s ? 20 : 11.5;"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_axles.test.cjs"
+   ],
+   "note": "Здвоєні осі 1,8–2,5 м на тягачі отримують межу причепа, хоча таблиця ПДР їх не нормує."
+  },
+  {
+   "id": "M-AXLES-tridem-single-tyre-not-doubled",
+   "task": "KARTA-AXLES",
+   "edits": [
+    {
+     "file": "web/js/karta-axles.mjs",
+     "find": "band[1] * (r.count === 3 && !r.twin ? 2 : 1)",
+     "replace": "band[1]"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_axles.test.cjs"
+   ],
+   "note": "Строєні осі з одиночними шинами платять як зі спареними (№ 879 п. 31 вимагає вдвічі)."
   },
   {
    "id": "M-BACKUP-no-lock",
