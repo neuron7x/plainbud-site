@@ -1865,6 +1865,21 @@
    ]
   },
   {
+   "id": "M-SERVER-client-abort-traceback",
+   "task": "OPS-LOG",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_client_abort_log.py"
+   ],
+   "note": "Обрив клієнта знову пише трасування в журнал: справжні помилки тонуть у шумі."
+  },
+  {
    "id": "M-STATIC-nul-path-unhandled",
    "task": "STATIC-PATH",
    "edits": [

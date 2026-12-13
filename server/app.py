@@ -1638,6 +1638,14 @@ class Server(ThreadingHTTPServer):
         finally:
             self._slots.release()
 
+    def handle_error(self, request, client_address):
+        """Клієнт закрив з'єднання посеред відповіді (закрив вкладку, перемотав відео) — це не збій сервера: один рядок
+        INFO замість трасування в журнал, де воно топило справжні помилки (аудит 13.12, О8). Решта винятків — як раніше."""
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            log.info('client closed the connection mid-response')
+            return
+        super().handle_error(request, client_address)
+
 
 def acquire_single_process_guard():
     if _guard_state == 'contended':
