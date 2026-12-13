@@ -44,3 +44,39 @@ def test_the_gate_runs_pytest_in_parallel_with_the_plugin_named_explicitly():
     for pkg in ('pytest-xdist==', 'execnet=='):
         block = re.search(rf'(?m)^{re.escape(pkg)}\S+ \\\n((?:    --hash=sha256:[0-9a-f]{{64}}(?: \\)?\n)+)', lock)
         assert block, f'{pkg} без хешів у requirements.txt'
+
+
+def test_mobile_lab_runs_in_its_own_job_beside_the_gate_with_the_same_command_and_artifact():
+    """Аудит CI 13.12: проба LCP/CLS ішла після make gate у release-gate — +3,3 хв критичного шляху. Вона бере лише web/
+    через server/app.py, тому окрема job без needs. Артефакт мусить лишитися тим, що збирач доказу бере за префіксом."""
+    import sys
+    sys.path.insert(0, str(WORKFLOW.parents[2]))
+    from tools.evidence_collect import ARTIFACT_PREFIX
+    text = WORKFLOW.read_text(encoding='utf-8')
+    assert re.search(r'(?m)^  mobile-lab:$', text), 'проба LCP/CLS не винесена в окрему job'
+    lab, gate = job_block(text, 'mobile-lab'), job_block(text, 'release-gate')
+    assert not re.search(r'(?m)^    (needs|if):', lab), 'mobile-lab знову чекає чогось і подовжує критичний шлях'
+    assert 'perf_probe' not in gate, 'проба лишилась у послідовному release-gate'
+    assert ("python tools/perf_probe.py --url http://127.0.0.1:4180/ --runs 3 --media-network \\\n"
+            "            --out artifacts/perf/dual-theme-mobile.json") in lab
+    workflow, prefix = ARTIFACT_PREFIX['mobile']
+    assert workflow == 'full' and f'name: {prefix}${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}' in lab
+    assert 'path: artifacts/perf/dual-theme-mobile.json\n          if-no-files-found: error' in lab
+    assert 'ref: ${{ github.event.pull_request.head.sha || github.sha }}' in lab
+    assert 'test "$(git rev-parse HEAD)" = "$PBT_HEAD_SHA"' in lab
+    assert re.search(r'(?m)^    timeout-minutes: \d+$', lab)
+    assert re.search(r'(?m)^    name: Native contracts → full gate → offline bundles / lab metrics$', gate)
+
+
+def test_a_failed_mobile_lab_still_blocks_the_merge_through_a_required_check():
+    """mobile-lab не в ruleset. Обов'язковий храповик мусить чекати її й червоніти, а не пропускатись: пропущена через
+    упалу needs обов'язкова перевірка для ruleset читається як зелена."""
+    text = WORKFLOW.read_text(encoding='utf-8')
+    ratchet = job_block(text, 'junit-ratchet')
+    needs = re.search(r'(?m)^    needs: \[([^\]]*)\]$', ratchet)
+    assert needs and 'mobile-lab' in [n.strip() for n in needs.group(1).split(',')], 'храповик не чекає mobile-lab'
+    assert re.search(r"(?m)^    if: github\.event_name == 'pull_request' && !cancelled\(\)$", ratchet)
+    assert ('PBT_NEEDS: ${{ needs.baseline-control.result }} ${{ needs.release-gate.result }} '
+            '${{ needs.mobile-lab.result }}') in ratchet
+    first = re.search(r'(?m)^      - name: .*\n        run: (.*)$', ratchet)
+    assert first and first.group(1) == "test \"$PBT_NEEDS\" = 'success success success'"
