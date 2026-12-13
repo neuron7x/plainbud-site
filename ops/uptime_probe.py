@@ -65,6 +65,16 @@ def _api(api, token, method, path, body=None):
         return json.loads(raw) if raw else None
 
 
+def _ensure_label(api, repo, token):
+    """Мітка `uptime` мусить існувати до першого issue: невідому мітку GitHub відхиляє (422), і тривога не відкрилася б
+    саме тоді, коли сайт упав уперше (рецензія PR 173). Уже є — 422 «already_exists», це не помилка."""
+    try:
+        _api(api, token, 'POST', f'/repos/{repo}/labels', {'name': LABEL, 'color': 'B60205', 'description': 'Сайт недоступний ззовні'})
+    except urllib.error.HTTPError as e:
+        if e.code != 422:
+            raise
+
+
 def report(api, repo, token, ok, detail, now):
     """Стан issue за результатом проби; повертає зроблене: opened | commented | closed | none."""
     issues = _api(api, token, 'GET', f'/repos/{repo}/issues?labels={LABEL}&state=open&per_page=5') or []
@@ -79,6 +89,7 @@ def report(api, repo, token, ok, detail, now):
     if issues:
         _api(api, token, 'POST', f"/repos/{repo}/issues/{issues[0]['number']}/comments", {'body': f'Досі недоступний {now}: {detail}.'})
         return 'commented'
+    _ensure_label(api, repo, token)
     _api(api, token, 'POST', f'/repos/{repo}/issues', {'title': TITLE, 'labels': [LABEL], 'body': (
         f'Зовнішня проба {now}: {detail}.\n\nСайт не відповідає ззовні (сайт, проксі або тунель). Перевірка на хості: '
         '`systemctl --user status pbt-site.service`, `python3 ops/health.py`, стан тунелю. Issue закриється саме, '

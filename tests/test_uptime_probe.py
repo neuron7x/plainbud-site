@@ -37,8 +37,10 @@ def site(health=200, ok=True, home=200):
 
 
 class FakeGitHub:
+    """Як справжній GitHub: issue з міткою, якої в репозиторії немає, — 422 (рецензія PR 173)."""
+
     def __init__(self):
-        self.issues, self.calls = {}, []
+        self.issues, self.calls, self.labels = {}, [], set()
         outer = self
 
         class H(BaseHTTPRequestHandler):
@@ -56,7 +58,13 @@ class FakeGitHub:
 
             def do_POST(self):
                 body = self._body(); outer.calls.append(('POST', self.path, body))
+                if self.path.endswith('/labels'):
+                    if body['name'] in outer.labels:
+                        return self._reply(422, {'message': 'Validation Failed', 'errors': [{'code': 'already_exists'}]})
+                    outer.labels.add(body['name']); return self._reply(201, {'name': body['name']})
                 if self.path.endswith('/issues'):
+                    if not set(body.get('labels', [])) <= outer.labels:
+                        return self._reply(422, {'message': 'Validation Failed'})
                     n = len(outer.issues) + 1
                     outer.issues[n] = {'number': n, 'state': 'open', 'labels': body['labels'], 'title': body['title'], 'body': body['body'], 'comments': []}
                     return self._reply(201, outer.issues[n])
@@ -99,7 +107,8 @@ def test_down_opens_one_issue_then_comments_then_recovery_closes_it():
         assert m.report(gh.url, 'o/r', 't', True, 'спроба 1: health 200', 'T3') == 'closed'
         assert gh.issues[1]['state'] == 'closed' and 'Відновлено T3' in gh.issues[1]['comments'][-1]
         assert m.report(gh.url, 'o/r', 't', True, 'ok', 'T4') == 'none'           # усе добре й issue немає — тиша
-        assert m.report(gh.url, 'o/r', 't', False, 'x', 'T5') == 'opened' and len(gh.issues) == 2
+        assert m.report(gh.url, 'o/r', 't', False, 'x', 'T5') == 'opened' and len(gh.issues) == 2   # мітка вже є — 422 на мітку не заважає
+        assert gh.labels == {'uptime'}
     finally:
         gh.srv.shutdown()
 
