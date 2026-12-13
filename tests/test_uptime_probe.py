@@ -123,7 +123,9 @@ def test_main_is_off_without_the_secret_refuses_plain_http_and_never_prints_the_
 
 
 def test_the_workflow_reads_the_address_only_from_the_secret_and_may_only_write_issues():
-    wf = (ROOT / '.github' / 'workflows' / 'uptime.yml').read_text(encoding='utf-8')
+    path = ROOT / '.github' / 'workflows' / 'uptime.yml'
+    assert path.exists(), '.github/workflows/uptime.yml відсутній'
+    wf = path.read_text(encoding='utf-8')
     assert 'UPTIME_URL: ${{ secrets.UPTIME_URL }}' in wf and 'python3 -I ops/uptime_probe.py' in wf
     assert 'permissions:\n  contents: read\n  issues: write\n' in wf
     assert 'persist-credentials: false' in wf and 'ts.net' not in wf
