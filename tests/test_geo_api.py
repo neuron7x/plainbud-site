@@ -2,8 +2,10 @@
 Valhalla); справжній граф перевіряє ops/geo/verify_routes.py у geo-build.yml. Немає даних чи рушія → 503, не число."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import socket
 import sqlite3
 import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -22,21 +24,27 @@ PLACES = [['Харків', 'city', 49.9935, 36.2304, 1421125, 'UA631202700100961
 class Engine:
     """Підставний рушій: запам'ятовує запити; route — довжина за costing; locate — одне ребро."""
 
-    def __init__(self, fail=None, shapes=('shape-auto', 'shape-truck'), truck_fail=False):
+    def __init__(self, fail=None, shapes=('shape-auto', 'shape-truck'), truck_fail=False, fail_actions=(), empty_trace=False, delay=0):
         self.seen, outer = [], self
 
         class H(BaseHTTPRequestHandler):
             def do_POST(self):
                 req = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 action = self.path.strip('/'); outer.seen.append((action, req))
-                if fail:
-                    self.send_response(fail); self.send_header('Content-Length', '0'); return self.end_headers()
+                time.sleep(delay)                                  # повільний рушій: запит тримає свій слот
+                if fail or action in fail_actions:
+                    self.send_response(fail or 500); self.send_header('Content-Length', '0'); return self.end_headers()
                 if action == 'route' and truck_fail and req['costing'] == 'truck':
                     self.send_response(400); self.send_header('Content-Length', '0'); return self.end_headers()
                 if action == 'route':
                     truck = req['costing'] == 'truck'
                     out = {'trip': {'summary': {'length': 151.234 if truck else 144.96, 'time': 9100 if truck else 6840},
                                     'legs': [{'shape': shapes[truck]}]}}
+                elif action == 'trace_attributes' and empty_trace:
+                    out = {'edges': []}
+                elif action == 'trace_attributes':                 # форма маршруту ребро за ребром: лінія 882849313 двома ребрами, міст 100, ребро без лінії
+                    out = {'edges': [{'way_id': 882849313, 'length': 10.0, 'road_class': 'trunk'}, {'way_id': 882849313, 'length': 5.5, 'road_class': 'trunk'},
+                                     {'way_id': 100, 'length': 3.0, 'road_class': 'secondary'}, {'length': 1.25, 'road_class': 'service_other'}]}
                 elif action == 'locate':
                     out = [{'edges': [{'edge_info': {'names': ['М-03', 'Харківське шосе'], 'way_id': 882849313},
                                        'edge': {'classification': {'classification': 'trunk', 'surface': 'paved_smooth', 'use': 'road'}, 'bridge': True}}]}]
@@ -82,9 +90,9 @@ def test_route_returns_both_profiles_and_the_wgs84_geodesic(srv, geo_dir):
         out = json.loads(raw)
         assert code == 200 and out['ok'] is True
         assert out['auto'] == {'km': 145.0, 'min': 114, 'shape': 'shape-auto'}
-        assert out['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'}
+        assert {k: out['truck'][k] for k in ('km', 'min', 'shape')} == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'}
         assert out['geodesic_km'] == round(geodesy.inverse(*POLTAVA, *KHARKIV) / 1000, 2) and 125 < out['geodesic_km'] < out['auto']['km']
-        (_, car), (_, truck) = eng.seen
+        (_, car), (_, truck) = [(a, req) for a, req in eng.seen if a == 'route']
         assert car['costing'] == 'auto' and car['locations'] == [{'lat': 49.5883, 'lon': 34.5514}, {'lat': 49.9935, 'lon': 36.2304}]
         assert truck['costing_options']['truck'] == {**geo.TRUCK, 'height': 4.5, 'weight': 62.0}      # габарити на запит
     finally:
@@ -223,6 +231,81 @@ def test_tiles_are_served_only_as_one_bounded_range(srv, geo_dir):
     assert code == 200 and h['Content-Length'] == '16384' and raw == b''
 
 
+def together(calls):
+    """Запити, що стартують одночасно: [(base, path, headers)] → [(код, секунди, заголовки)] у тому ж порядку."""
+    out, gate = [None] * len(calls), threading.Barrier(len(calls))
+
+    def one(i, base, path, headers):
+        gate.wait(timeout=30)
+        t0 = time.monotonic()
+        code, _, h = get(base, path, headers)
+        out[i] = (code, time.monotonic() - t0, h)
+    threads = [threading.Thread(target=one, args=(i, *call)) for i, call in enumerate(calls)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    return out
+
+
+def test_engine_calls_have_a_per_client_and_a_site_wide_ceiling_and_refusal_is_immediate(srv, geo_dir):
+    """Запит у рушій тримає потік-з'єднання сайту до 12 с. Без стелі 128 таких запитів займали всі слоти — статика й
+    /api/lead ставали недоступні (аудит 12.12). Тепер понад стелю клієнта — 429, понад стелю сайту — 503, обидва одразу
+    й із Retry-After; запити без рушія (дата даних, статика, здоров'я) слота не беруть."""
+    eng = Engine(delay=2.0)
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, TRUST_PROXY='1', GEO_PER_CLIENT='2', GEO_PARALLEL='3')
+        at = '/api/geo/locate?at=49.6,34.6'
+        one = together([(s.base, at, {'X-Forwarded-For': '203.0.113.5'})] * 5)
+        assert sorted(code for code, _, _ in one) == [200, 200, 429, 429, 429], one
+        assert all(sec < 1.5 and h['Retry-After'] == '2' for code, sec, h in one if code == 429), one    # відмова не чекає рушія
+        many = together([(s.base, at, {'X-Forwarded-For': f'198.51.100.{i}'}) for i in range(1, 6)]
+                        + [(s.base, '/api/geo/meta', {'X-Forwarded-For': '192.0.2.9'}), (s.base, '/', {}), (s.base, '/api/health', {})])
+        assert sorted(code for code, _, _ in many[:5]) == [200, 200, 200, 503, 503], many                # п'ять різних клієнтів, три слоти сайту
+        assert all(sec < 1.5 and h['Retry-After'] == '2' for code, sec, h in many[:5] if code == 503), many
+        assert [code for code, _, _ in many[5:]] == [200, 200, 200] and all(sec < 1.5 for _, sec, _ in many[5:]), many
+        assert get(s.base, at, {'X-Forwarded-For': '203.0.113.5'})[0] == 200                             # слоти повернулись
+    finally:
+        eng.close()
+
+
+def test_tile_ranges_are_streamed_under_the_media_share_of_one_client(srv, tmp_path):
+    """До 12.12 діапазон тайлів (до 8 МіБ) читався в пам'ять цілком і не мав межі на клієнта: кількадесят повільних
+    читачів вичерпували MemoryMax=512M разом із прийомом заявок. Тепер тіло йде потоком під спільним із /media/
+    лічильником клієнта й абсолютним дедлайном; байти — ті самі."""
+    d = tmp_path / 'geo'; d.mkdir()
+    blob = bytes(range(256)) * 4096 * 6                                         # 6 МіБ: більше за буфери сокета
+    (d / 'ukraine.pmtiles').write_bytes(blob)
+    s = srv(GEO_DIR=d, TRUST_PROXY='1', MEDIA_PER_CLIENT='2', MEDIA_BASE_S='1', MEDIA_MIN_RATE='1000000000', REQUEST_TIMEOUT='2')
+
+    def slow(xff):                                                              # читач, що не читає: сервер упирається в запис
+        c = socket.socket(); c.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        c.connect(('127.0.0.1', s.port))
+        c.sendall(f'GET /geo/ukraine.pmtiles HTTP/1.1\r\nHost: x\r\nRange: bytes=0-{len(blob) - 1}\r\nX-Forwarded-For: {xff}\r\n\r\n'.encode())
+        c.settimeout(5)
+        head = b''
+        while b'\r\n' not in head:
+            chunk = c.recv(1)
+            if not chunk:
+                break
+            head += chunk
+        return c, int(head.split()[1]) if head else 0
+    held = [slow('203.0.113.5') for _ in range(2)]
+    assert [code for _, code in held] == [206, 206]
+    extra, code = slow('203.0.113.5')
+    assert code == 429                                                          # третя відповідь тому самому клієнтові
+    code, raw, h = get(s.base, '/geo/ukraine.pmtiles', {'Range': 'bytes=1048570-1048585', 'X-Forwarded-For': '192.0.2.9'})
+    assert code == 206 and raw == blob[1048570:1048586] and h['Content-Length'] == '16'   # інший клієнт не постраждав; байти ті самі
+    for _ in range(100):                                                        # дедлайн обриває повільних — слот повертається сам
+        code = get(s.base, '/geo/ukraine.pmtiles', {'Range': 'bytes=0-9', 'X-Forwarded-For': '203.0.113.5'})[0]
+        if code == 206:
+            break
+        time.sleep(.1)
+    for c, _ in held + [(extra, 0)]:
+        c.close()
+    assert code == 206
+
+
 def test_engine_url_must_be_loopback_http():
     for bad in ('https://127.0.0.1:4181', 'http://example.org:4181', 'http://user:pw@127.0.0.1:4181', 'file:///etc/passwd'):
         with pytest.raises(ValueError):
@@ -322,3 +405,42 @@ def test_locate_adds_the_verbatim_osm_tags_of_the_way_under_the_point(srv, geo_d
         assert road()['osm'] is None
     finally:
         eng.close()
+
+
+def test_the_truck_route_carries_a_route_sheet_of_osm_lines_with_kilometres_from_the_start(srv, geo_dir):
+    """Лист маршруту (план карти логіста, І1): рушій проходить форму маршруту автопоїзда ребро за ребром (trace_attributes),
+    ребра однієї лінії OSM поспіль зливаються в ділянку з кілометром від старту, і кожна ділянка несе теги шару доріг.
+    Так логіст бачить усі обмеження на шляху, а не лише під кліком."""
+    with sqlite3.connect(geo_dir / 'roads.sqlite') as db:
+        db.execute('CREATE TABLE road(id INTEGER PRIMARY KEY, tags TEXT NOT NULL)')
+        db.execute('INSERT INTO road VALUES (100, ?)', (json.dumps({'bridge': 'yes', 'maxweight': '30', 'ref': 'Р-17'}),))
+    db.close()
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url)
+        code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
+        sheet = json.loads(raw)['truck'].get('sheet')
+        assert code == 200 and sheet is not None, raw[:300]
+        assert sheet == {'km': 19.8, 'complete': True, 'runs': [
+            {'way': 882849313, 'from_km': 0.0, 'km': 15.5, 'class': 'trunk', 'osm': None},
+            {'way': 100, 'from_km': 15.5, 'km': 3.0, 'class': 'secondary', 'osm': {'bridge': 'yes', 'maxweight': '30', 'ref': 'Р-17'}},
+            {'way': None, 'from_km': 18.5, 'km': 1.25, 'class': 'service_other', 'osm': None}]}, sheet
+        traced = [req for a, req in eng.seen if a == 'trace_attributes']
+        assert len(traced) == 1 and traced[0]['encoded_polyline'] == 'shape-truck' and traced[0]['shape_match'] == 'edge_walk'
+        assert set(traced[0]['filters']['attributes']) == {'edge.way_id', 'edge.length', 'edge.road_class'}
+    finally:
+        eng.close()
+
+
+def test_without_the_engine_trace_the_route_stays_and_the_sheet_is_honestly_absent(srv, geo_dir):
+    """Рушій не дав трейсу (помилка або порожній список ребер) — маршрут лишається, а листа немає: порожній трейс не може
+    стати «0 км, обмежень немає, лист повний» (рецензія PR 160)."""
+    for engine in (Engine(fail_actions=('trace_attributes',)), Engine(empty_trace=True)):
+        try:
+            s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=engine.url)
+            code, raw, _ = get(s.base, '/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304')
+            out = json.loads(raw)
+            assert code == 200 and out['truck']['km'] == 151.2 and 'sheet' in out['truck'] and out['truck']['sheet'] is None, out
+            s.kill()
+        finally:
+            engine.close()

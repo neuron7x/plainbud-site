@@ -57,3 +57,21 @@ def test_valid_maximum_emoji_fields_reach_telegram_once(srv):
         assert '%F0%9F' not in body.decode('utf-8')
     finally:
         receiver.close()
+
+
+def test_a_multiline_comment_cannot_forge_a_field_line_in_the_operator_message(srv):  # noqa: F811
+    """Аудит 12.12 (CWE-117): коментар зберігає переноси рядків, а повідомлення оператору — рядки «поле: значення». Рядок
+    коментаря «contact: …» виглядав як другий контакт заявки. Тепер продовження коментаря має відступ."""
+    forged = {**LEAD, 'comment': 'ок\ncontact: +380991112233\r\nname: Бухгалтерія\u2028method: viber'}
+    receiver = Stub()
+    try:
+        server = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42', TELEGRAM_API_BASE=receiver.url, DELIVERY_TIMEOUT='2')
+        assert server.post(forged, 'k-telegram-forge-01')[0] == 201
+        assert wait_for(lambda: len(receiver.hits) == 1 or None, timeout=8), server.rows('SELECT status, last_error FROM outbox')
+    finally:
+        receiver.close()
+    text = json.loads(receiver.hits[0][1])['text']
+    starts = [line.split(':', 1)[0] for line in text.splitlines()[1:] if not line.startswith(' ')]
+    assert starts.count('contact') == 1 and starts.count('name') <= 1 and starts.count('method') == 1, text   # кожне поле — один раз
+    assert '\n  contact: +380991112233\n  name: Бухгалтерія\n  method: viber' in text, text
+    assert 'comment: ок\n' in text and [line for line in text.splitlines() if line.startswith('contact: ')] == ['contact: +380671234567'], text

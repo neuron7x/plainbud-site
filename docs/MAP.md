@@ -39,7 +39,7 @@
 | `web/js/site.js`, `web/js/dom.js`, `web/js/physics.js`, `web/js/clock.js`, `web/js/blueprint.js`, `web/js/cine.js`, `web/js/assistant.js` | Головна сторінка: форма заявки, рух, креслення, відео, асистент |
 | `web/js/data.js` | **Згенерований** (розділ 7) |
 | `web/js/karta.js`, `web/js/karta-style.js` | Сторінка карти: DOM і стиль MapLibre |
-| `web/js/karta-norms.mjs`, `web/js/karta-road.mjs`, `web/js/karta-travel.mjs` | Чисті ядра карти без DOM: норми габаритів, теги дороги, час і зона. Взірець: логіка в ядрі з Node-тестом, DOM-файл тонкий |
+| `web/js/karta-norms.mjs`, `web/js/karta-road.mjs`, `web/js/karta-travel.mjs`, `web/js/karta-sheet.mjs`, `web/js/karta-axles.mjs` | Чисті ядра карти без DOM: норми габаритів, теги дороги, час і зона. Взірець: логіка в ядрі з Node-тестом, DOM-файл тонкий |
 | `web/js/quote.js` | Ядро оцінки вартості; сторінки його не вантажать (`docs/QUOTE_PILOT.md`) |
 
 **Потік заявки:** форма або асистент → `POST /api/lead` → `server/domain.py` → рядок `leads` і рядки `outbox` в одній
@@ -56,6 +56,7 @@ Telegram. Заявка збережена до доставки; збій кан
 |---|---|
 | `ops/README.md`, `ops/install.sh` | User-юніти живої копії: встановлення й оновлення |
 | `ops/statepath.py` | Де лежить стан: каталог `PBT_DATA_DIR` і база `LEAD_DB` — одне правило для всіх інструментів `ops/` |
+| `ops/outbox_repair.py` | Ремонт черги доставки: дозаповнення заявок, прийнятих до підключення каналу, і повтор остаточних відмов (без `--apply` — лише звіт) |
 | `ops/systemd/` | Юніти живої копії (`systemd --user`); `ops/systemd/system/` — кандидат для окремого сервера |
 | `ops/local_autodeploy.py` | **Автодеплой**: кожні 5 хв викочує `main`, на якому весь CI зелений (розділ 6) |
 | `ops/health.py`, `ops/readiness.py`, `ops/outbox_health.py`, `ops/incident_correlate.py` | Сторож здоров'я; таблиця готовності; стан черги доставки; класифікація тривоги |
@@ -165,6 +166,6 @@ SQLite. **Канал** — вебхук CRM або Telegram. **Гейт** — `m
 
 | Статус | Документи |
 |---|---|
-| Чинне | `docs/MAP.md`, `docs/CANON.md`, `docs/ASSURANCE.md`, `docs/PRODUCTION_HOLD.md`, `docs/DESIGN.md`, `docs/PROVENANCE.md`, `docs/BIBLIOGRAPHY.md`, `docs/ASSISTANT.md`, `docs/DEPLOY_RUNBOOK.md`, `docs/geo/SPEC.md`, `docs/geo/NORMS.md`, `docs/design/CSS_RATIONALE.md`, `docs/design/JS_NOTES.md`, `docs/design/KINEMATICS.md`, `docs/QUOTE_PILOT.md`, `docs/WEB_ENGINEERING.md`, `docs/VISUAL_EVIDENCE.md`, `docs/RUNTIME_SOAK.md`, `docs/SECURITY_ASSURANCE_MATRIX.md`, `docs/EXACT_HEAD_EVIDENCE_PROTOCOL.md` |
+| Чинне | `docs/MAP.md`, `docs/PRODUCTION_READINESS.md`, `docs/CANON.md`, `docs/ASSURANCE.md`, `docs/PRODUCTION_HOLD.md`, `docs/DESIGN.md`, `docs/PROVENANCE.md`, `docs/BIBLIOGRAPHY.md`, `docs/ASSISTANT.md`, `docs/DEPLOY_RUNBOOK.md`, `docs/geo/SPEC.md`, `docs/geo/NORMS.md`, `docs/design/CSS_RATIONALE.md`, `docs/design/JS_NOTES.md`, `docs/design/KINEMATICS.md`, `docs/QUOTE_PILOT.md`, `docs/WEB_ENGINEERING.md`, `docs/VISUAL_EVIDENCE.md`, `docs/RUNTIME_SOAK.md`, `docs/SECURITY_ASSURANCE_MATRIX.md`, `docs/EXACT_HEAD_EVIDENCE_PROTOCOL.md` |
 | Запис на дату | `docs/RELEASE_STATUS.md` (09.10), `docs/OWNER_DECISIONS.md`, `docs/OWNER_PACKET_20261209.md`, `docs/PLAINBUD_REBRAND.md`, `docs/INDUSTRIAL_PRECISION.md`, `docs/INTEGRITY_HARDENING.md`, `docs/HTTP_SOURCE_INTEGRITY.md`, `docs/OUTBOUND_DELIVERY_DEADLINE.md`, `docs/OUTBOX_OBSERVABILITY.md`, `docs/RUNTIME_EVIDENCE_HARDENING.md`, `docs/SECURITY_EVIDENCE.md`, `docs/SECURITY_INTEGRATION.md`, `docs/LIGHTHOUSE_20261209.md`, `docs/MULTIFILE_BUDGET_PROOF_20261122.md` |
 | Чернетка, не опубліковано | `docs/drafts/privacy-draft.md` |
