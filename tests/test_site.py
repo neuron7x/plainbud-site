@@ -36,6 +36,19 @@ def test_fleet_renders_every_unit_and_chips_filter(page_factory):
     assert pg.locator('#park .unit:not([hidden])').count() == 32
 
 
+def test_pressing_the_already_active_chip_does_not_rerender_the_fleet(page_factory):
+    """Аудит 13.12 (Ф7): повторне натискання активної категорії перерендерювало 32 картки (зняття й повернення появи — мерехтіння)
+    і синхронно міряло розкладку: INP «Уся техніка» 432–648 мс при 4× CPU. Тепер активна категорія — без змін."""
+    pg = page_factory(reduced=True)
+    pg.evaluate("window.__marks = 0; new MutationObserver(m => { window.__marks += m.filter(r => r.attributeName === 'class' && r.target.classList.contains('unit')).length; })"
+                ".observe(document.getElementById('park'), {subtree: true, attributes: true, attributeFilter: ['class']})")
+    assert pg.get_attribute('#chips .chip[data-cat="all"]', 'aria-pressed') == 'true'
+    pg.click('#chips .chip[data-cat="all"]')
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("window.__marks") == 0
+    assert pg.locator('#park .unit:not([hidden])').count() == 32
+
+
 def test_brief_updates_the_existing_lead_without_network(page_factory):
     pg = page_factory(reduced=True)
     pending = []
