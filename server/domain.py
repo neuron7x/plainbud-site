@@ -139,6 +139,11 @@ def _contact(method, s):
             raise ValueError
         return s
     digits = re.sub(r'[\s()\-]', '', s)
+    # Аудит 13.12 (M3): \d у Python — будь-яка десяткова цифра Unicode, тож «+٣٨٠…» чи «+４４…» проходили дослівно, і CRM
+    # отримувала номер не ASCII-цифрами. Десяткові цифри будь-якого письма → ASCII; далі правила лише для [0-9].
+    digits = ''.join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in digits)
+    if not digits.isascii():
+        raise ValueError
     if re.fullmatch(r'0\d{9}', digits):
         digits = '+38' + digits
     if re.fullmatch(r'380\d{9}', digits):
