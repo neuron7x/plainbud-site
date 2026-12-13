@@ -189,6 +189,21 @@
    ]
   },
   {
+   "id": "M-ASSIST-budget-before-slot",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0':\n        return None\n",
+     "replace": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0' or not _budget_ok(today):\n        return None\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant_budget_order.py"
+   ],
+   "note": "Бюджет списується до перевірки слота: відмови «зайнято» з'їдають денну межу звернень до моделі."
+  },
+  {
    "id": "M-AUTODEPLOY-engine-left-stale",
    "task": "OPS-AUTODEPLOY",
    "edits": [
