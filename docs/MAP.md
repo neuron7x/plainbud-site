@@ -60,6 +60,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | `ops/systemd/` | Юніти живої копії (`systemd --user`); `ops/systemd/system/` — кандидат для окремого сервера |
 | `ops/local_autodeploy.py` | **Автодеплой**: кожні 5 хв викочує `main`, на якому весь CI зелений (розділ 6) |
 | `ops/health.py`, `ops/readiness.py`, `ops/outbox_health.py`, `ops/incident_correlate.py` | Сторож здоров'я; таблиця готовності; стан черги доставки; класифікація тривоги |
+| `ops/uptime_probe.py` | Зовнішня проба публічної адреси з `uptime.yml` кожні 15 хв: збій → issue з міткою `uptime`, відновлення → закриття; адреса лише в секреті `UPTIME_URL` |
 | `ops/backup.py`, `ops/restore.py`, `ops/restore_drill.py`, `ops/retention.py` | Бекап SQLite, відновлення, репетиція відновлення, строк зберігання заявок |
 | `ops/sandbox_probe.py` | Чи діють директиви пісочниці юніта на цьому хості |
 | `ops/quote_pilot.py`, `ops/quote_pilot_review.py` | Тіньовий пілот оцінки вартості |
@@ -136,7 +137,7 @@ Telegram. Заявка збережена до доставки; збій кан
 
 Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, храповик), `runtime-hardening.yml`,
 `runtime-soak.yml` (30 хв), `security-assurance.yml`, `visual-evidence.yml`, `evidence-closure.yml` — на кожен PR і
-`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця
+`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `uptime.yml` — кожні 15 хв за розкладом
 збирає реліз `geo-*`.
 
 ## 10. Де шукати за темою

@@ -1865,6 +1865,21 @@
    "note": "Рядок коментаря «contact: …» у повідомленні оператору виглядає як окреме поле заявки (CWE-117)."
   },
   {
+   "id": "M-UPTIME-new-issue-every-probe",
+   "task": "OPS-ALERT",
+   "edits": [
+    {
+     "file": "ops/uptime_probe.py",
+     "find": "    if issues:\n        _api(api, token, 'POST', f\"/repos/{repo}/issues/{issues[0]['number']}/comments\"",
+     "replace": "    if False:\n        _api(api, token, 'POST', f\"/repos/{repo}/issues/{issues[0]['number']}/comments\""
+    }
+   ],
+   "oracle": [
+    "tests/test_uptime_probe.py"
+   ],
+   "note": "Кожна невдала проба відкриває нове issue: 4 на годину — тривога тоне в шумі."
+  },
+  {
    "id": "M-WEB-01-hide-focused",
    "task": "WEB-01.T",
    "edits": [
