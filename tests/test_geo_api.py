@@ -2,6 +2,7 @@
 Valhalla); справжній граф перевіряє ops/geo/verify_routes.py у geo-build.yml. Немає даних чи рушія → 503, не число."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import socket
 import sqlite3
 import threading
@@ -156,6 +157,68 @@ def test_search_ranks_prefix_then_kind_then_population_and_folds_apostrophes(srv
     assert names('полтав') == ['Полтава', 'Полтавка']
     assert names('слов’янськ') == ["Слов'янськ"] and names('ськи') == ['Яреськи']
     assert get(s.base, '/api/geo/search?q=x')[0] == 400
+
+
+def _naive_search(rows, q, limit=8):
+    """Еталон — пошук до аудиту 13.12 (сервер №9): згортання кожної назви на кожен запит, повне сортування."""
+    q = ' '.join(str(q).casefold().replace('ʼ', "'").replace('’', "'").split())
+    if not 2 <= len(q) <= 60:
+        return 'bad'
+    hits = []
+    for r in rows:
+        n = r[0].casefold().replace('ʼ', "'").replace('’', "'")
+        if q in n:
+            hits.append((not n.startswith(q), geo.KINDS[r[1]], -r[4], r[0], r))
+    hits.sort(key=lambda h: h[:4])
+    return [{'name': h[4][0], 'kind': h[4][1], 'lat': h[4][2], 'lon': h[4][3], 'population': h[4][4], 'katottg': h[4][5]}
+            for h in hits[:limit]]
+
+
+SEARCH_PLACES = PLACES + [["Пʼятихатки", 'town', 48.4, 33.7, 18000, ''], ['П’ятигори', 'village', 49.7, 30.0, 600, ''],
+                          ["П'ятничани", 'village', 49.2, 28.5, 3000, ''], ['Ґалаґанівка', 'hamlet', 51.0, 31.0, 40, ''],
+                          ['Гвоздів', 'village', 50.2, 30.6, 2100, ''], ['Kyiv Test', 'city', 50.45, 30.52, 2900000, '']] + \
+                [[f'Полтавське {i}', ('city', 'town', 'village', 'hamlet')[i % 4], 49.0, 34.0, i * 7 % 50, ''] for i in range(40)]
+SEARCH_QUERIES = ['полтав', 'ПОЛТАВ', 'п’ят', "п'ят", 'пʼят', 'ґала', 'гала', 'kyiv', 'KYIV t', '  полтавське   1 ', 'ськ', 'ка',
+                  '', 'x', 'я' * 60, 'я' * 61, 'zz', 'Полтавське 3']
+
+
+def _bind_places(monkeypatch, tmp_path, rows):
+    monkeypatch.setattr(geo, '_places', {'mtime': None, 'rows': [], 'grid': {}, 'names': []})
+    for name in ('_geodesy', '_dir', '_engine_url'):
+        monkeypatch.setattr(geo, name, getattr(geo, name))
+    (tmp_path / 'places.json').write_text(json.dumps({'places': rows}, ensure_ascii=False), encoding='utf-8')
+    geo.bind(geodesy, tmp_path, 'http://127.0.0.1:9')
+
+
+def _search(q):
+    try:
+        return geo.search(q)
+    except geo.BadRequest:
+        return 'bad'
+
+
+def test_search_matches_the_naive_reference_on_every_query(monkeypatch, tmp_path):
+    assert hasattr(geo, '_fold'), 'згортання назв — окрема функція, назви згортаються раз на версію файла'
+    _bind_places(monkeypatch, tmp_path, SEARCH_PLACES)
+    for q in SEARCH_QUERIES:
+        assert _search(q) == _naive_search(SEARCH_PLACES, q), q
+    assert _search('ка') != 'bad' and len(_search('полтавське')) == 8               # набір справді перевіряє ліміт і хвіст сортування
+
+
+def test_search_folds_names_once_per_file_version_not_per_request(monkeypatch, tmp_path):
+    assert hasattr(geo, '_fold'), 'згортання назв — окрема функція, назви згортаються раз на версію файла'
+    calls = []
+    fold = geo._fold
+    monkeypatch.setattr(geo, '_fold', lambda text: calls.append(text) or fold(text))
+    _bind_places(monkeypatch, tmp_path, SEARCH_PLACES)
+    for _ in range(5):
+        assert [p['name'] for p in geo.search('пʼятих')] == ["Пʼятихатки"]
+    assert len(calls) == len(SEARCH_PLACES) + 5                                      # назви — раз; запит — щоразу
+    path = tmp_path / 'places.json'                                                  # нова версія файла → кеш назв оновлюється
+    path.write_text(json.dumps({'places': [['Нова Пʼятихатка', 'village', 48.0, 33.0, 10, '']]}, ensure_ascii=False), encoding='utf-8')
+    st = path.stat()
+    os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
+    assert [p['name'] for p in geo.search("п'ятих")] == ['Нова Пʼятихатка']
 
 
 def test_isochrone_passes_one_polygon_and_rejects_unknown_contours(srv, geo_dir):

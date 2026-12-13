@@ -1180,6 +1180,51 @@
    "note": "Кожен виклик рушія знову має власні 6 с: маршрут під навантаженням — до 18 с."
   },
   {
+   "id": "M-GEO-search-folds-every-request",
+   "task": "GEO-SEARCH-FOLD",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "    for r, n in zip(rows, names):\n",
+     "replace": "    for r in rows:\n        n = _fold(r[0])\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_search_folds_names_once_per_file_version_not_per_request"
+   ],
+   "note": "Повернення до згортання всього довідника (~30 тис. назв) на кожен запит пошуку: результат той самий, p50 ×4."
+  },
+  {
+   "id": "M-GEO-search-names-keep-apostrophes",
+   "task": "GEO-SEARCH-FOLD",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "names=[_fold(r[0]) for r in rows])",
+     "replace": "names=[r[0].casefold() for r in rows])"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_search_matches_the_naive_reference_on_every_query"
+   ],
+   "note": "Назви в кеші згорнуті лише за регістром: «пʼят» і «п’ят» перестають знаходити одне одного — розбіжність з еталоном."
+  },
+  {
+   "id": "M-GEO-search-names-stale-after-reload",
+   "task": "GEO-SEARCH-FOLD",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "names=[_fold(r[0]) for r in rows])",
+     "replace": "names=_places['names'] or [_fold(r[0]) for r in rows])"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_search_folds_names_once_per_file_version_not_per_request"
+   ],
+   "note": "Кеш згорнутих назв не оновлюється з новою версією places.json: пошук шукає по старих назвах, віддає нові рядки."
+  },
+  {
    "id": "M-GEO-sheet-edges-not-merged",
    "task": "GEO-SHEET",
    "edits": [
