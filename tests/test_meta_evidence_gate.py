@@ -605,6 +605,8 @@ PAGES_ONLY = ['web/css/site.css', 'docs/MAP.md']
 
 
 def _scoped(meta, directory, policy, changed):
+    import inspect
+    assert 'changed_paths' in inspect.signature(gate.verify_manifest).parameters, 'перевіряльник не рахує обсяг змін'
     with patch.object(gate, 'media_report_at', return_value=MEDIA_REPORT, create=True):
         return gate.verify_manifest(meta, directory, policy, HEAD, BASE, EVIDENCE_POLICY, REQUIRED_TESTS, CATALOG_RAW,
                                     source_locks=SOURCE_LOCKS, changed_paths=changed)
