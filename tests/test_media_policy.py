@@ -23,8 +23,10 @@ def test_preload_covers_only_the_public_theme_first_screen_fonts():
         assert (ROOT / "web" / "fonts" / subset).is_file() and subset in faces, subset
     assert 'themeFontPreload' not in html and 'themeFontPreload' not in (ROOT / "web" / "js" / "site.js").read_text(encoding="utf-8")
     assert not re.search(r'<link[^>]*rel="preload"(?![^>]*href=)[^>]*>', html), 'preload без href'
-    for variant in ("IBMPlexSans-600-cyrillic.woff2", "IBMPlexSans-400-cyrillic.woff2", "Tektur-var-cyrillic.woff2"):
+    for variant in ("IBMPlexSans-400-cyrillic.woff2", "Tektur-var-cyrillic.woff2"):
         assert variant in faces and (ROOT / "web" / "fonts" / variant).is_file()      # «Графіт» і лого живі, лише без preload
+    # 13.12 (аудит фронтенду, Ф4б): IBM Plex Sans 400/500/600 — один змінний файл; вага 600 — з того самого файла діапазоном
+    assert re.search(r"font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;[^}]*IBMPlexSans-400-cyrillic\.woff2", faces)
 
 
 def test_save_data_does_not_fetch_autoplay_videos(browser, server):
