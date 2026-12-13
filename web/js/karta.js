@@ -4,6 +4,7 @@ import * as ml from '../vendor/maplibre-gl.mjs';
 import { style, shield, signs } from './karta-style.js';
 import { assess, parse, refusal } from './karta-norms.mjs';
 import { describe as roadFacts } from './karta-road.mjs';
+import { summarize } from './karta-sheet.mjs';
 import { minutes, reachKm, readSpeed, SPEED } from './karta-travel.mjs';
 
 const $ = id => document.getElementById(id);
@@ -82,16 +83,16 @@ async function inspect(lat, lon, title) {
   if (adm) nodes.push(rows([['Громада', adm.hromada && adm.hromada.name], ['Район', adm.raion && adm.raion.name], ['Область', adm.oblast && adm.oblast.name],
     ['КАТОТТГ громади', adm.hromada && adm.hromada.katottg]]));
   if (rd) {
-    /* справжні теги лінії OSM (шар roads.sqlite) — замість категорії рушія, коли вони є; немає — категорія рушія, як і раніше */
-    const osm = roadFacts(rd.osm, used);
-    nodes.push(rows([['Дорога', rd.names.join(' · ') || 'без назви'], ['Клас', ROAD[rd.class] || rd.class],
-      ...(osm.rows.length ? osm.rows : [['Покриття', SURFACE[rd.surface] || rd.surface], ['Споруда', rd.bridge ? 'міст' : rd.tunnel ? 'тунель' : null]])]));
+    /* справжні теги лінії OSM (шар roads.sqlite); чого в них немає — сказано прямо, а категорія рушія позначена як оцінка */
+    const osm = roadFacts(rd.osm, used, { surface: SURFACE[rd.surface] || rd.surface, structure: rd.bridge ? 'міст' : rd.tunnel ? 'тунель' : '' });
+    nodes.push(rows([['Дорога', rd.names.join(' · ') || 'без назви'], ['Клас', ROAD[rd.class] || rd.class], ...osm.rows]));
     if (osm.warnings.length) {
       const ul = el('ul', 'kt-norms kt-road-warn');
       ul.append(...osm.warnings.map(w => el('li', w.key === 'over' ? 'is-permit' : 'is-local', w.text)));
       nodes.push(ul);
     }
-    if (rd.osm) nodes.push(el('p', 'kt-note', `Дані лінії OSM ${rd.way}: записи картографів на дату даних; відсутність обмеження тут не означає, що його немає на дорозі.`));
+    nodes.push(el('p', 'kt-note', rd.osm ? `Дані лінії OSM ${rd.way}: записи картографів на дату даних; відсутність обмеження тут не означає, що його немає на дорозі.`
+      : 'Для цієї лінії в шарі дорожніх ознак OSM записів немає: обмеження маси й габаритів невідомі. Відсутність обмеження тут не означає, що його немає на дорозі.'));
   }
   if (R) {
     nodes.push(el('p', 'kt-eyebrow', 'Від бази · Полтава'), rows([['По прямій (WGS84)', km(R.geodesic_km)],
@@ -99,6 +100,17 @@ async function inspect(lat, lon, title) {
       ['Автопоїзд із тралом', R.truck ? `${km(R.truck.km)} · ${hm(minutes(R.truck.km, v))}` : 'проїзду немає', 'is-truck']]),
     el('p', 'kt-note', R.truck ? `Автопоїзд: ${dimsText(used)}; час — за середньої швидкості ${dec(v)} км/год без зупинок. Негабарит і дозволи погоджуємо окремо.`
       : `До цієї точки автопоїзд ${dimsText(used)} за даними карти не доїде: обмеження для вантажних. Оберіть точку на ширшій дорозі поруч або зателефонуйте — підберемо під’їзд.`));
+    const sh = R.truck && summarize(R.truck.sheet, used);
+    if (sh) {                                                               // лист маршруту: усе на шляху автопоїзда, з кілометром
+      nodes.push(el('p', 'kt-eyebrow', 'Лист маршруту автопоїзда'), rows([['Державними дорогами', km(sh.kinds.state)], ['Місцевими', km(sh.kinds.local)],
+        ['Без номера дороги', km(sh.kinds.unknown)], ['Без даних OSM', km(sh.noData)]]));
+      if (sh.issues.length) {
+        const ul = el('ul', 'kt-norms kt-road-warn');
+        ul.append(...sh.issues.slice(0, 30).map(i => el('li', i.key === 'over' ? 'is-permit' : 'is-local', `${dec(i.at)} км · ${i.text}`)));
+        nodes.push(ul);
+      }
+      nodes.push(el('p', 'kt-note', `${sh.complete ? '' : 'Лист скорочено: маршрут довший за межу. '}Відсутність обмеження в листі не означає, що його немає на дорозі: дані OSM на дату релізу.`));
+    }
     map.getSource('route').setData({ type: 'FeatureCollection', features: ['auto', 'truck'].filter(p => R[p]).map(p => ({ type: 'Feature', properties: { profile: p }, geometry: { type: 'LineString', coordinates: decode(R[p].shape) } })) });
   } else {
     map.getSource('route').setData({ type: 'FeatureCollection', features: [] });

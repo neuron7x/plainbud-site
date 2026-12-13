@@ -83,7 +83,9 @@ def test_map_runs_under_strict_csp_and_a_click_gives_place_road_and_both_routes(
         pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
         pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
         text = pg.locator('#ktPanel').inner_text()
-        for part in ('М-03 · Харківське шосе', 'магістральна', 'тверде, рівне', 'міст', 'По прямій (WGS84)',
+        # шару дорожніх ознак тут немає: панель каже це прямо, категорія рушія — оцінка, обмеження — невідомі (вада 12.12)
+        for part in ('М-03 · Харківське шосе', 'магістральна', 'в OSM не записано; оцінка рушія: тверде, рівне', 'міст',
+                     'обмеження маси й габаритів невідомі', 'не означає, що його немає на дорозі', 'По прямій (WGS84)',
                      '145 км · 1 год 54 хв', '151,2 км · 3 год 47 хв', 'за середньої швидкості 40 км/год'):       # автопоїзд: 151,2 ÷ 40 = 3,78 год
             assert part in text, (part, text)
         route = pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.map(f => [f.properties.profile, f.geometry.coordinates]))")
@@ -212,7 +214,7 @@ def test_a_decimal_inside_the_limits_is_computed_as_entered_not_as_the_typical_t
         pg.locator('#ktDims input[name=t]').blur()
         assert settled(pg, "document.querySelector('#ktPanel').textContent.includes('4 × 2,55 × 22,3 м, 41,2 т')"), pg.locator('#ktPanel').inner_text()
         assert [li.get_attribute('class') for li in pg.locator('#ktNorms li').all()] == ['is-permit', 'is-local', 'is-heat']
-        assert 'довжина 22,3 м понад 22 м; маса 41,2 т понад 40 т' in pg.locator('#ktNorms').inner_text()
+        assert 'довжина 22,3 м понад 18,75 м; маса 41,2 т понад 40 т' in pg.locator('#ktNorms').inner_text()
         assert {**geo.TRUCK, 'length': 22.3, 'weight': 41.2} in [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
         assert pg.evaluate("[...document.querySelectorAll('#ktDims input, #ktSpeed')].every(i => i.checkValidity())")   # і рамка поля не каже «помилка»
         assert [e for e in pg.errors if '/api/geo/' in e] == [], pg.errors
@@ -329,20 +331,21 @@ def test_restriction_signs_come_from_the_data_layer_with_plain_labels_and_an_hon
 
 def test_click_names_the_real_osm_surface_and_warns_when_the_truck_exceeds_a_posted_limit(browser, srv, tmp_path):
     """Шар roads.sqlite: замість категорії рушія «тверде, рівне» панель називає матеріал і стан з OSM, а обмеження
-    маси лінії порівнює з введеними габаритами. Без шару — як раніше (контроль у тесті кліку вище)."""
+    маси лінії порівнює з введеними габаритами. Без шару панель каже «в OSM не записано» (тест кліку вище)."""
     eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
     c, pg = open_map(browser, srv, tmp_path, eng.url)
     try:
         with sqlite3.connect(tmp_path / 'geo' / 'roads.sqlite') as db:
             db.execute('CREATE TABLE road(id INTEGER PRIMARY KEY, tags TEXT NOT NULL)')
-            db.execute('INSERT INTO road VALUES (?, ?)', (882849313, json.dumps({'surface': 'asphalt', 'smoothness': 'bad', 'maxweight': '30', 'bridge': 'yes'})))
+            db.execute('INSERT INTO road VALUES (?, ?)', (882849313, json.dumps({'surface': 'asphalt', 'smoothness': 'bad', 'maxweight': '30', 'bridge': 'yes', 'toll': 'no'})))
         db.close()
         pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
         pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
         text = pg.locator('#ktPanel').inner_text()
         for part in ('асфальт', 'поганий', 'Обмеження: маса', '30 т', 'Автопоїзд не проходить: маса 40 т понад 30 т', 'Дані лінії OSM 882849313'):
             assert part in text, (part, text)
-        assert 'тверде, рівне' not in text, text                                    # категорія рушія не підміняє даних
+        assert 'тверде, рівне' not in text and 'не записано' not in text, text       # категорія рушія не підміняє даних
+        assert 'міст' in text and 'платна дорога' not in text, text                 # toll=no — відсутність ознаки
         pg.locator('#ktTools summary').click()
         pg.locator('#ktDims input[name=t]').fill('24')
         pg.locator('#ktDims input[name=t]').blur()
