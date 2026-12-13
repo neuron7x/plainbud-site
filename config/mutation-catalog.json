@@ -958,6 +958,81 @@
    ]
   },
   {
+   "id": "M-GEO-engine-calls-queue-instead-of-refusal",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "            if not _geo_slots.acquire(blocking=False):\n",
+     "replace": "            if not _geo_slots.acquire(timeout=30):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_engine_calls_have_a_per_client_and_a_site_wide_ceiling_and_refusal_is_immediate"
+   ],
+   "note": "Понад стелю сайту запит стає в чергу й тримає потік-з'єднання замість негайної відмови."
+  },
+  {
+   "id": "M-GEO-engine-calls-unbounded-per-client",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if not _geo_clients.acquire(who):\n            return self.geo_busy(429, who)\n",
+     "replace": "        _geo_clients.acquire(who)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_engine_calls_have_a_per_client_and_a_site_wide_ceiling_and_refusal_is_immediate"
+   ],
+   "note": "Один клієнт займає запитами до рушія скільки завгодно потоків сайту (аудит 12.12)."
+  },
+  {
+   "id": "M-GEO-sheet-edges-not-merged",
+   "task": "GEO-SHEET",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "        if runs and runs[-1]['way'] == way and way is not None:\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_the_truck_route_carries_a_route_sheet_of_osm_lines_with_kilometres_from_the_start"
+   ],
+   "note": "Ребра однієї лінії OSM не зливаються: лист маршруту розпадається на сотні дрібних ділянок."
+  },
+  {
+   "id": "M-GEO-system-engine-never-started",
+   "task": "GEO-SERVER",
+   "edits": [
+    {
+     "file": "ops/geo/install.py",
+     "find": "    return ['systemctl', 'restart', 'plainbud-geo.service'] if system else",
+     "replace": "    return ['systemctl', 'try-restart', 'plainbud-geo.service'] if system else"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_the_server_unit_set_carries_the_map_engine_with_the_site_identity_and_the_installer_paths"
+   ],
+   "note": "На сервері після першого встановлення геоданих рушій не запускається (try-restart не піднімає зупинений юніт): карта — 503."
+  },
+  {
+   "id": "M-GEO-tiles-without-client-share",
+   "task": "GEO-CEILING",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "            if not media_acquire(who):\n                log.warning('tiles rejected:",
+     "replace": "            if not (media_acquire(who) or True):\n                log.warning('tiles rejected:"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_tile_ranges_are_streamed_under_the_media_share_of_one_client"
+   ],
+   "note": "Тайли карти віддаються без межі одночасних відповідей на клієнта."
+  },
+  {
    "id": "M-KARTA-dims-invalid-becomes-typical",
    "task": "KARTA-INPUT",
    "edits": [
@@ -973,6 +1048,91 @@
     "tests/karta_norms.test.cjs"
    ],
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
+  },
+  {
+   "id": "M-KARTA-norms-road-train-length",
+   "task": "KARTA-NORMS",
+   "edits": [
+    {
+     "file": "web/js/karta-norms.mjs",
+     "find": "export const LIMIT = Object.freeze({ w: 2.6, h: 4.0, l: 18.75, t: 40 });",
+     "replace": "export const LIMIT = Object.freeze({ w: 2.6, h: 4.0, l: 22, t: 40 });"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_norms.test.cjs"
+   ],
+   "note": "Довжину трала (тягач з напівпричепом) міряють межею автопоїзда з причепом 22 м: трал 20 м «у межах норми» без дозволу."
+  },
+  {
+   "id": "M-KARTA-road-engine-guess-as-fact",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "rows.push(['Покриття', `в OSM не записано${engine.surface ? `; оцінка рушія: ${engine.surface}` : ''}`]);",
+     "replace": "rows.push(['Покриття', engine.surface || '']);"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "Категорія рушія «тверде, рівне» подається як факт про покриття, коли в OSM запису немає."
+  },
+  {
+   "id": "M-KARTA-road-foreign-unit-accepted",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "  if (!m || unit && m[2] && UNIT[m[2].toLowerCase()] !== unit) return null;\n",
+     "replace": "  if (!m) return null;\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "maxheight=\"4.2 t\" читається як 4,2 м: одиниця не звіряється з видом обмеження."
+  },
+  {
+   "id": "M-KARTA-road-low-limit-hidden",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "    if (lim == null || lim > hi) {\n",
+     "replace": "    if (lim == null || lim < lo || lim > hi) {\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "Дивно мале, але справжнє обмеження (проїзд 1,4 м) не порівнюється з габаритами: «не проходить» зникає (рецензія PR 151)."
+  },
+  {
+   "id": "M-KARTA-road-sanity-bounds-dropped",
+   "task": "KARTA-ROAD",
+   "edits": [
+    {
+     "file": "web/js/karta-road.mjs",
+     "find": "    if (lim == null || lim > hi) {\n",
+     "replace": "    if (lim == null) {\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_road.test.cjs"
+   ],
+   "note": "maxweight=3500 (кілограми як тонни) показується як «3500 т», і 40 т «проходить» (аудит 12.12)."
   },
   {
    "id": "M-KARTA-speed-field-falls-back",
@@ -1540,6 +1700,36 @@
    ]
   },
   {
+   "id": "M-OPS-health-one-probe-decides",
+   "task": "OPS-HEALTH",
+   "edits": [
+    {
+     "file": "ops/health.py",
+     "find": "    for attempt in range(1, max(1, TRIES) + 1):\n",
+     "replace": "    for attempt in range(1, 2):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_health_watchdog.py::test_a_passing_blip_does_not_ask_for_a_restart"
+   ],
+   "note": "Одна невдала проба здоров'я вирішує перезапуск: сторож підсилює коротке перевантаження (аудит 12.12)."
+  },
+  {
+   "id": "M-OPS-health-restarts-on-full-disk",
+   "task": "OPS-HEALTH",
+   "edits": [
+    {
+     "file": "ops/health.py",
+     "find": "    return 2 if verdict == 'disk' else 1\n",
+     "replace": "    return 1\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_health_watchdog.py::test_no_free_disk_is_reported_but_never_restarted"
+   ],
+   "note": "Брак місця на диску дає код перезапуску: сайт перезапускається щохвилини без жодної користі."
+  },
+  {
    "id": "M-OPS-lead-db-ignores-state-dir",
    "task": "OPS-STATE-PATH",
    "edits": [
@@ -1553,6 +1743,51 @@
     "tests/test_ops_state_path.py::test_the_rule_state_directory_then_database_holds_for_every_combination"
    ],
    "note": "База заявок шукається в <сайт>/data попри PBT_DATA_DIR: на живій копії restore й стан черги дивляться не в живу базу (аудит 12.12)."
+  },
+  {
+   "id": "M-OPS-outbox-redrive-keeps-attempts",
+   "task": "OPS-OUTBOX-REPAIR",
+   "edits": [
+    {
+     "file": "ops/outbox_repair.py",
+     "find": "UPDATE outbox SET status = 'pending', attempts = 0, next_at = 0",
+     "replace": "UPDATE outbox SET status = 'pending', next_at = 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_repair.py::test_a_permanent_refusal_is_requeued_and_delivered_by_the_running_server"
+   ],
+   "note": "Повернутий у чергу рядок зберігає старий лічильник спроб: після кількох ремонтів він вичерпує ліміт без жодної нової спроби."
+  },
+  {
+   "id": "M-OPS-outbox-repair-report-changes",
+   "task": "OPS-OUTBOX-REPAIR",
+   "edits": [
+    {
+     "file": "ops/outbox_repair.py",
+     "find": "            changed = c.execute(change, args).rowcount if apply and found else 0\n",
+     "replace": "            changed = c.execute(change, args).rowcount if found else 0\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_repair.py::test_leads_accepted_before_the_channel_existed_reach_it_after_backfill"
+   ],
+   "note": "Звіт без --apply змінює чергу доставки: власник не встигає вирішити, чи слати старі заявки."
+  },
+  {
+   "id": "M-PERF-hero-waits-for-load",
+   "task": "PERF-HERO",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "INPUTS.forEach(t => removeEventListener(t, go, true)); soon(fn); };",
+     "replace": "INPUTS.forEach(t => removeEventListener(t, go, true)); afterLoad(fn); };"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_policy.py::test_hero_video_starts_after_lcp_without_waiting_for_the_load_event"
+   ],
+   "note": "Кліп героя знову чекає подію load: перший кадр відео на 4,2–4,8 с при LCP 1,3–1,4 с (вимір 12.12)."
   },
   {
    "id": "M-QUOTE-unknown-delivery-as-zero",
@@ -1613,6 +1848,21 @@
     "tests/test_ambient_isolation.py::test_hostile_ambient_environment_is_replaced_before_any_server_starts"
    ],
    "note": "Ізоляція не прибирає змінні сервера: ключі й ліміти з оболонки потрапляють у тестові сервери (аудит 12.12)."
+  },
+  {
+   "id": "M-TG-forged-field-line",
+   "task": "TG-TEXT",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "    return '\\n  '.join(_TG_BREAKS.split(str(v)))\n",
+     "replace": "    return str(v)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_telegram_unicode_transport.py::test_a_multiline_comment_cannot_forge_a_field_line_in_the_operator_message"
+   ],
+   "note": "Рядок коментаря «contact: …» у повідомленні оператору виглядає як окреме поле заявки (CWE-117)."
   },
   {
    "id": "M-WEB-01-hide-focused",
