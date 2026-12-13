@@ -434,3 +434,25 @@ def test_smoke_requires_robots_and_sitemap_once_a_domain_is_set(tmp_path):
         finally:
             srv.shutdown()
         assert run.returncode == expected, run.stdout
+
+
+def test_the_server_unit_set_carries_the_map_engine_with_the_site_identity_and_the_installer_paths():
+    """Аудит 12.12 (Т1): на сервері під системним менеджером рушія карти не було — ні юніта, ні шляху встановлення
+    даних, тож /karta/ відповідала б 503. Юніт рушія — у наборі розгортання, з ідентичністю й каталогом стану сайту;
+    інсталятор геоданих у режимі --system пише саме туди й не потребує gh."""
+    import ops.geo.install as geo_install
+    assert 'plainbud-geo.service' in deploy.UNITS and hasattr(geo_install, 'SYSTEM_DIR')
+    unit = _service('plainbud-geo.service')
+    svc = unit['Service']
+    assert (svc['DynamicUser'], svc['User'], svc['Group'], svc['StateDirectory']) == ('yes', 'pbt-site', 'pbt-site', 'pbt-site')
+    assert svc['WorkingDirectory'] == '/opt/pbt-site/current' and svc['Type'] == 'notify' and svc['WatchdogSec'] == '90'
+    data = str(geo_install.SYSTEM_DIR)
+    assert data == '/var/lib/pbt-site/geo'
+    assert unit['Unit']['ConditionPathExists'] == f'{data}/valhalla_tiles.tar'
+    assert svc['ExecStart'] == f'{data}/venv/bin/python ops/geo/engine.py --tiles {data}/valhalla_tiles.tar --parallel 2'
+    assert svc['IPAddressDeny'] == 'any' and svc['IPAddressAllow'] == 'localhost'
+    assert 'PBT_DATA_DIR=%S/pbt-site' in (SYSTEM / 'pbt-site.service').read_text(encoding='utf-8')   # сайт читає <стан>/geo
+    assert geo_install.restart_command(True) == ['systemctl', 'restart', 'plainbud-geo.service']
+    assert geo_install.restart_command(False) == ['systemctl', '--user', 'try-restart', 'plainbud-geo.service']
+    source = (ROOT / 'ops/deploy/deploy.py').read_text(encoding='utf-8')
+    assert "'enable', '--quiet', 'pbt-site.service', 'plainbud-geo.service'" in source
