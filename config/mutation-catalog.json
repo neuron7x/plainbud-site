@@ -314,8 +314,8 @@
    "edits": [
     {
      "file": "server/assistant.py",
-     "find": "        if resp.get('stop_reason') not in ('end_turn', None):\n            return None\n",
-     "replace": ""
+     "find": "        if not isinstance(resp, dict) or resp.get('stop_reason') not in ('end_turn', None):\n",
+     "replace": "        if not isinstance(resp, dict):\n"
     }
    ],
    "oracle": [
@@ -2229,8 +2229,8 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "self.client_address[0] in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'",
-     "replace": "self.client_address[0] in ('127.0.0.1', '::1')"
+     "find": "return peer in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'",
+     "replace": "return peer in ('127.0.0.1', '::1')"
     }
    ],
    "oracle": [
