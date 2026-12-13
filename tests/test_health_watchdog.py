@@ -69,3 +69,12 @@ def test_units_restart_only_on_the_restart_code():
     assert 'ops/health.py ||' not in user                             # «будь-який ненульовий код → перезапуск» більше немає
     system = (ROOT / 'ops' / 'systemd' / 'system' / 'pbt-site-health.service').read_text(encoding='utf-8')
     assert 'ExecStart=/usr/bin/python3 ops/health.py\nSuccessExitStatus=2\n' in system and 'OnFailure=pbt-site-restart.service' in system
+
+
+def test_the_health_tick_also_brings_the_map_engine_back_after_a_guard_stop():
+    """Аудит 13.12 (О2): після зняття маркера сторожа живлення CRM запускає лише сайт; рушій карти мусить піднятися сам —
+    щохвилинний такт здоров'я стартує його (ідемпотентно; власні умови юніта рушія тримають маркер і відсутність даних)."""
+    user = (ROOT / 'ops' / 'systemd' / 'pbt-site-health.service').read_text(encoding='utf-8')
+    assert 'ExecStartPre=-/usr/bin/systemctl --user start --no-block plainbud-geo.service' in user
+    geo = (ROOT / 'ops' / 'systemd' / 'plainbud-geo.service').read_text(encoding='utf-8')
+    assert 'ConditionPathExists=!%h/.local/state/pbt-power-guard/stopped.json' in geo   # сторож CRM лишається головним
