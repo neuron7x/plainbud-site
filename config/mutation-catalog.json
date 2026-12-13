@@ -189,6 +189,36 @@
    ]
   },
   {
+   "id": "M-AUTODEPLOY-engine-left-stale",
+   "task": "OPS-AUTODEPLOY",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if engine_changed(checkout, old, sha):\n        out = run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)\n        if out.returncode:                                   # рецензія PR 170: рушій не піднявся — викатка не вдалася, відкат\n            return False, f'{ENGINE_UNIT}: {out.stderr.strip()[:200]}'\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_change_of_the_map_engine_code_restarts_the_engine_too"
+   ],
+   "note": "Автодеплой не перезапускає рушій карти після зміни його коду: живий рушій лишається на старій версії (13.12 — лист маршруту не будувався)."
+  },
+  {
+   "id": "M-AUTODEPLOY-engine-restart-failure-ignored",
+   "task": "OPS-AUTODEPLOY",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if out.returncode:                                   # рецензія PR 170: рушій не піднявся — викатка не вдалася, відкат\n",
+     "replace": "        if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_failed_map_engine_restart_fails_the_activation_so_the_step_rolls_back"
+   ],
+   "note": "Збій перезапуску рушія карти ігнорується: викатка записана успішною, рушій старий або зупинений."
+  },
+  {
    "id": "M-AXLES-band-overlap-lenient",
    "task": "KARTA-AXLES",
    "edits": [
