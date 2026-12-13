@@ -43,3 +43,18 @@ def test_menu_closes_if_viewport_changes_to_desktop(page_factory):
     pg.wait_for_timeout(300)
     assert pg.locator("#menu").is_hidden()
     assert pg.evaluate("!document.querySelector('#nav').inert")
+
+
+def test_opening_the_menu_skips_rendering_the_page_beneath_without_moving_it(page_factory):
+    """Аудит 13.12 (Ф1): під непрозорим меню основа не малюється (content-visibility: hidden з точним розміром) — так
+    відкриття не перераховує стилі всієї сторінки (INP 224–496 → 3–11 мс при 4× CPU). Прокрутка й висота документа
+    ті самі; після закриття основа знову видима."""
+    pg = page_factory(390, 844, mobile=True, reduced=True)
+    pg.evaluate("window.scrollTo(0, 3000)")
+    before = pg.evaluate("[Math.round(scrollY), document.documentElement.scrollHeight]")
+    pg.evaluate("document.querySelector('.burger').click()")              # шапка прихована прокруткою вниз — клік скриптом
+    assert pg.evaluate("getComputedStyle(document.getElementById('main')).contentVisibility") == "hidden"
+    assert pg.evaluate("[Math.round(scrollY), document.documentElement.scrollHeight]") == before
+    pg.keyboard.press("Escape")
+    assert pg.evaluate("getComputedStyle(document.getElementById('main')).contentVisibility") == "visible"
+    assert pg.evaluate("[Math.round(scrollY), document.documentElement.scrollHeight]") == before
