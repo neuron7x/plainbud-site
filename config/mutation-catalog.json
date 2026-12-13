@@ -91,6 +91,36 @@
    ]
   },
   {
+   "id": "M-ACCEPT-source-refs-wired",
+   "task": "EVD-08",
+   "edits": [
+    {
+     "file": "tools/assurance_check.py",
+     "find": "    check_source_refs(root, tasks, _load(root, 'assurance/source/risks.json'), ledger)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_assurance_source_refs.py::test_schema_mode_fails_closed_when_cited_code_is_missing"
+   ],
+   "note": "Звірку посилань не викликано в schema_check: специфікація, що цитує відсутній код, лишається SCHEMA_VALID."
+  },
+  {
+   "id": "M-ACCEPT-source-symbol",
+   "task": "EVD-08",
+   "edits": [
+    {
+     "file": "tools/assurance_check.py",
+     "find": "    require(not sep or _symbol_exists(root / path, symbol), f'source_ref_absent_symbol_{reference}')\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_assurance_source_refs.py::test_checker_rejects_line_ranges_and_absent_symbols"
+   ],
+   "note": "Перевірку існування символу вимкнено: посилання на зниклу чи перейменовану функцію знову виглядає доказом."
+  },
+  {
    "id": "M-ACCEPT-status-as-evidence",
    "task": "EVD-08",
    "edits": [

@@ -67,6 +67,10 @@ class World:
         }
         (self.repo / 'config/visual-budgets.json').write_text(json.dumps(media_policy))
         fixture_media = media_budget.audit_media(media_root, media_policy)
+        for reference in ac.cited_files(ROOT):   # Специфікація цитує код: копія мусить містити те, що цитовано.
+            if (ROOT / reference).is_file() and not (self.repo / reference).exists():
+                (self.repo / reference).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / reference, self.repo / reference)
         if signers_text is not None:
             (self.repo / 'config/owner-allowed-signers').write_text(signers_text)
         _git(self.repo, 'init', '-q')

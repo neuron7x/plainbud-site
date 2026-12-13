@@ -58,7 +58,7 @@
       "R06"
     ],
     "source_paths": [
-      "tools/meta_evidence_gate.py:176-190",
+      "tools/meta_evidence_gate.py::verify_manifest",
       "tests/test_meta_evidence_gate.py"
     ],
     "standards": [
@@ -93,7 +93,7 @@
       "R06"
     ],
     "source_paths": [
-      "tools/meta_evidence_gate.py:80-90",
+      "tools/meta_evidence_gate.py::junit",
       "tests/test_meta_evidence_gate.py"
     ],
     "standards": [
@@ -128,7 +128,7 @@
       "R13"
     ],
     "source_paths": [
-      "tools/meta_evidence_gate.py:223-231",
+      "tools/meta_evidence_gate.py::verify_mobile",
       "tools/perf_probe.py",
       "tests/test_perf_probe.py"
     ],
@@ -315,7 +315,8 @@
       "R01"
     ],
     "source_paths": [
-      "server/app.py:86-110",
+      "server/app.py::db",
+      "server/app.py::migrate",
       "ops/outbox_health.py",
       "ops/restore.py"
     ],
@@ -350,7 +351,10 @@
       "R01"
     ],
     "source_paths": [
-      "server/app.py:94-126",
+      "server/app.py::migrate",
+      "server/app.py::_schema_ok",
+      "server/app.py::_try_migrate",
+      "server/app.py::migrate_retry_worker",
       "tests/test_leads.py",
       "ops/restore.py"
     ],
@@ -386,7 +390,9 @@
       "R08"
     ],
     "source_paths": [
-      "server/app.py:1042-1144",
+      "server/app.py::Handler.do_POST",
+      "server/app.py::Handler.rate_limited",
+      "server/app.py::Handler.idem_replay",
       "tests/test_atomic_lead_quota.py"
     ],
     "standards": [
@@ -421,7 +427,7 @@
       "R04"
     ],
     "source_paths": [
-      "server/app.py:1065-1120",
+      "server/app.py::Handler.do_POST",
       "tests/test_leads.py"
     ],
     "standards": [
@@ -457,7 +463,11 @@
       "R08"
     ],
     "source_paths": [
-      "web/js/site.js:585-665",
+      "web/js/site.js::bindIdempotencyKey",
+      "web/js/site.js::leadDigest",
+      "web/js/site.js::pendingRead",
+      "web/js/site.js::pendingWrite",
+      "web/js/site.js::pendingClear",
       "tests/test_frontend_finish.py"
     ],
     "standards": [
@@ -493,7 +503,7 @@
       "R02"
     ],
     "source_paths": [
-      "ops/restore.py:93-103",
+      "ops/restore.py::_publish",
       "tests/test_backup_safety.py"
     ],
     "standards": [
@@ -529,7 +539,7 @@
     ],
     "source_paths": [
       "ops/backup.py",
-      "ops/systemd/pbt-site-backup.timer"
+      "ops/systemd/plainbud-site-backup.timer"
     ],
     "standards": [
       "NIST-CP",
@@ -599,8 +609,13 @@
       "R20"
     ],
     "source_paths": [
-      "server/app.py:678-780",
-      "server/app.py:992-1031"
+      "server/app.py::_HeaderDeadlineReader",
+      "server/app.py::_Slice",
+      "server/app.py::Handler.setup",
+      "server/app.py::Handler.handle_one_request",
+      "server/app.py::Handler._disarm",
+      "server/app.py::Handler.parse_request",
+      "server/app.py::Handler.do_POST"
     ],
     "standards": [
       "HTTP",
@@ -635,7 +650,9 @@
       "R20"
     ],
     "source_paths": [
-      "server/app.py:866-900",
+      "server/app.py::Handler.client_ip",
+      "server/app.py::Handler.behind_trusted_proxy",
+      "server/app.py::trusted_proxy_peer",
       "ops/README.md",
       "ops/systemd/pbt-site.service"
     ],
@@ -672,8 +689,9 @@
       "R20"
     ],
     "source_paths": [
-      "server/app.py:436-461",
-      "server/delivery_transport.py:39-59"
+      "server/app.py::_safe_outbound_url",
+      "server/delivery_transport.py::safe_outbound_url",
+      "server/delivery_transport.py::RejectRedirect"
     ],
     "standards": [
       "OWASP-ASVS",
@@ -710,7 +728,7 @@
     ],
     "source_paths": [
       "server/delivery_transport.py",
-      "server/app.py:557-594"
+      "server/app.py::deliver_due"
     ],
     "standards": [
       "HTTP",
@@ -744,7 +762,14 @@
       "R17"
     ],
     "source_paths": [
-      "server/app.py:138-257",
+      "server/app.py::LIMITS",
+      "server/app.py::RATE_IP_CAP",
+      "server/app.py::RATE_OVERFLOW_CAP",
+      "server/app.py::_prune",
+      "server/app.py::rate_identity",
+      "server/app.py::_touch",
+      "server/app.py::rate_ok",
+      "server/app.py::rate_commit",
       "tests/test_rate_resource_bound.py"
     ],
     "standards": [
@@ -778,8 +803,8 @@
       "R15"
     ],
     "source_paths": [
-      "web/js/site.js:302-315",
-      "web/js/site.js:477-496"
+      "web/js/site.js::renderPark",
+      "web/js/site.js::applyBusiness"
     ],
     "standards": [
       "OWASP-ASVS",
@@ -992,7 +1017,7 @@
     ],
     "source_paths": [
       "web/css/site.css",
-      "web/js/site.js:114-135",
+      "web/js/site.js::applyTheme",
       "tests/test_hero_video_contrast.py"
     ],
     "standards": [
@@ -1065,7 +1090,7 @@
       "R12"
     ],
     "source_paths": [
-      "web/index.html:1-48",
+      "web/index.html",
       "config/business.json",
       "docs/RELEASE_STATUS.md"
     ],
@@ -1176,7 +1201,8 @@
       "R23"
     ],
     "source_paths": [
-      "server/app.py:969-981",
+      "server/app.py::Handler.health",
+      "server/app.py::Handler._probe_health",
       "ops/outbox_health.py",
       "ops/health.py"
     ],
@@ -1288,7 +1314,7 @@
     ],
     "source_paths": [
       "docs/drafts/privacy-draft.md",
-      "web/index.html:299-327"
+      "web/index.html::lead"
     ],
     "standards": [
       "UA-PD"
@@ -1322,7 +1348,8 @@
       "R09"
     ],
     "source_paths": [
-      "server/app.py:86-110",
+      "server/app.py::db",
+      "server/app.py::migrate",
       "ops/backup.py",
       "ops/restore.py"
     ],
@@ -1634,8 +1661,14 @@
       "R13"
     ],
     "source_paths": [
-      "server/app.py:260-374",
-      "web/js/site.js:504-525",
+      "server/domain.py::clean",
+      "server/domain.py::validate",
+      "server/domain.py::_int",
+      "server/domain.py::kyiv_date",
+      "server/domain.py::date_allowed",
+      "server/domain.py::_date",
+      "server/domain.py::_contact",
+      "web/js/site.js::V",
       "web/js/quote.js"
     ],
     "standards": [

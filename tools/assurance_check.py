@@ -11,6 +11,7 @@
 Normal development only needs SCHEMA_VALID, so external facts being absent never makes CI red.
 """
 import argparse
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -35,8 +36,8 @@ REQUIRED_FIELDS = ('obligation_id', 'source_revision', 'source_location', 'defec
 TECHNICAL = tuple(f'C{i}' for i in range(1, 10))
 # NORMATIVE_SPECIFICATION: the source tasks, pinned here so they cannot move with the evidence that cites them.
 NORMATIVE_DIGESTS = {
-    'assurance/source/tasks.json': '6782e98ceb19235e1008b372f4d72135782145cd13a79b3966294261ce795fda',
-    'assurance/source/risks.json': '38a77122733ccde8fed759b06110780967771237d6ec0a3bf04134a6d175830d',
+    'assurance/source/tasks.json': 'e0e2ec250f1f2c34ce01cfbda169b1b657be997e3690b38aba3fbeb3984f05db',
+    'assurance/source/risks.json': '4f89e18f80997fe838f4a82074a889d2a53aa22e72c46c4e6c53ac90378af972',
     'assurance/source/gates.json': 'ddffb64eab63d28f718f3e428847e996fce58578acfde56cf21c2ede04f0f2a4',
     'assurance/source/owner_decisions.json': 'e5e750f58f99d629d6b3c06eea2e40598d349231b4203aae60050a6bbc24b774',
 }
@@ -66,6 +67,69 @@ def _test_exists(root, reference):
     if not name:
         return True
     return re.search(rf'^\s*def {re.escape(name)}\(', file.read_text(encoding='utf-8'), re.M) is not None
+
+
+# Посилання на код: «шлях::символ», не діапазон рядків — діапазон мовчки з'їжджає з кожною правкою й далі виглядає
+# доказом. Символ шукаємо там, де він визначений: у .py — qualname через ast, у .js — оголошене ім'я, у .html — id.
+# Голий шлях — файл чи тека цілком; PR<n>/Issue<n> — номер у трекері, не файл.
+TRACKER_REF = re.compile(r'(PR|Issue)\d+')
+
+
+def _python_symbol(text, qualname):
+    scope = ast.parse(text).body
+    for part in qualname.split('.'):
+        found = None
+        for node in scope:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == part:
+                found = node
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                if any(isinstance(t, ast.Name) and t.id == part for t in targets):
+                    found = node
+        if found is None:
+            return False
+        scope = getattr(found, 'body', [])
+    return True
+
+
+def _symbol_exists(file, symbol):
+    text = file.read_text(encoding='utf-8')
+    if file.suffix == '.py':
+        return re.fullmatch(r'[A-Za-z_]\w*(\.[A-Za-z_]\w*)*', symbol) is not None and _python_symbol(text, symbol)
+    if not re.fullmatch(r'[A-Za-z_$][\w$-]*', symbol):
+        return False
+    name = re.escape(symbol)
+    if file.suffix == '.js':
+        return re.search(rf'\b(?:function\*?\s+{name}\s*\(|(?:const|let|var|class)\s+{name}\b)', text) is not None
+    if file.suffix == '.html':
+        return re.search(rf'\sid="{name}"', text) is not None
+    return False
+
+
+def check_source_ref(root, reference):
+    path, sep, symbol = reference.partition('::')
+    require(not re.search(r':\d', path), f'source_ref_line_range_{reference}')
+    if not sep and TRACKER_REF.fullmatch(reference):
+        return
+    require((root / path).exists(), f'source_ref_absent_file_{reference}')
+    require(not sep or _symbol_exists(root / path, symbol), f'source_ref_absent_symbol_{reference}')
+
+
+def _source_refs(tasks, risks, ledger):
+    references = [r for t in tasks for r in t['source_paths']]
+    references += [r for risk in risks for r in risk['source'].split(';')]
+    return references + [r for item in ledger['obligations'] for r in item['source_location']]
+
+
+def check_source_refs(root, tasks, risks, ledger):
+    for reference in _source_refs(tasks, risks, ledger):
+        check_source_ref(root, reference)
+
+
+def cited_files(root):
+    refs = _source_refs(_load(root, 'assurance/source/tasks.json'), _load(root, 'assurance/source/risks.json'),
+                        _load(root, 'assurance/ledger.json'))
+    return sorted({r.partition('::')[0] for r in refs})
 
 
 def check_spec(tasks):
@@ -311,7 +375,9 @@ def schema_check(root):
     check_spec(tasks)
     catalog = {m['id'] for m in _load(root, 'config/mutation-catalog.json')['mutants']}
     classes = set(_load(root, 'config/external-evidence-policy.json')['classes'])
-    return check_ledger(_load(root, 'assurance/ledger.json'), tasks, root, catalog, classes)
+    ledger = _load(root, 'assurance/ledger.json')
+    check_source_refs(root, tasks, _load(root, 'assurance/source/risks.json'), ledger)
+    return check_ledger(ledger, tasks, root, catalog, classes)
 
 
 def accept_engineering(root, target_sha, evidence_dir, *, external_attestations_dir=None, owner_trust_file=None):
