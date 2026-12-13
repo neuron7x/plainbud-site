@@ -462,6 +462,17 @@ class PermanentDeliveryError(Exception):
     pass
 
 
+_TG_BREAKS = re.compile(r'\r\n|[\r\n\u2028\u2029\x85]')
+
+
+def _tg_value(v):
+    """Значення поля в повідомленні оператору. Багаторядковий коментар лишається багаторядковим, але кожен наступний рядок
+    має відступ: рядок клієнта «contact: +380…» не може виглядати як окреме поле заявки (аудит 12.12, CWE-117).
+    Відступ — два пробіли: найгірший прийнятий коментар (1000 символів, до 999 переносів) дає ≤ 2000 додаткових символів,
+    і повне повідомлення з усіма полями на межах лишається в межах text[:4000] — кінець коментаря не обрізається."""
+    return '\n  '.join(_TG_BREAKS.split(str(v)))
+
+
 def channels():
     out = []
     if ENV('TELEGRAM_BOT_TOKEN') and ENV('TELEGRAM_CHAT_ID'):
@@ -524,7 +535,7 @@ def send(channel, lead_id, data):
     """
     if channel == 'telegram':
         brand = public_brand_name()
-        text = f"{brand} · заявка №{lead_id:06d}\n" + '\n'.join(f"{k}: {v}" for k, v in data.items() if v not in (None, ''))
+        text = f"{brand} · заявка №{lead_id:06d}\n" + '\n'.join(f"{k}: {_tg_value(v)}" for k, v in data.items() if v not in (None, ''))
         # Telegram Bot API accepts application/json. UTF-8 avoids 12-byte
         # percent-encoding per astral emoji and remains below the child 16-KiB
         # body limit for a 4000-character message (<=16000 UTF-8 bytes).

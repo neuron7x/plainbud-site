@@ -1767,6 +1767,21 @@
    "note": "Ізоляція не прибирає змінні сервера: ключі й ліміти з оболонки потрапляють у тестові сервери (аудит 12.12)."
   },
   {
+   "id": "M-TG-forged-field-line",
+   "task": "TG-TEXT",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "    return '\\n  '.join(_TG_BREAKS.split(str(v)))\n",
+     "replace": "    return str(v)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_telegram_unicode_transport.py::test_a_multiline_comment_cannot_forge_a_field_line_in_the_operator_message"
+   ],
+   "note": "Рядок коментаря «contact: …» у повідомленні оператору виглядає як окреме поле заявки (CWE-117)."
+  },
+  {
    "id": "M-WEB-01-hide-focused",
    "task": "WEB-01.T",
    "edits": [
