@@ -2074,6 +2074,36 @@
    "note": "Звіт без --apply змінює чергу доставки: власник не встигає вирішити, чи слати старі заявки."
   },
   {
+   "id": "M-OUTBOX-backoff-off-by-one",
+   "task": "OUTBOX-BACKOFF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                        nxt = t + min(DELIVERY_BACKOFF_S * 2 ** (att - 1), DELIVERY_BACKOFF_MAX_S)\n",
+     "replace": "                        nxt = t + min(DELIVERY_BACKOFF_S * 2 ** att, DELIVERY_BACKOFF_MAX_S)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_runtime_resilience.py::test_the_delivery_worker_schedules_each_retry_by_the_capped_doubling_rule"
+   ],
+   "note": "Пауза між спробами вдвічі довша, ніж задумано: перша повторна спроба через 60 с замість 30 с."
+  },
+  {
+   "id": "M-OUTBOX-backoff-uncapped",
+   "task": "OUTBOX-BACKOFF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                        nxt = t + min(DELIVERY_BACKOFF_S * 2 ** (att - 1), DELIVERY_BACKOFF_MAX_S)\n",
+     "replace": "                        nxt = t + DELIVERY_BACKOFF_S * 2 ** (att - 1)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_runtime_resilience.py::test_the_delivery_worker_schedules_each_retry_by_the_capped_doubling_rule"
+   ],
+   "note": "Без стелі 6 год пауза росте без межі: після 11-ї спроби next_at далі за стелю, і захист від стрибка годинника шле одразу — гаряча петля."
+  },
+  {
    "id": "M-PERF-hero-waits-for-load",
    "task": "PERF-HERO",
    "edits": [
@@ -2134,6 +2164,21 @@
    "note": "Обрив клієнта знову пише трасування в журнал: справжні помилки тонуть у шумі."
   },
   {
+   "id": "M-SERVER-json-never-gzipped",
+   "task": "SERVER-PERF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        packed = len(raw) >= self.JSON_GZIP_MIN\n",
+     "replace": "        packed = False\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_json_gzip.py"
+   ],
+   "note": "JSON-відповіді знову без стиснення: маршрут із листом — 130 КБ замість 66 КБ на мобільному."
+  },
+  {
    "id": "M-SERVER-listen-backlog-default",
    "task": "SERVER-PERF",
    "edits": [
@@ -2147,6 +2192,36 @@
     "tests/test_listen_backlog.py"
    ],
    "note": "Черга прийому знову 5: сплеск з'єднань чекає повтору SYN 1 с (p99 1,85 с при 50 клієнтах)."
+  },
+  {
+   "id": "M-SITE-active-chip-rerenders",
+   "task": "SITE-PERF",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      if (b.getAttribute('aria-pressed') === 'true') return;            // аудит 13.12 (Ф7): та сама категорія — без перерендеру й мерехтіння\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_site.py::test_pressing_the_already_active_chip_does_not_rerender_the_fleet"
+   ],
+   "note": "Повторне натискання активної категорії знову перерендерює всі картки: мерехтіння й затримка до 0,6 с."
+  },
+  {
+   "id": "M-SITE-menu-renders-page-beneath",
+   "task": "SITE-PERF",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      main.style.contentVisibility = 'hidden';\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_menu_accessibility.py::test_opening_the_menu_skips_rendering_the_page_beneath_without_moving_it"
+   ],
+   "note": "Під відкритим меню знову малюється вся сторінка: відкриття меню 224–496 мс на слабкому телефоні."
   },
   {
    "id": "M-SMOKE-intake-any-status",
