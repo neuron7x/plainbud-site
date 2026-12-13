@@ -757,6 +757,13 @@ SEC_HEADERS = {
 }
 
 
+def trusted_proxy_peer(peer):
+    """S14: заголовки проксі (X-Forwarded-For/-Proto) довіряються лише за явного TRUST_PROXY=1 (конфіг розгортання: ops/systemd,
+    Tailscale Funnel) і лише від loopback-піра. Раніше довіра була увімкнена кодом за замовчуванням → без проксі клієнт сам обирав
+    собі ідентичність для лімітів."""
+    return peer in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'
+
+
 class _HeaderDeadlineReader(io.RawIOBase):
     """SEC-1: сирий читач сокета. Поки йде читання рядка запиту+заголовків, таймаут КОЖНОГО recv = min(timeout, залишок
     абсолютного бюджету) — крапля байта не продовжує життя запиту (timeout сокета скидався на кожному байті)."""
@@ -821,6 +828,14 @@ class PerClient:
             else:
                 self.open.pop(who, None)
 
+
+# Аудит 13.12 (H1, ч. 2): глобальна стеля MAX_CONNECTIONS спільна — один клієнт, що тримає 128 з'єднань (повільні заголовки,
+# недосланий POST), забирав усі слоти. Тепер одна ідентичність (rate_identity) — не більше CONN_PER_CLIENT одночасних
+# з'єднань: прямий пір рахується від прийому (Server), клієнт за довіреним проксі — від заголовків (Handler.parse_request).
+CONN_PER_CLIENT = int(ENV('CONN_PER_CLIENT') or 32)
+if not 1 <= CONN_PER_CLIENT <= 200:
+    raise ValueError('CONN_PER_CLIENT must be 1..200')
+_conns = PerClient(CONN_PER_CLIENT)
 
 _media = PerClient(MEDIA_PER_CLIENT)                           # спільний лічильник /media/ і тайлів карти
 media_acquire, media_release = _media.acquire, _media.release
@@ -892,6 +907,7 @@ class Handler(SimpleHTTPRequestHandler):
         raise ValueError('REQUEST_BODY_DEADLINE must be between 0.1 and 60 seconds')
     _hdr_deadline = None
     _body_deadline = None
+    _conn_who = None
 
     def setup(self):
         super().setup()
@@ -905,6 +921,9 @@ class Handler(SimpleHTTPRequestHandler):
             super().handle_one_request()      # stdlib ковтає TimeoutError і мовчки закриває з'єднання
         finally:
             self._disarm()
+            who, self._conn_who = self._conn_who, None
+            if who is not None:
+                _conns.release(who)
         if self._hdr_expired and self._hdr_bytes:   # почав запит, не встиг за бюджет → 408 (без байтів — тихе закриття, як було)
             self.close_connection = True
             for a, v in (('requestline', ''), ('command', None)):
@@ -927,6 +946,14 @@ class Handler(SimpleHTTPRequestHandler):
     def parse_request(self):
         ok = super().parse_request()
         self._disarm()                        # тіло (POST) читається вже з поштучним timeout, не з бюджетом заголовків
+        if ok and self.behind_trusted_proxy():   # за проксі всі з'єднання з loopback: ідентичність — лише із заголовків
+            who = rate_identity(self.client_ip())
+            if not _conns.acquire(who):
+                log.warning('connection refused: %s per-client connections ip_hash=%s', CONN_PER_CLIENT, _ip_hash(who))
+                self.close_connection = True
+                self.send_json(503, {'ok': False, 'error': 'busy'}, headers=(('Retry-After', '2'),))
+                return False
+            self._conn_who = who              # звільняє finally в handle_one_request
         return ok
 
     def send_response_only(self, code, message=None):
@@ -1058,10 +1085,7 @@ class Handler(SimpleHTTPRequestHandler):
         return peer
 
     def behind_trusted_proxy(self):
-        """S14: заголовки проксі (X-Forwarded-For/-Proto) довіряються лише за явного TRUST_PROXY=1 (конфіг розгортання: ops/systemd,
-        Tailscale Funnel) і лише від loopback-піра. Раніше довіра була увімкнена кодом за замовчуванням → без проксі клієнт сам обирав
-        собі ідентичність для лімітів."""
-        return self.client_address[0] in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'
+        return trusted_proxy_peer(self.client_address[0])
 
     def log_message(self, fmt, *args):
         # Do not persist query-string PII, URLs, Origin headers or raw peer IP.
@@ -1730,27 +1754,44 @@ class Server(ThreadingHTTPServer):
     повертається у finally самого потоку; не отримали за CONN_SLOT_WAIT с — з'єднання закривається."""
     def __init__(self, addr, handler, max_conn=128, slot_wait=10.0):
         self._slots, self.max_conn, self.slot_wait = threading.BoundedSemaphore(max_conn), max_conn, slot_wait
+        self._who = {}                        # сокет → ідентичність прямого піра, чий лічильник звільняє потік з'єднання
         # Черга прийому ядра (listen backlog): типова 5 у socketserver. Сплеск з'єднань (сторінка = 8–13 файлів, HTTP/1.0)
         # переповнював її, ядро відкидало SYN, і клієнт чекав повтору 1 с: p99 при 50 клієнтах 1,85 с проти 29 мс (аудит 13.12).
         self.request_queue_size = max(max_conn, 128)
         super().__init__(addr, handler)
 
     def process_request(self, request, client_address):
-        if not self._slots.acquire(timeout=self.slot_wait):
-            log.warning('connection dropped: all %s slots busy', self.max_conn)
+        # Прямий пір відомий до заголовків — рахуємо з прийому, тож і повільні заголовки не займуть усі слоти; відмова — тихе
+        # закриття без потоку й без глобального слота (як і за вичерпаної стелі). Довірений проксі — у Handler.parse_request.
+        who = None if trusted_proxy_peer(client_address[0]) else rate_identity(client_address[0])
+        if who is not None and not _conns.acquire(who):
+            log.warning('connection dropped: %s per-client connections ip_hash=%s', CONN_PER_CLIENT, _ip_hash(who))
             self.shutdown_request(request)
             return
+        if not self._slots.acquire(timeout=self.slot_wait):
+            log.warning('connection dropped: all %s slots busy', self.max_conn)
+            if who is not None:
+                _conns.release(who)
+            self.shutdown_request(request)
+            return
+        self._who[request] = who
         try:
             super().process_request(request, client_address)
         except BaseException:
-            self._slots.release()             # потік не стартував — його finally не спрацює
+            self._release(request)            # потік не стартував — його finally не спрацює
             raise
 
     def process_request_thread(self, request, client_address):
         try:
             super().process_request_thread(request, client_address)
         finally:
-            self._slots.release()
+            self._release(request)
+
+    def _release(self, request):
+        self._slots.release()
+        who = self._who.pop(request, None)
+        if who is not None:
+            _conns.release(who)
 
     def handle_error(self, request, client_address):
         """Клієнт закрив з'єднання посеред відповіді (закрив вкладку, перемотав відео) — це не збій сервера: один рядок

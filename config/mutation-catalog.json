@@ -448,6 +448,51 @@
    "note": "Гейт знову послідовний: 31 хв замість ≈9 на кожне злиття."
   },
   {
+   "id": "M-CONN-direct-no-release",
+   "task": "H1-CONN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "who = self._who.pop(request, None)\n        if who is not None:\n            _conns.release(who)",
+     "replace": "who = self._who.pop(request, None)"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_one_direct_peer_holds_at_most_conn_per_client_connections_and_releases_them"
+   ],
+   "note": "Потік прямого з'єднання не звільняє лічильник клієнта: після CONN_PER_CLIENT з'єднань клієнт відрізаний назавжди."
+  },
+  {
+   "id": "M-CONN-no-limit",
+   "task": "H1-CONN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "_conns = PerClient(CONN_PER_CLIENT)",
+     "replace": "_conns = PerClient(10 ** 6)"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client"
+   ],
+   "note": "Стеля з'єднань на клієнта не діє: один клієнт знову займає всі слоти MAX_CONNECTIONS."
+  },
+  {
+   "id": "M-CONN-proxy-no-release",
+   "task": "H1-CONN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "who, self._conn_who = self._conn_who, None\n            if who is not None:\n                _conns.release(who)",
+     "replace": "who, self._conn_who = self._conn_who, None"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client"
+   ],
+   "note": "Запит за проксі не звільняє лічильник клієнта (обрив чи виняток): клієнт за проксі відрізаний назавжди."
+  },
+  {
    "id": "M-CONTACTS-browser-drops-email-channel",
    "task": "WEB-07.T",
    "edits": [
@@ -1869,8 +1914,8 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "self.client_address[0] in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'",
-     "replace": "self.client_address[0] in ('127.0.0.1', '::1')"
+     "find": "return peer in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'",
+     "replace": "return peer in ('127.0.0.1', '::1')"
     }
    ],
    "oracle": [
