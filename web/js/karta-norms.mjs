@@ -1,7 +1,7 @@
 /* Норми України для габаритів і маси автопоїзда — чиста функція без DOM. Числа й джерела: docs/geo/NORMS.md
    (ПДР п. 22.5 у редакції на 11.12.2026; постанови КМУ № 30 від 18.01.2001 і № 879 від 27.06.2007).
    Це підказка для планування, не юридичний висновок: дозвіл і маршрут погоджують органи, названі в актах. */
-export const LIMIT = Object.freeze({ w: 2.6, h: 4.0, l: 22, t: 40 });      // без дозволу: автопоїзд, дороги державного значення
+export const LIMIT = Object.freeze({ w: 2.6, h: 4.0, l: 18.75, t: 40 });   // без дозволу: тягач із напівпричепом (трал), дороги державного значення; ПДР п. 22.5а: 18,75 м (22 м — для автопоїзда з причепом)
 export const LOCAL_T = 24;                                                  // місцеві дороги (обласні, районні): маса, т
 /* Межі введення — ті самі, що server/geo.py TRUCK_LIMITS і min/max полів сторінки (паритет: tests/test_karta_page.py). */
 export const RANGE = Object.freeze({ h: Object.freeze([2, 6]), w: Object.freeze([2, 6]), l: Object.freeze([6, 30]), t: Object.freeze([3.5, 150]) });
@@ -31,9 +31,9 @@ export const refusal = bad => bad.map(k => `${FIELD[k][0]} — число від
 export function assess(d) {
   const h = d.h ?? 4, w = d.w ?? 2.55, l = d.l ?? 16.5, t = d.t ?? 40, out = [];
   const over = [w > LIMIT.w && `ширина ${n(w)} м понад ${n(LIMIT.w)} м`, h > LIMIT.h && `висота ${n(h)} м понад ${n(LIMIT.h)} м`,
-    l > LIMIT.l && `довжина ${n(l)} м понад ${LIMIT.l} м`, t > LIMIT.t && `маса ${n(t)} т понад ${LIMIT.t} т`].filter(Boolean);
+    l > LIMIT.l && `довжина ${n(l)} м понад ${n(LIMIT.l)} м`, t > LIMIT.t && `маса ${n(t)} т понад ${LIMIT.t} т`].filter(Boolean);
   out.push(over.length ? { key: 'permit', text: `Потрібен дозвіл на проїзд: ${over.join('; ')}.` }
-    : { key: 'ok', text: `У межах норми без дозволу: до ${n(LIMIT.w)} × ${n(LIMIT.h)} × ${LIMIT.l} м і ${LIMIT.t} т на дорогах державного значення.` });
+    : { key: 'ok', text: `У межах норми без дозволу: до ${n(LIMIT.w)} × ${n(LIMIT.h)} × ${n(LIMIT.l)} м і ${LIMIT.t} т на дорогах державного значення.` });
   if (w > 3.5 || l > 24) out.push({ key: 'escort', text: 'Автомобіль прикриття: ширина понад 3,5 м або довжина понад 24 м.' });
   if (w > 3.75 || l > 30) out.push({ key: 'police', text: 'Супровід патрульної поліції: ширина понад 3,75 м або довжина понад 30 м.' });
   if (h > 4.5) out.push({ key: 'wires', text: 'Висота понад 4,5 м: погодження з власниками електромереж і мостів.' });
