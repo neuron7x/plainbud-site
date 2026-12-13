@@ -189,6 +189,21 @@
    ]
   },
   {
+   "id": "M-AUTODEPLOY-engine-left-stale",
+   "task": "OPS-AUTODEPLOY",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if engine_changed(checkout, old, sha):\n        run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_change_of_the_map_engine_code_restarts_the_engine_too"
+   ],
+   "note": "Автодеплой не перезапускає рушій карти після зміни його коду: живий рушій лишається на старій версії (13.12 — лист маршруту не будувався)."
+  },
+  {
    "id": "M-BACKUP-no-lock",
    "task": "DB-06",
    "edits": [

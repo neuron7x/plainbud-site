@@ -85,3 +85,29 @@ def test_units_run_the_tool_from_the_live_checkout_under_the_power_guard():
     # нові юніти сайту — лише з префіксом plainbud-: префікс pbt-* належить еталону живої CRM (її local_check червоніє на чужий)
     legacy = {'pbt-site.service', 'pbt-site.service.d', 'pbt-site-health.service', 'pbt-site-health.timer', 'pbt-site-restart.service'}
     assert not [p.name for p in root.iterdir() if p.name.startswith('pbt-') and p.name not in legacy], 'новий юніт з префіксом pbt-'
+
+
+def test_a_change_of_the_map_engine_code_restarts_the_engine_too(live, monkeypatch):
+    """13.12 на живому: автодеплой перезапускав лише сайт, рушій карти лишався на коді з 11.12 — лист маршруту не
+    будувався. Тепер зміна ops/geo/engine.py між ревізіями → try-restart plainbud-geo.service; інша зміна — ні."""
+    origin, checkout, state = live
+    real = D.run
+    calls = []
+
+    def fake(cmd, cwd=None, timeout=120):
+        if cmd[0] == 'systemctl':
+            calls.append(cmd[1:])
+            return subprocess.CompletedProcess(cmd, 0, '', '')
+        return real(cmd, cwd, timeout)
+    monkeypatch.setattr(D, 'run', fake)
+    monkeypatch.setattr(D, 'verify', lambda checkout: (True, 'smoke PASS'))
+    git(checkout, 'fetch', '-q', 'origin')
+    assert D.activate(checkout, git(checkout, 'rev-parse', 'origin/main')) == (True, 'smoke PASS')
+    assert calls == [['--user', 'restart', D.UNIT]]                          # змінився лише f — рушій не чіпаємо
+    (origin / 'ops' / 'geo').mkdir(parents=True)
+    (origin / 'ops' / 'geo' / 'engine.py').write_text('ACTIONS = ()\n')
+    git(origin, 'add', '-A'); git(origin, 'commit', '-qm', 'engine')
+    git(checkout, 'fetch', '-q', 'origin'); calls.clear()
+    assert D.activate(checkout, git(checkout, 'rev-parse', 'origin/main'))[0] is True
+    assert calls == [['--user', 'restart', D.UNIT], ['--user', 'try-restart', 'plainbud-geo.service']]
+    assert D.engine_changed(checkout, '', 'HEAD') is True                    # стара ревізія невідома — перезапуск

@@ -60,11 +60,29 @@ def verify(checkout):
         time.sleep(2)
 
 
+ENGINE_UNIT = 'plainbud-geo.service'
+ENGINE_FILES = ('ops/geo/engine.py', 'ops/geo/notify.py')     # код рушія карти: змінився — рушій мусить перезапуститися
+
+
+def engine_changed(checkout, old, new):
+    """Чи змінився код рушія карти між двома ревізіями. Невідомо (немає старої ревізії) — так: краще зайвий перезапуск."""
+    if not old:
+        return True
+    out = run(['git', 'diff', '--name-only', old, new, '--', *ENGINE_FILES], cwd=checkout)
+    return out.returncode != 0 or bool(out.stdout.strip())
+
+
 def activate(checkout, sha):
+    """13.12: перезапускався лише сайт, а рушій карти (окремий юніт) працював зі старим кодом із 11.12 — нова дія
+    trace_attributes не існувала, і лист маршруту на живому не будувався. Тепер змінений код рушія — try-restart рушія
+    (лише якщо він уже працює; без даних юніт стоїть за умовою)."""
+    old = run(['git', 'rev-parse', 'HEAD'], cwd=checkout).stdout.strip()
     for cmd in (['git', 'checkout', '-q', '--detach', sha], ['systemctl', '--user', 'restart', UNIT]):
         out = run(cmd, cwd=checkout)
         if out.returncode:
             return False, f'{cmd[0]}: {out.stderr.strip()[:200]}'
+    if engine_changed(checkout, old, sha):
+        run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)
     return verify(checkout)
 
 
