@@ -9,12 +9,12 @@ import server.domain as domain
     ('+٣٨٠٩٧١٢٣٤٥٦٧', '+380971234567'),          # арабсько-індійські цифри
     ('+４４２０７９４６０９５８', '+442079460958'),   # повноширинні
     ('０٦٧ 123 45 67', '+380671234567'),
-])
+], ids=['arabic-indic', 'fullwidth', 'mixed'])   # ASCII-ідентифікатори: негативний контроль на базі вибирає тести за id
 def test_decimal_digits_of_any_script_are_stored_as_ascii(typed, stored):
     assert domain._contact('phone', typed) == stored
 
 
-@pytest.mark.parametrize('typed', ['+٣٨٠٩٧١٢٣٤٥٦', '+٣٨٠٩٧١٢٣٤٥٦٧٨'])
+@pytest.mark.parametrize('typed', ['+٣٨٠٩٧١٢٣٤٥٦', '+٣٨٠٩٧١٢٣٤٥٦٧٨'], ids=['eight-digits', 'ten-digits'])
 def test_after_conversion_the_same_rules_hold_and_non_digits_are_refused(typed):
     with pytest.raises(ValueError):
         domain._contact('phone', typed)                                  # після +380 — 8 чи 10 цифр: правило «рівно 9» діє й тут
