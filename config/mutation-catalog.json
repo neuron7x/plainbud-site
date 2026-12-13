@@ -2119,6 +2119,21 @@
    "note": "Обрив клієнта знову пише трасування в журнал: справжні помилки тонуть у шумі."
   },
   {
+   "id": "M-SERVER-json-never-gzipped",
+   "task": "SERVER-PERF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        packed = len(raw) >= self.JSON_GZIP_MIN\n",
+     "replace": "        packed = False\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_json_gzip.py"
+   ],
+   "note": "JSON-відповіді знову без стиснення: маршрут із листом — 130 КБ замість 66 КБ на мобільному."
+  },
+  {
    "id": "M-SERVER-listen-backlog-default",
    "task": "SERVER-PERF",
    "edits": [
