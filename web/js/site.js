@@ -181,15 +181,27 @@
   function openMenu(on, restoreFocus = true) {
     if (on === !menu.hidden) return;
     if (on) returnFocus = /** @type {HTMLElement|null} */ (document.activeElement);
+    /* Розмір основи — ДО блокування прокрутки: overflow:hidden прибирає класичну смугу прокрутки, ширина зростає, і
+       вимір після нього вже дав би висоту з іншим переносом рядків (рецензія PR 187). */
+    const main = /** @type {HTMLElement|null} */ ($('#main'));
+    const box = main && on ? main.getBoundingClientRect() : null;
     menu.hidden = !on;
     burger.setAttribute('aria-expanded', String(on));
     document.body.style.overflow = on ? 'hidden' : '';
     if (on) nav.classList.remove('is-hidden');
     /* Модальний навігаційний шар: фон неактивний для Tab і скринридерів. */
+    /* Аудит 13.12 (Ф1): inert на всьому <main> змушував перераховувати стилі сторінки — відкриття й закриття меню
+       224–496 мс при 4× сповільненні. Під непрозорим меню основа не видима, тож разом з inert — content-visibility:
+       hidden із точним розміром (прокрутка й висота документа не змінюються); без перерахунку — 3–11 мс. */
+    if (main && box) {                                               // дробові пікселі: offsetHeight округлює, і документ «стрибав» на 1 px
+      main.style.containIntrinsicSize = `${box.width}px ${box.height}px`;
+      main.style.contentVisibility = 'hidden';
+    }
     menuBackdrop.forEach(node => {
       if (on) { menuInertBefore.set(node, node.inert); node.inert = true; }
       else node.inert = menuInertBefore.get(node) || false;
     });
+    if (main && !on) { main.style.contentVisibility = ''; main.style.containIntrinsicSize = ''; }
     if (!on) menuInertBefore.clear();
     if (on) menuClose.focus();
     else if (restoreFocus) (returnFocus && returnFocus.isConnected ? returnFocus : burger).focus({ preventScroll: true });
@@ -573,10 +585,11 @@
     chips.addEventListener('click', e => {
       const b = e.target.closest('.chip'); if (!b) return;
       reveal1(b);
+      if (b.getAttribute('aria-pressed') === 'true') return;            // аудит 13.12 (Ф7): та сама категорія — без перерендеру й мерехтіння
       $$('.chip', chips).forEach(c => c.setAttribute('aria-pressed', String(c === b)));
       const cat = b.dataset.cat;
       $$('.unit', grid).forEach((u, i) => { u.hidden = !(cat === 'all' || u.dataset.cat === cat); if (!u.hidden) { u.classList.remove('is-in'); u.style.setProperty('--d', `${(i % 8) * 50}ms`); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.add('is-in'))); } });
-      measure();
+      requestAnimationFrame(() => setTimeout(measure, 0));               // Ф7: розкладку міряємо ПІСЛЯ того, як новий фільтр намальовано (рецензія PR 188: rAF — ще до paint)
     });
     if (finePointer) grid.addEventListener('pointermove', e => {         /* нахил картки за вказівником */
       if (!motion() || doc.dataset.theme === 'precision') return;

@@ -1099,12 +1099,22 @@ class Handler(SimpleHTTPRequestHandler):
             return False
         return _content_version(path, st.st_mtime_ns, st.st_size) == wanted[0]
 
+    JSON_GZIP_MIN = 1024          # аудит 13.12 (фронт Ф4в, сервер №5): маршрут із листом — 130 КБ, у gzip — 66 КБ (−49 %)
+
     def send_json(self, code, obj, headers=()):
         raw = json.dumps(obj, ensure_ascii=False).encode()
+        packed = len(raw) >= self.JSON_GZIP_MIN
+        if packed:
+            self._vary_encoding = True
+            packed = self.accepts_gzip()
+            if packed:
+                raw = gzip.compress(raw, 6, mtime=0)
         self.send_response(code)
         for name, value in headers:
             self.send_header(name, value)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
+        if packed:
+            self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(raw)))
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()
@@ -1125,7 +1135,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         super().send_error(code, message, explain)
 
-    GZIP_TYPES = {'.css', '.js', '.mjs', '.html', '.json', '.svg', '.txt'}
+    GZIP_TYPES = {'.css', '.js', '.mjs', '.html', '.json', '.svg', '.txt', '.pbf'}   # .pbf — гліфи карти: 208 → 120 КБ (аудит 13.12, Ф4а)
     _gz_cache = {}
 
     def accepts_gzip(self):
