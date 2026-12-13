@@ -469,3 +469,36 @@ def test_the_server_unit_set_carries_the_map_engine_with_the_site_identity_and_t
     assert geo_install.restart_command(False) == ['systemctl', '--user', 'try-restart', 'plainbud-geo.service']
     source = (ROOT / 'ops/deploy/deploy.py').read_text(encoding='utf-8')
     assert "'enable', '--quiet', 'pbt-site.service', 'plainbud-geo.service'" in source
+
+
+def test_smoke_intake_with_a_database_reddens_when_a_refused_form_is_still_stored(tmp_path):
+    """Рецензія PR 172: сервер відповідає правильним 422, але встигає записати рядок — з --db smoke це бачить."""
+    import sqlite3
+    db_path = tmp_path / 'leads.db'
+    with sqlite3.connect(db_path) as c:
+        c.execute('CREATE TABLE leads (id INTEGER PRIMARY KEY, type TEXT)')
+
+    class Leaky(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('Content-Length') or 0))
+            with sqlite3.connect(db_path) as c:
+                c.execute("INSERT INTO leads(type) VALUES ('other')")       # регресія: спершу записати, потім відмовити
+            body = INTAKE_OK[2]
+            self.send_response(422); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Leaky)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        ok, detail = _smoke_module().check_intake(f'http://127.0.0.1:{srv.server_port}', db_path)
+    finally:
+        srv.shutdown()
+    assert ok is False and 'leads 0→1' in detail, detail
+
+
+def _smoke_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('smoke_for_test', _exists(SMOKE))
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    return module
