@@ -2059,6 +2059,36 @@
    "note": "Звіт без --apply змінює чергу доставки: власник не встигає вирішити, чи слати старі заявки."
   },
   {
+   "id": "M-OUTBOX-backoff-off-by-one",
+   "task": "OUTBOX-BACKOFF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                        nxt = t + min(DELIVERY_BACKOFF_S * 2 ** (att - 1), DELIVERY_BACKOFF_MAX_S)\n",
+     "replace": "                        nxt = t + min(DELIVERY_BACKOFF_S * 2 ** att, DELIVERY_BACKOFF_MAX_S)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_runtime_resilience.py::test_the_delivery_worker_schedules_each_retry_by_the_capped_doubling_rule"
+   ],
+   "note": "Пауза між спробами вдвічі довша, ніж задумано: перша повторна спроба через 60 с замість 30 с."
+  },
+  {
+   "id": "M-OUTBOX-backoff-uncapped",
+   "task": "OUTBOX-BACKOFF",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                        nxt = t + min(DELIVERY_BACKOFF_S * 2 ** (att - 1), DELIVERY_BACKOFF_MAX_S)\n",
+     "replace": "                        nxt = t + DELIVERY_BACKOFF_S * 2 ** (att - 1)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_runtime_resilience.py::test_the_delivery_worker_schedules_each_retry_by_the_capped_doubling_rule"
+   ],
+   "note": "Без стелі 6 год пауза росте без межі: після 11-ї спроби next_at далі за стелю, і захист від стрибка годинника шле одразу — гаряча петля."
+  },
+  {
    "id": "M-PERF-hero-waits-for-load",
    "task": "PERF-HERO",
    "edits": [
