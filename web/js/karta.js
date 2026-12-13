@@ -133,14 +133,14 @@ const axBox = $('ktAxles'), axCount = $('ktAxleCount');
 const axleCount = () => Math.min(AXLES_MAX, Math.max(2, Math.round(Number(axCount.value)) || AXLES.length));
 function axleRows() {
   const f = /** @type {any} */ (axBox).elements, n = axleCount();
-  const rows = Array.from({ length: n }, (_, i) => f[`t${i}`]                     // наявні значення зберігаються, нові осі — типові
+  const vals = Array.from({ length: n }, (_, i) => f[`t${i}`]                     // наявні значення зберігаються, нові осі — типові
     ? [f[`t${i}`].value, f[`g${i}`] ? f[`g${i}`].value : String((AXLES[i] || NEW_AXLE)[1]), f[`w${i}`].checked, f[`p${i}`].checked]
     : (AXLES[i] || NEW_AXLE));
   const num = (name, value, label, min, max) => { const inp = el('input'); inp.type = 'number'; inp.step = 'any'; inp.min = String(min); inp.max = String(max);
     inp.inputMode = 'decimal'; inp.name = name; inp.value = String(value); inp.setAttribute('aria-label', label); return inp; };
   const box = (name, checked, text) => { const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.name = name; c.checked = checked; l.append(c, el('span', '', text)); return l; };
   axBox.replaceChildren(axBox.querySelector('legend'));
-  rows.forEach(([t, gap, twin, trailer], i) => axBox.append(el('span', '', `${i + 1}`), num(`t${i}`, t, `Вісь ${i + 1}: навантаження, т`, 0.5, 60),
+  vals.forEach(([t, gap, twin, trailer], i) => axBox.append(el('span', '', `${i + 1}`), num(`t${i}`, t, `Вісь ${i + 1}: навантаження, т`, 0.5, 60),
     i === n - 1 ? el('span') : num(`g${i}`, gap, `Від осі ${i + 1} до осі ${i + 2}, м`, 0.3, 20), box(`w${i}`, twin, 'спарені'), box(`p${i}`, trailer, 'напівпричіп')));
 }
 axleRows();
