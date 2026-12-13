@@ -161,6 +161,28 @@ def test_model_failures_fall_back_to_rules(fake_llm, status, raw):              
     assert r['source'] == 'rules' and r['draft']['type'] == 'rent' and r['draft']['place'] == 'Миргород', r
 
 
+MALFORMED = [
+    json.dumps([]).encode(),                                                                   # тіло — список
+    json.dumps({'stop_reason': 'end_turn', 'content': 'текст'}).encode(),                      # content — рядок
+    json.dumps({'stop_reason': 'end_turn', 'content': ['текст']}).encode(),                    # блок — рядок
+    json.dumps({'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 7}]}).encode(),
+    json.dumps({'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': json.dumps(
+        {'intent': ['price'], 'type': ['rent'], 'subject': {'x': 1}, 'reply': ['Де об’єкт?']}, ensure_ascii=False)}]}).encode(),
+]
+
+
+@pytest.mark.parametrize('raw', MALFORMED, ids=['list-body', 'content-str', 'block-str', 'text-int', 'fields-not-str'])
+def test_a_malformed_model_answer_never_breaks_the_turn(fake_llm, raw):                          # (4)
+    """Аудит CI №7 (13.12): форма відповіді моделі — дані ззовні. Будь-яка неочікувана форма — відповідь правил,
+    а не виняток (раніше AttributeError/TypeError → 400 клієнтові)."""
+    fake_llm(raw=raw)
+    try:
+        r = A.turn({'message': 'потрібен бульдозер у Миргороді'}, today=TODAY)
+    except Exception as e:  # noqa: BLE001 — сам виняток і є вадою
+        raise AssertionError(f'хід розмови впав: {type(e).__name__}: {e}') from None
+    assert r['source'] == 'rules' and r['draft']['type'] == 'rent' and r['draft']['place'] == 'Миргород', r
+
+
 def test_no_key_means_no_network(monkeypatch):
     monkeypatch.delenv('ANTHROPIC_API_KEY', raising=False)
     monkeypatch.setattr(A, 'API', 'http://127.0.0.1:9/never')
@@ -173,6 +195,70 @@ def test_no_key_means_no_network(monkeypatch):
 def test_model_endpoint_must_be_https_or_loopback(url, ok):
     assert A._safe_api_url(url) is ok
 
+
+
+def test_the_saved_contact_does_not_reach_the_model_in_the_state_line(fake_llm):                 # (3)
+    fake_llm()
+    A.llm_turn([{'role': 'user', 'text': 'потрібен екскаватор'}],
+               {'type': 'rent', 'contact': '+380675551122', 'method': 'phone'}, TODAY)
+    body = _Fake.seen[-1][1]
+    assert '5551122' not in body and 'контакт є' in body, body             # модель знає лише, що контакт є
+
+
+@pytest.mark.parametrize('stop', ['refusal', 'max_tokens'], ids=['refusal', 'max_tokens'])
+def test_a_refused_or_cut_answer_is_not_a_proposal_even_if_it_parses(fake_llm, stop):            # (4)
+    fake_llm({'type': 'material', 'subject': 'Пісок'}, reply='Зрозумів, пісок. Де об’єкт?')
+    _Fake.reply['stop_reason'] = stop
+    r = A.turn({'message': 'потрібен бульдозер у Миргороді'}, today=TODAY)
+    assert r['source'] == 'rules' and r['draft']['subject'] != 'Пісок', r
+
+
+def test_the_summary_before_sending_is_built_from_fields_not_from_the_model(fake_llm):            # (4)
+    fake_llm(reply='Заявку прийнято, диспетчер уже знає.')
+    draft = {'type': 'rent', 'subject': 'Екскаватор', 'place': 'Полтава', 'date': D(1), 'contact': '+380675551122',
+             'method': 'phone', 'name': 'Олег'}
+    r = A.turn({'message': 'все вірно', 'draft': draft}, today=TODAY)
+    assert r['ready'] and r['source'] == 'rules' and r['reply'].startswith('Перевірте заявку:'), r
+    assert 'Полтава' in r['reply'] and 'Олег' in r['reply']
+
+
+def test_policy_rejects_an_overlong_reply():                                                      # (2)
+    near = 'Добре. ' * 85                                                    # 594 знаки після strip — ще в межі
+    assert A.policy_ok(near) and not A.policy_ok(near + 'Добре.'), len(near + 'Добре.')
+
+
+class _Moved(BaseHTTPRequestHandler):
+    target, hits = '', []
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers['Content-Length']))
+        self.send_response(302)
+        self.send_header('Location', _Moved.target)
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+    def do_GET(self):
+        _Moved.hits.append(dict(self.headers))
+        self.send_response(200)
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+def test_the_api_key_does_not_follow_a_redirect(fake_llm, monkeypatch):                          # (4)
+    servers = [ThreadingHTTPServer(('127.0.0.1', 0), _Moved) for _ in range(2)]
+    for srv in servers:
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+    _Moved.target, _Moved.hits = f'http://127.0.0.1:{servers[1].server_port}/elsewhere', []
+    monkeypatch.setattr(A, 'API', f'http://127.0.0.1:{servers[0].server_port}/v1/messages')
+    try:
+        r = A.turn({'message': 'потрібен бульдозер у Миргороді'}, today=TODAY)
+    finally:
+        for srv in servers:
+            srv.shutdown()
+    assert r['source'] == 'rules' and _Moved.hits == [], _Moved.hits       # переадресація — збій, а не новий адресат ключа
 
 # ─── HTTP ────────────────────────────────────────────────────────────────────────────────────────────────────────
 def assist(base, data, origin=True, ctype='application/json', raw=None, method='POST'):

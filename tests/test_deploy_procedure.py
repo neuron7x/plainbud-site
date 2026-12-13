@@ -246,6 +246,44 @@ def fake_host(tmp_path):
     srv.shutdown()
 
 
+
+class _Sick(_Health):
+    def do_GET(self):
+        raw = b'{"ok": false}'
+        self.send_response(200)
+        self.send_header('Content-Length', str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+
+@pytest.mark.parametrize('handler,ok', [(_Health, True), (_Sick, False)], ids=['ok_true', 'ok_false'])
+def test_health_needs_ok_true_not_just_status_200(tmp_path, handler, ok):
+    """Сервер, що відповідає 200, але сам звітує ok:false (база недоступна), — нездоровий: інакше реліз лишається наживо."""
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        host = deploy.Host(tmp_path, health_url=f'http://127.0.0.1:{srv.server_port}/api/health', health_wait=0)
+        assert host.healthy() is ok
+    finally:
+        srv.shutdown()
+
+
+def test_a_rollback_over_budget_is_reported_slow_and_fails(tmp_path, monkeypatch, capsys):
+    """Ціль відновлення ≤ 300 с — частина контракту відкату: перевищення мусить бути видно кодом виходу, а не лише числом."""
+    (tmp_path / 'etc').mkdir()
+    (tmp_path / 'etc/os-release').write_text('ID=ubuntu\nVERSION_ID="24.04"\n', encoding='utf-8')
+    for binary in ('usr/bin/python3', 'usr/bin/caddy', 'usr/sbin/logrotate'):
+        (tmp_path / binary).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / binary).write_text('', encoding='utf-8')
+    host, sha = deploy.Host(tmp_path, log=lambda *a: None), 'a' * 40
+    (host.releases / sha).mkdir(parents=True)
+    (host.releases / sha / '.release-sha').write_text(sha + '\n', encoding='ascii')
+    host.record(sha=sha, action='install', result='ok', previous=None)
+    monkeypatch.setattr(host, 'activate', lambda *a: (True, None, True))
+    assert deploy.cmd_rollback(host, GOOD, sha) == 0 and 'rollback OK' in capsys.readouterr().out
+    monkeypatch.setitem(deploy.cmd_rollback.__globals__, 'ROLLBACK_BUDGET_S', -1)   # будь-який відкат — довший за бюджет
+    assert deploy.cmd_rollback(host, GOOD, sha) == 1 and 'rollback SLOW' in capsys.readouterr().out
+
 def _current(root):
     return Path(os.readlink(root / 'opt/pbt-site/current')).name
 

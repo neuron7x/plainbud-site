@@ -33,18 +33,24 @@ def test_track_reports_true_progress_and_stations(page_factory):
 
 
 def test_track_follows_the_nav_and_rolls_with_scroll(page_factory):
+    # 13.12 (CI PR 189): фіксовані 900 мс під навантаженням раннера не встигали за переходом шапки (top −4,5 px). Тепер
+    # чекаємо сам стан (до 10 с), а перевірки ті самі.
+    def settle(cond):
+        for _ in range(100):
+            s = pg.evaluate(STATE)
+            if cond(s):
+                return s
+            pg.wait_for_timeout(100)
+        return s
     pg = page_factory(1440, 900)
     pg.mouse.wheel(0, 3000)
-    pg.wait_for_timeout(900)
-    a = pg.evaluate(STATE)
+    a = settle(lambda s: s['up'] and abs(s['top']) < 1)
     assert a['up'] and abs(a['top']) < 1, a                               # шапка сховалась — ланцюг біля краю екрана
     pg.mouse.wheel(0, 400)
-    pg.wait_for_timeout(900)
-    b = pg.evaluate(STATE)
+    b = settle(lambda s: s['tx'] != a['tx'])
     assert b['tx'] != a['tx'], (a, b)                                    # траки зсунулись разом зі сторінкою
     pg.mouse.wheel(0, -300)
-    pg.wait_for_timeout(900)
-    c = pg.evaluate(STATE)
+    c = settle(lambda s: not s['up'] and s['top'] > 30)
     assert not c['up'] and c['top'] > 30, c                              # шапка повернулась — ланцюг під нею
 
 

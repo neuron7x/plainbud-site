@@ -3,6 +3,7 @@
 No new prices, network fixtures or snapshots: assert identical business
 contracts across both real browser engines, including persistent theme state.
 """
+import re
 from time import monotonic
 import json
 
@@ -87,7 +88,7 @@ def test_parity_rejects_missing_required_script_after_domcontentloaded(pw, serve
     page = context.new_page()
     failed = []
     page.on('requestfailed', lambda request: failed.append(request.url))
-    page.route('**/js/' + blocked_script, lambda route: route.abort())
+    page.route(re.compile(r'/js/' + re.escape(blocked_script) + r'(\?|$)'), lambda route: route.abort())   # Ф3: URL несе ?v=
     try:
         deadline = monotonic() + 45
         response = page.goto(server['base'] + '/', wait_until='networkidle', timeout=45000)
@@ -97,7 +98,7 @@ def test_parity_rejects_missing_required_script_after_domcontentloaded(pw, serve
         assert rows is None
         with pytest.raises(AssertionError):
             assert_parity_rows('webkit', rows)
-        assert any(url.endswith('/js/' + blocked_script) for url in failed)
+        assert any(url.split('?')[0].endswith('/js/' + blocked_script) for url in failed)
     finally:
         context.close()
         browser.close()

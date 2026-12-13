@@ -115,6 +115,7 @@ jobs:
 
   release-gate:
     name: Native contracts → full gate → offline bundles / lab metrics
+    # «lab metrics» в імені — історичне: ім'я обов'язкове в ruleset; самі метрики — у job mobile-lab нижче.
     runs-on: ubuntu-24.04
     # 23abcfe: 29m35s with a cold runner. 12.12.2026: successful runs 35–38 min, and run 48891190703 was cancelled at
     # 40 min after a 36 min gate. 60 leaves room for a slow runner (tests/test_ci_time_budget.py).
@@ -215,8 +216,38 @@ jobs:
             dist/artifact/index.html
           if-no-files-found: error
           retention-days: 14
+
+  mobile-lab:
+    # Аудит CI 13.12: лабораторні метрики йшли в release-gate після повного гейта — +3,3 хв критичного шляху, хоча
+    # проба бере лише web/ через server/app.py і нічого з make gate. Окрема job без needs біжить поруч із гейтом.
+    # Ім'я обов'язкової перевірки release-gate не змінено (ruleset, ops/local_autodeploy.py); артефакт той самий —
+    # tools/evidence_collect.py бере його за префіксом у межах прогону, а не за job. Падіння тут блокує злиття через
+    # junit-ratchet (обов'язкова) і робить прогін не success для tools/meta_evidence_gate.py.
+    name: Synthetic dual-theme mobile LCP/CLS → lab metrics (parallel to the full gate)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PBT_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Immutable exact-head checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Pinned Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Exact revision and locked dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$PBT_HEAD_SHA"
+          python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
+      - name: Chromium for the lab probe
+        run: bash tools/ci/provision.sh playwright:chromium
       - name: Synthetic dual-theme mobile LCP/CLS evidence (not field INP)
-        if: success()
         run: |
           export HOST=127.0.0.1 PORT=4180 LEAD_DB="$RUNNER_TEMP/pbt-perf-leads.db"
           python server/app.py > "$RUNNER_TEMP/pbt-perf-server.log" 2>&1 &
@@ -244,8 +275,10 @@ jobs:
     # min_tests.release is an absolute floor (390) far below the real suite: most tests could vanish and stay green.
     # This oracle is relative: nothing executed on the immutable base may disappear from the PR JUnit without an
     # auditable entry in config/test-removals.json.
-    if: github.event_name == 'pull_request'
-    needs: [baseline-control, release-gate]
+    # !cancelled(): пропущена через упалу needs обов'язкова перевірка для ruleset читається як зелена. Тому храповик
+    # біжить і сам червоніє, якщо хоч одна передумова не success — так падіння mobile-lab блокує злиття.
+    if: github.event_name == 'pull_request' && !cancelled()
+    needs: [baseline-control, release-gate, mobile-lab]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -255,7 +288,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PBT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       PBT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PBT_NEEDS: ${{ needs.baseline-control.result }} ${{ needs.release-gate.result }} ${{ needs.mobile-lab.result }}
     steps:
+      - name: Every prerequisite succeeded (a skipped required check would read as green)
+        run: test "$PBT_NEEDS" = 'success success success'
       - name: Immutable exact-head checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

@@ -3,6 +3,7 @@
 
 Немає даних або рушій мовчить → Unavailable (503), ніколи не вигадане число. Відстань по прямій — еліпсоїд WGS84."""
 from contextlib import closing
+import heapq
 import json
 import math
 import sqlite3
@@ -35,7 +36,7 @@ KINDS = {'city': 0, 'town': 1, 'village': 2, 'hamlet': 3}
 CELL = 4                                    # клітинок сітки на градус (0,25° ≈ 18–28 км)
 
 _geodesy = _dir = _engine_url = None
-_places = {'mtime': None, 'rows': [], 'grid': {}}
+_places = {'mtime': None, 'rows': [], 'grid': {}, 'names': []}
 _admin = {'mtime': None, 'levels': None}
 LEVELS = (('4', 'oblast'), ('6', 'raion'), ('7', 'hromada'))
 _lock = threading.Lock()
@@ -206,8 +207,15 @@ def _load_places():
             grid = {}
             for i, r in enumerate(rows):
                 grid.setdefault((int(r[2] * CELL), int(r[3] * CELL)), []).append(i)
-            _places.update(mtime=mtime, rows=rows, grid=grid)
-        return _places['rows'], _places['grid']
+            # Згорнуті назви для пошуку — раз на версію файла (аудит 13.12, сервер №9): раніше ~30 тис. назв
+            # згорталися на кожен запит пошуку.
+            _places.update(mtime=mtime, rows=rows, grid=grid, names=[_fold(r[0]) for r in rows])
+        return _places['rows'], _places['grid'], _places['names']
+
+
+def _fold(text):
+    """Назва для порівняння: регістр і апострофи (ʼ ’ → ')."""
+    return text.casefold().replace('ʼ', "'").replace('’', "'")
 
 
 def _place(r, **extra):
@@ -216,7 +224,7 @@ def _place(r, **extra):
 
 def nearest_place(p):
     """Найближче поселення: кандидати з клітинок сітки довкола (кільцями, поки не знайдеться), відстань — WGS84."""
-    rows, grid = _load_places()
+    rows, grid, _ = _load_places()
     cy, cx = int(p[0] * CELL), int(p[1] * CELL)
     best = None
     for ring in range(0, 5):
@@ -269,17 +277,16 @@ def admin_at(p):
 
 
 def search(q, limit=8):
-    q = ' '.join(str(q).casefold().replace('ʼ', "'").replace('’', "'").split())
+    q = ' '.join(_fold(str(q)).split())
     if not 2 <= len(q) <= 60:
         raise BadRequest('q')
-    rows, _ = _load_places()
+    rows, _, names = _load_places()
     hits = []
-    for r in rows:
-        n = r[0].casefold().replace('ʼ', "'").replace('’', "'")
+    for r, n in zip(rows, names):
         if q in n:
             hits.append((not n.startswith(q), KINDS[r[1]], -r[4], r[0], r))
-    hits.sort(key=lambda h: h[:4])
-    return [_place(h[4]) for h in hits[:limit]]
+    # Коротке q збігається з тисячами назв: повне сортування заради limit рядків — хвіст p99; nsmallest = sorted()[:limit].
+    return [_place(h[4]) for h in heapq.nsmallest(limit, hits, key=lambda h: h[:4])]
 
 
 def road_tags_many(ways):

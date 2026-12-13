@@ -189,6 +189,21 @@
    ]
   },
   {
+   "id": "M-ASSET-check-ignores-stale",
+   "task": "CI-GATES",
+   "edits": [
+    {
+     "file": "tools/asset_version.py",
+     "find": "        if stale:\n            print(",
+     "replace": "        if False:\n            print("
+    }
+   ],
+   "oracle": [
+    "tests/test_asset_version.py::test_versions_follow_content_and_fail_closed"
+   ],
+   "note": "Перевірка версій ресурсів зелена при відсталих ?v=: браузер тримає старі медіа рік (immutable)."
+  },
+  {
    "id": "M-ASSIST-budget-before-slot",
    "task": "ASSISTANT",
    "edits": [
@@ -202,6 +217,126 @@
     "tests/test_assistant_budget_order.py"
    ],
    "note": "Бюджет списується до перевірки слота: відмови «зайнято» з'їдають денну межу звернень до моделі."
+  },
+  {
+   "id": "M-ASSIST-contact-in-state",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        state = {k: v for k, v in draft.items() if k != 'contact'}\n",
+     "replace": "        state = dict(draft)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_the_saved_contact_does_not_reach_the_model_in_the_state_line"
+   ],
+   "note": "Збережений у чернетці контакт іде до моделі в рядку стану заявки."
+  },
+  {
+   "id": "M-ASSIST-day-cap-off-by-one",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        if _day['n'] >= DAY_CAP:\n",
+     "replace": "        if _day['n'] > DAY_CAP:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant_budget_order.py::test_the_daily_cap_admits_exactly_day_cap_calls"
+   ],
+   "note": "Денна межа DAY_CAP пропускає ще одне платне звернення до моделі понад рішення власника."
+  },
+  {
+   "id": "M-ASSIST-history-unmasked",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "'content': mask(h['text'])[:800]}",
+     "replace": "'content': h['text'][:800]}"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_model_proposal_is_validated_and_its_reply_used"
+   ],
+   "note": "Номер телефону клієнта йде до мовної моделі (порушення інваріанта (3))."
+  },
+  {
+   "id": "M-ASSIST-llm-writes-summary",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "    if reply is None or not need:",
+     "replace": "    if reply is None:"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_the_summary_before_sending_is_built_from_fields_not_from_the_model"
+   ],
+   "note": "Підсумок перед надсиланням пише модель, а не поля: клієнт підтверджує текст, що розходиться із заявкою."
+  },
+  {
+   "id": "M-ASSIST-malformed-model-fields-trusted",
+   "task": "CI-7",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}   # схема — лише рядки\n",
+     "replace": "        return data\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_a_malformed_model_answer_never_breaks_the_turn"
+   ],
+   "note": "Поле відповіді моделі не-рядком (intent: [...]) валить хід розмови: клієнт отримує 400 замість відповіді правил."
+  },
+  {
+   "id": "M-ASSIST-redirect-followed",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "build_opener(_NoRedirect, urllib.request.HTTPSHandler",
+     "replace": "build_opener(urllib.request.HTTPSHandler"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_the_api_key_does_not_follow_a_redirect"
+   ],
+   "note": "Запит до моделі йде за переадресацією разом із x-api-key: ключ отримує чужий хост."
+  },
+  {
+   "id": "M-ASSIST-refusal-accepted",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        if not isinstance(resp, dict) or resp.get('stop_reason') not in ('end_turn', None):\n",
+     "replace": "        if not isinstance(resp, dict):\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_a_refused_or_cut_answer_is_not_a_proposal_even_if_it_parses"
+   ],
+   "note": "Відповідь моделі з відмовою чи обрізана лімітом токенів приймається як пропозиція."
+  },
+  {
+   "id": "M-ASSIST-reply-length-cap",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "not 2 <= len(reply.strip()) <= 600:",
+     "replace": "not 2 <= len(reply.strip()) <= 6000:"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_policy_rejects_an_overlong_reply"
+   ],
+   "note": "Довга відповідь моделі (простирадло, вкидання) проходить фільтр політики."
   },
   {
    "id": "M-AUTODEPLOY-count-not-names",
@@ -433,6 +568,36 @@
    "note": "Поперечна сила лише з крайньою віссю на опорі: важка внутрішня вісь недооцінюється (рецензія PR 168)."
   },
   {
+   "id": "M-CI-mobile-lab-failure-skips-ratchet",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": ".github/workflows/pr-quality.yml",
+     "find": "    if: github.event_name == 'pull_request' && !cancelled()\n    needs: [baseline-control, release-gate, mobile-lab]\n",
+     "replace": "    if: github.event_name == 'pull_request'\n    needs: [baseline-control, release-gate, mobile-lab]\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ci_time_budget.py::test_a_failed_mobile_lab_still_blocks_the_merge_through_a_required_check"
+   ],
+   "note": "Упала mobile-lab лише пропускає обов'язковий храповик, а пропущене ruleset читає як зелене: злиття з червоними лабораторними метриками."
+  },
+  {
+   "id": "M-CI-mobile-lab-waits-for-gate",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": ".github/workflows/pr-quality.yml",
+     "find": "    name: Synthetic dual-theme mobile LCP/CLS → lab metrics (parallel to the full gate)\n",
+     "replace": "    name: Synthetic dual-theme mobile LCP/CLS → lab metrics (parallel to the full gate)\n    needs: [release-gate]\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ci_time_budget.py::test_mobile_lab_runs_in_its_own_job_beside_the_gate_with_the_same_command_and_artifact"
+   ],
+   "note": "Проба LCP/CLS знову чекає повного гейта: +3,3 хв критичного шляху на кожне злиття."
+  },
+  {
    "id": "M-CI-pytest-serial-again",
    "task": "CI-SPEED",
    "edits": [
@@ -461,6 +626,51 @@
     "tests/test_soak_scope.py"
    ],
    "note": "Зміна сервера в PR проходить лише 8-секундну витримку: регресія пам'яті чи доставки не видна до main."
+  },
+  {
+   "id": "M-CONN-direct-no-release",
+   "task": "H1-CONN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "who = self._who.pop(request, None)\n        if who is not None:\n            _conns.release(who)",
+     "replace": "who = self._who.pop(request, None)"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_one_direct_peer_holds_at_most_conn_per_client_connections_and_releases_them"
+   ],
+   "note": "Потік прямого з'єднання не звільняє лічильник клієнта: після CONN_PER_CLIENT з'єднань клієнт відрізаний назавжди."
+  },
+  {
+   "id": "M-CONN-no-limit",
+   "task": "H1-CONN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "_conns = PerClient(CONN_PER_CLIENT)",
+     "replace": "_conns = PerClient(10 ** 6)"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client"
+   ],
+   "note": "Стеля з'єднань на клієнта не діє: один клієнт знову займає всі слоти MAX_CONNECTIONS."
+  },
+  {
+   "id": "M-CONN-proxy-no-release",
+   "task": "H1-CONN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "who, self._conn_who = self._conn_who, None\n            if who is not None:\n                _conns.release(who)",
+     "replace": "who, self._conn_who = self._conn_who, None"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client"
+   ],
+   "note": "Запит за проксі не звільняє лічильник клієнта (обрив чи виняток): клієнт за проксі відрізаний назавжди."
   },
   {
    "id": "M-CONTACTS-browser-drops-email-channel",
@@ -953,6 +1163,51 @@
    ]
   },
   {
+   "id": "M-DEPLOY-env-overwritten",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "mode=0o600, overwrite=False)",
+     "replace": "mode=0o600, overwrite=True)"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_install_is_idempotent_then_upgrade_and_rollback"
+   ],
+   "note": "Кожне розгортання затирає /etc/pbt-site/env шаблоном: секрети каналу доставки зникають, заявки не доходять у CRM."
+  },
+  {
+   "id": "M-DEPLOY-health-ignores-ok",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "ok = resp.status == 200 and json.loads(resp.read() or b'{}').get('ok') is True",
+     "replace": "ok = resp.status == 200"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_health_needs_ok_true_not_just_status_200"
+   ],
+   "note": "Health приймає будь-який 200: сервер, що сам звітує ok:false (зламана база), лишається наживо без відкату."
+  },
+  {
+   "id": "M-DEPLOY-rollback-budget-ignored",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "    within = elapsed <= ROLLBACK_BUDGET_S\n",
+     "replace": "    within = True\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_a_rollback_over_budget_is_reported_slow_and_fails"
+   ],
+   "note": "Відкат довший за бюджет 300 с звітує OK і код 0: порушення цілі відновлення не видно."
+  },
+  {
    "id": "M-ENV-file-path-ignored",
    "task": "TEST-ISOLATION",
    "edits": [
@@ -1141,8 +1396,8 @@
    "edits": [
     {
      "file": "tools/inline.py",
-     "find": "html = (WEB / 'index.html').read_text(encoding='utf-8')\n",
-     "replace": "html = (WEB / 'index.html').read_text(encoding='utf-8') + '<!-- ' + __import__('time').strftime('%Z') + ' -->'\n"
+     "find": "html = UNVERSION.sub(r'\\1', (WEB / 'index.html').read_text(encoding='utf-8'))\n",
+     "replace": "html = UNVERSION.sub(r'\\1', (WEB / 'index.html').read_text(encoding='utf-8')) + '<!-- ' + __import__('time').strftime('%Z') + ' -->'\n"
     }
    ],
    "oracle": [
@@ -1238,6 +1493,51 @@
     "tests/test_geo_deadline.py"
    ],
    "note": "Кожен виклик рушія знову має власні 6 с: маршрут під навантаженням — до 18 с."
+  },
+  {
+   "id": "M-GEO-search-folds-every-request",
+   "task": "GEO-SEARCH-FOLD",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "    for r, n in zip(rows, names):\n",
+     "replace": "    for r in rows:\n        n = _fold(r[0])\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_search_folds_names_once_per_file_version_not_per_request"
+   ],
+   "note": "Повернення до згортання всього довідника (~30 тис. назв) на кожен запит пошуку: результат той самий, p50 ×4."
+  },
+  {
+   "id": "M-GEO-search-names-keep-apostrophes",
+   "task": "GEO-SEARCH-FOLD",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "names=[_fold(r[0]) for r in rows])",
+     "replace": "names=[r[0].casefold() for r in rows])"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_search_matches_the_naive_reference_on_every_query"
+   ],
+   "note": "Назви в кеші згорнуті лише за регістром: «пʼят» і «п’ят» перестають знаходити одне одного — розбіжність з еталоном."
+  },
+  {
+   "id": "M-GEO-search-names-stale-after-reload",
+   "task": "GEO-SEARCH-FOLD",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "names=[_fold(r[0]) for r in rows])",
+     "replace": "names=_places['names'] or [_fold(r[0]) for r in rows])"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_search_folds_names_once_per_file_version_not_per_request"
+   ],
+   "note": "Кеш згорнутих назв не оновлюється з новою версією places.json: пошук шукає по старих назвах, віддає нові рядки."
   },
   {
    "id": "M-GEO-sheet-edges-not-merged",
@@ -1929,8 +2229,8 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "self.client_address[0] in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'",
-     "replace": "self.client_address[0] in ('127.0.0.1', '::1')"
+     "find": "return peer in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'",
+     "replace": "return peer in ('127.0.0.1', '::1')"
     }
    ],
    "oracle": [
@@ -2314,6 +2614,21 @@
    "note": "Звіт без --apply змінює чергу доставки: власник не встигає вирішити, чи слати старі заявки."
   },
   {
+   "id": "M-OPS-units-drift-silent",
+   "task": "OPS-O1",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        elif live.read_bytes() != src.read_bytes():\n            out.append(src.name)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_installed_units_that_drift_from_the_repo_are_reported_once_per_change"
+   ],
+   "note": "Юніт на хості відрізняється від репо, а автодеплой мовчить."
+  },
+  {
    "id": "M-OUTBOX-backoff-off-by-one",
    "task": "OUTBOX-BACKOFF",
    "edits": [
@@ -2375,6 +2690,21 @@
    ]
   },
   {
+   "id": "M-ROB-exception-counts-as-red",
+   "task": "CI-GATES",
+   "edits": [
+    {
+     "file": "tools/red_on_base.py",
+     "find": "        elif report.failed and isinstance(exc, (AssertionError, pytest.fail.Exception)):\n",
+     "replace": "        elif report.failed:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_red_on_base.py::test_an_exception_on_base_is_not_an_assertion"
+   ],
+   "note": "Гейт зараховує падіння тесту на базі винятком (AttributeError, ImportError) як доказ зміни."
+  },
+  {
    "id": "M-RUNNER-job-not-completed",
    "task": "EVD-02",
    "edits": [
@@ -2402,6 +2732,21 @@
     "tests/test_client_abort_log.py"
    ],
    "note": "Обрив клієнта знову пише трасування в журнал: справжні помилки тонуть у шумі."
+  },
+  {
+   "id": "M-SERVER-css-js-never-immutable",
+   "task": "PERF-F3",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if p.startswith(('/media/', '/fonts/', '/css/', '/js/')) and",
+     "replace": "        if p.startswith(('/media/', '/fonts/')) and"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_versioned_styles_and_scripts_are_immutable_so_a_repeat_visit_asks_nothing"
+   ],
+   "note": "Стилі й скрипти з версією знову ревалідуються на кожному візиті: +1 RTT до першого малювання."
   },
   {
    "id": "M-SERVER-json-never-gzipped",

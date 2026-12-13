@@ -1,6 +1,6 @@
 """Дискримінаційні тести меж сервера й збірки: кожен закриває мутанта, що виживав на попередньому наборі
 (незалежний аудит J, 213ccb0: M01–M23). Ідентифікатор мутанта — у назві/докстрінгу тесту."""
-import base64, hashlib, hmac, json, re, socket, sqlite3, time, threading, urllib.error, urllib.request
+import base64, hashlib, hmac, json, re, select, socket, sqlite3, time, threading, urllib.error, urllib.request
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -449,6 +449,22 @@ def test_media_symlink_out_of_web_is_404(srv, tmp_path):
 
 
 
+def test_versioned_styles_and_scripts_are_immutable_so_a_repeat_visit_asks_nothing(srv):
+    """Аудит 13.12 Ф3: css/ і js/ ішли без версії — повторний візит перепитував 6–11 файлів (304), FCP +1 RTT (≈0,56 с).
+    Тепер розмітка посилається на ?v=<sha256[:12] вмісту> → рік + immutable; без версії (те, що JS вантажить сам) — no-cache."""
+    import hashlib
+    s = srv()
+    for page, prefix in (('index.html', ''), ('404.html', '/')):
+        html = (ROOT / 'web' / page).read_text(encoding='utf-8')
+        for rel in ('css/fonts.css', 'css/site.css') + (('js/data.js', 'js/site.js') if page == 'index.html' else ()):
+            v = hashlib.sha256((ROOT / 'web' / rel).read_bytes()).hexdigest()[:12]
+            assert f'{prefix}{rel}?v={v}' in html, (page, rel)
+            st, h, _ = _get(s.base, f'/{rel}?v={v}')
+            assert st == 200 and h['Cache-Control'] == 'public, max-age=31536000, immutable', (rel, h['Cache-Control'])
+            st, h, _ = _get(s.base, f'/{rel}')
+            assert st == 200 and h['Cache-Control'] == 'no-cache', (rel, h['Cache-Control'])
+
+
 def test_versioned_media_and_fonts_are_immutable_and_unversioned_revalidate(srv):
     """Аудит 2 (D9): /media/ і /fonts/ віддавались на 7 днів без immutable й без версій у назві — після деплою стара
     медіа жила тиждень. Тепер ?v=<sha256[:12] вмісту> → рік + immutable; без версії або з чужою — no-cache."""
@@ -467,3 +483,72 @@ def test_versioned_media_and_fonts_are_immutable_and_unversioned_revalidate(srv)
     assert st == 404 and 'immutable' not in (h['Cache-Control'] or '')
     import subprocess, sys
     assert subprocess.run([sys.executable, 'tools/asset_version.py', '--check'], cwd=ROOT).returncode == 0
+
+
+# ─── стеля з'єднань одного клієнта (аудит 13.12, H1 ч. 2): один клієнт не забирає всі слоти MAX_CONNECTIONS ─────────
+CONN_N = 3
+HELD_POST = (b'POST /api/lead HTTP/1.0\r\nHost: %s\r\nContent-Type: application/json\r\nOrigin: http://%s\r\n'
+             b'X-Forwarded-For: %s\r\nContent-Length: 100\r\n\r\n')       # тіло не досилаємо: з'єднання тримає потік
+
+
+def _open(port, n, source='127.0.0.1', payload=b''):
+    socks = []
+    for _ in range(n):
+        c = socket.create_connection(('127.0.0.1', port), timeout=5, source_address=(source, 0))
+        if payload:
+            c.sendall(payload)
+        socks.append(c)
+    return socks
+
+
+def _status(port, source='127.0.0.1', xff=None):
+    with closing(socket.create_connection(('127.0.0.1', port), timeout=5, source_address=(source, 0))) as c:
+        c.sendall(b'GET / HTTP/1.0\r\nHost: x\r\n' + (b'X-Forwarded-For: %s\r\n' % xff.encode() if xff else b'') + b'\r\n')
+        return c.recv(64).split(b'\r\n', 1)[0]
+
+
+def _direct_refusals(port):
+    """N+1 прямих з'єднань без запиту: сервер приймає їх по черзі, тож відмова (тихе закриття) — рівно в останнього.
+    Повертає індекси закритих сервером (порожньо — ліміту немає)."""
+    socks = _open(port, CONN_N + 1)
+    try:
+        if not select.select([socks[-1]], [], [], 5)[0]:
+            return []
+        return [i for i, c in enumerate(socks) if select.select([c], [], [], 0)[0] and c.recv(1) == b'']
+    finally:
+        for c in socks:
+            c.close()
+
+
+def test_one_direct_peer_holds_at_most_conn_per_client_connections_and_releases_them(srv):
+    assert 'CONN_PER_CLIENT=' in (ROOT / 'config' / 'env.template').read_text(encoding='utf-8'), 'стелі з\'єднань на клієнта немає'
+    s = srv(CONN_PER_CLIENT=str(CONN_N), TRUST_PROXY='', DELIVERY_WORKER='0')
+    held = _open(s.port, CONN_N)
+    try:
+        extra = _open(s.port, 1)[0]
+        assert select.select([extra], [], [], 5)[0] and extra.recv(1) == b'', 'N+1-ше з\'єднання одного клієнта не закрито'
+        extra.close()
+        assert select.select(held, [], [], 0)[0] == [], 'закрито з\'єднання в межах стелі'
+        assert _status(s.port, source='127.0.0.2') == b'HTTP/1.0 200 OK', 'інший клієнт не обслужений, поки перший на стелі'
+    finally:
+        for c in held:
+            c.close()
+    # Після закриття лічильник — нуль: знову рівно N з'єднань приймаються, відмова лише (N+1)-му.
+    assert wait_for(lambda: _direct_refusals(s.port) == [CONN_N]), 'лічильник з\'єднань клієнта не повернувся до нуля'
+
+
+def test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client(srv):
+    assert 'CONN_PER_CLIENT=' in (ROOT / 'config' / 'env.template').read_text(encoding='utf-8'), 'стелі з\'єднань на клієнта немає'
+    s = srv(CONN_PER_CLIENT=str(CONN_N), TRUST_PROXY='1', RATE_ANY_10MIN='1000', DELIVERY_WORKER='0')
+    held = _open(s.port, CONN_N + 1, payload=HELD_POST % (s.base[7:].encode(), s.base[7:].encode(), b'198.51.100.7'))
+    try:
+        ready = select.select(held, [], [], 5)[0]
+        assert len(ready) == 1, f'відмов {len(ready)} замість 1'
+        head = ready[0].recv(4096).decode('latin-1')
+        assert head.startswith('HTTP/1.0 503') and '\r\nRetry-After: 2\r\n' in head, head[:200]
+        assert _status(s.port, xff='198.51.100.8') == b'HTTP/1.0 200 OK', 'інший клієнт не обслужений, поки перший на стелі'
+        assert _status(s.port, xff='198.51.100.7').startswith(b'HTTP/1.0 503'), 'стеля не тримається'
+    finally:
+        for c in held:
+            c.close()
+    assert wait_for(lambda: _status(s.port, xff='198.51.100.7') == b'HTTP/1.0 200 OK'), 'лічильник не повернувся після обриву'
