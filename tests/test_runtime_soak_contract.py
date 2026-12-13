@@ -134,7 +134,7 @@ def test_crm_incomplete_transport_fails_closed_and_is_separate_from_hmac():
         with socket.create_connection(crm.server.server_address, timeout=3) as sock:
             sock.settimeout(3)
             sock.sendall(
-                b'POST /hook HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+                b'POST ' + crm.hook_path.encode() + b' HTTP/1.1\r\nHost: 127.0.0.1\r\n'   # випадковий шлях гачка (PR 163)
                 b'Content-Length: 200\r\nX-PBT-Signature: '
                 + b'0' * 64 + b'\r\nConnection: close\r\n\r\n{"id":1}'
             )
