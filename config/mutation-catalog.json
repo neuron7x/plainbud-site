@@ -1199,6 +1199,21 @@
    "note": "Швидкість поза межами стає типовою 40: час росте зі швидкістю на краю моделі (9 км/год швидше за 10)."
   },
   {
+   "id": "M-LEADS-contact-unicode-digits-raw",
+   "task": "LEADS-CONTACT",
+   "edits": [
+    {
+     "file": "server/domain.py",
+     "find": "    digits = ''.join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch for ch in digits)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_contact_ascii_digits.py"
+   ],
+   "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
+  },
+  {
    "id": "M-MEDIA-cine-ignores-power",
    "task": "MEDIA-444",
    "edits": [
