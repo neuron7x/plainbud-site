@@ -189,6 +189,21 @@
    ]
   },
   {
+   "id": "M-ASSET-check-ignores-stale",
+   "task": "CI-GATES",
+   "edits": [
+    {
+     "file": "tools/asset_version.py",
+     "find": "        if stale:\n            print(",
+     "replace": "        if False:\n            print("
+    }
+   ],
+   "oracle": [
+    "tests/test_asset_version.py::test_versions_follow_content_and_fail_closed"
+   ],
+   "note": "Перевірка версій ресурсів зелена при відсталих ?v=: браузер тримає старі медіа рік (immutable)."
+  },
+  {
    "id": "M-ASSIST-budget-before-slot",
    "task": "ASSISTANT",
    "edits": [
@@ -202,6 +217,111 @@
     "tests/test_assistant_budget_order.py"
    ],
    "note": "Бюджет списується до перевірки слота: відмови «зайнято» з'їдають денну межу звернень до моделі."
+  },
+  {
+   "id": "M-ASSIST-contact-in-state",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        state = {k: v for k, v in draft.items() if k != 'contact'}\n",
+     "replace": "        state = dict(draft)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_the_saved_contact_does_not_reach_the_model_in_the_state_line"
+   ],
+   "note": "Збережений у чернетці контакт іде до моделі в рядку стану заявки."
+  },
+  {
+   "id": "M-ASSIST-day-cap-off-by-one",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        if _day['n'] >= DAY_CAP:\n",
+     "replace": "        if _day['n'] > DAY_CAP:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant_budget_order.py::test_the_daily_cap_admits_exactly_day_cap_calls"
+   ],
+   "note": "Денна межа DAY_CAP пропускає ще одне платне звернення до моделі понад рішення власника."
+  },
+  {
+   "id": "M-ASSIST-history-unmasked",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "'content': mask(h['text'])[:800]}",
+     "replace": "'content': h['text'][:800]}"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_model_proposal_is_validated_and_its_reply_used"
+   ],
+   "note": "Номер телефону клієнта йде до мовної моделі (порушення інваріанта (3))."
+  },
+  {
+   "id": "M-ASSIST-llm-writes-summary",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "    if reply is None or not need:",
+     "replace": "    if reply is None:"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_the_summary_before_sending_is_built_from_fields_not_from_the_model"
+   ],
+   "note": "Підсумок перед надсиланням пише модель, а не поля: клієнт підтверджує текст, що розходиться із заявкою."
+  },
+  {
+   "id": "M-ASSIST-redirect-followed",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "build_opener(_NoRedirect, urllib.request.HTTPSHandler",
+     "replace": "build_opener(urllib.request.HTTPSHandler"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_the_api_key_does_not_follow_a_redirect"
+   ],
+   "note": "Запит до моделі йде за переадресацією разом із x-api-key: ключ отримує чужий хост."
+  },
+  {
+   "id": "M-ASSIST-refusal-accepted",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "        if resp.get('stop_reason') not in ('end_turn', None):\n            return None\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_a_refused_or_cut_answer_is_not_a_proposal_even_if_it_parses"
+   ],
+   "note": "Відповідь моделі з відмовою чи обрізана лімітом токенів приймається як пропозиція."
+  },
+  {
+   "id": "M-ASSIST-reply-length-cap",
+   "task": "ASSISTANT",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": "not 2 <= len(reply.strip()) <= 600:",
+     "replace": "not 2 <= len(reply.strip()) <= 6000:"
+    }
+   ],
+   "oracle": [
+    "tests/test_assistant.py::test_policy_rejects_an_overlong_reply"
+   ],
+   "note": "Довга відповідь моделі (простирадло, вкидання) проходить фільтр політики."
   },
   {
    "id": "M-AUTODEPLOY-count-not-names",
@@ -936,6 +1056,51 @@
    "oracle": [
     "tests/test_restore_cutpoints.py::test_orphaned_journal_without_its_database_never_reaches_the_new_generation"
    ]
+  },
+  {
+   "id": "M-DEPLOY-env-overwritten",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "mode=0o600, overwrite=False)",
+     "replace": "mode=0o600, overwrite=True)"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_install_is_idempotent_then_upgrade_and_rollback"
+   ],
+   "note": "Кожне розгортання затирає /etc/pbt-site/env шаблоном: секрети каналу доставки зникають, заявки не доходять у CRM."
+  },
+  {
+   "id": "M-DEPLOY-health-ignores-ok",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "ok = resp.status == 200 and json.loads(resp.read() or b'{}').get('ok') is True",
+     "replace": "ok = resp.status == 200"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_health_needs_ok_true_not_just_status_200"
+   ],
+   "note": "Health приймає будь-який 200: сервер, що сам звітує ok:false (зламана база), лишається наживо без відкату."
+  },
+  {
+   "id": "M-DEPLOY-rollback-budget-ignored",
+   "task": "OPS-DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "    within = elapsed <= ROLLBACK_BUDGET_S\n",
+     "replace": "    within = True\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_a_rollback_over_budget_is_reported_slow_and_fails"
+   ],
+   "note": "Відкат довший за бюджет 300 с звітує OK і код 0: порушення цілі відновлення не видно."
   },
   {
    "id": "M-ENV-file-path-ignored",
@@ -2313,6 +2478,21 @@
     "--test",
     "tests/quote_engine.test.cjs"
    ]
+  },
+  {
+   "id": "M-ROB-exception-counts-as-red",
+   "task": "CI-GATES",
+   "edits": [
+    {
+     "file": "tools/red_on_base.py",
+     "find": "        elif report.failed and isinstance(exc, (AssertionError, pytest.fail.Exception)):\n",
+     "replace": "        elif report.failed:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_red_on_base.py::test_an_exception_on_base_is_not_an_assertion"
+   ],
+   "note": "Гейт зараховує падіння тесту на базі винятком (AttributeError, ImportError) як доказ зміни."
   },
   {
    "id": "M-RUNNER-job-not-completed",
