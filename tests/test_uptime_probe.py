@@ -23,10 +23,11 @@ def _serve(handler):
     return srv, f'http://127.0.0.1:{srv.server_port}'
 
 
-def site(health=200, ok=True, home=200):
+def site(health=200, ok=True, home=200, health_body=None):
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
-            status, ctype, body = ((health, 'application/json', json.dumps({'ok': ok}).encode()) if self.path == '/api/health'
+            payload = json.dumps({'ok': ok} if health_body is None else health_body).encode()
+            status, ctype, body = ((health, 'application/json', payload) if self.path == '/api/health'
                                    else (home, 'text/html; charset=utf-8', b'<html>'))
             self.send_response(status); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(body)))
             self.end_headers(); self.wfile.write(body)
@@ -84,7 +85,8 @@ class FakeGitHub:
 def test_probe_sees_up_and_each_kind_of_down_with_retries_and_no_address_in_the_detail():
     m = _probe_module()
     waits = []
-    for kwargs, up in (({}, True), ({'health': 503}, False), ({'ok': False}, False), ({'home': 502}, False)):
+    for kwargs, up in (({}, True), ({'health': 503}, False), ({'ok': False}, False), ({'home': 502}, False),
+                       ({'health_body': []}, False), ({'health_body': None, 'ok': 'yes'}, False)):   # рецензія PR 185: не-об'єкт — збій, не виняток
         srv, url = site(**kwargs)
         try:
             ok, detail = m.probe(url, tries=3, wait=7, timeout=3, sleep=waits.append)
@@ -92,7 +94,7 @@ def test_probe_sees_up_and_each_kind_of_down_with_retries_and_no_address_in_the_
             srv.shutdown()
         assert ok is up, (kwargs, detail)
         assert '127.0.0.1' not in detail
-    assert waits == [7, 7] * 3                                     # три збої × дві паузи між трьома спробами
+    assert waits == [7, 7] * 5                                     # п'ять збоїв × дві паузи між трьома спробами
     ok, detail = m.probe('http://127.0.0.1:9', tries=1, timeout=1)   # нікого немає — збій з назвою помилки, не виняток
     assert ok is False and 'Error' in detail
 

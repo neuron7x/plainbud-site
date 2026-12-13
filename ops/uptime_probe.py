@@ -41,9 +41,10 @@ def probe(base, tries=TRIES, wait=WAIT_S, timeout=TIMEOUT_S, sleep=time.sleep):
         try:
             hs, _, hb = _get(base + '/api/health', timeout)
             try:
-                healthy = hs == 200 and json.loads(hb or b'{}').get('ok') is True
+                body = json.loads(hb or b'{}')
             except ValueError:
-                healthy = False
+                body = None
+            healthy = hs == 200 and isinstance(body, dict) and body.get('ok') is True   # рецензія PR 185: [] чи null — не здоров'я
             ps, ptype, _ = _get(base + '/', timeout)
             if healthy and ps == 200 and ptype.startswith('text/html'):
                 return True, f'спроба {n}: health 200, головна 200'
