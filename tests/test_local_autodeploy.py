@@ -157,3 +157,19 @@ def test_every_required_name_is_a_real_job_that_runs_on_push_to_main():
     missing = sorted(n for n in D.REQUIRED if n not in jobs)
     not_on_push = sorted(n for n in D.REQUIRED if n in jobs and not jobs[n])
     assert not missing and not not_on_push, {'немає такого job': missing, 'не біжить на push': not_on_push}
+
+
+def test_installed_units_that_drift_from_the_repo_are_reported_once_per_change(tmp_path):
+    """Аудит 13.12 (О1): юніти на хості розійшлися з репо — сторож рушія без WatchdogSec, сторож здоров'я без нового
+    кроку — і ніхто не знав. Тепер автодеплой щотакту звіряє й пише units_drift лише коли набір розбіжностей змінився."""
+    assert hasattr(D, 'drift_record'), 'автодеплой не звіряє юніти'
+    repo, live, state = tmp_path / 'repo', tmp_path / 'live', tmp_path / 'state'
+    (repo / 'ops' / 'systemd' / 'x.service.d').mkdir(parents=True); live.mkdir(); state.mkdir()
+    for name, body in (('a.service', b'A'), ('a.timer', b'T'), ('b.service', b'B'), ('notes.md', b'-')):
+        (repo / 'ops' / 'systemd' / name).write_bytes(body)
+    (live / 'a.service').write_bytes(b'A'); (live / 'a.timer').write_bytes(b'OLD')
+    assert D.drift_record(repo, state, live) == {'event': 'units_drift', 'units': ['a.timer', 'b.service (немає)']}
+    assert D.drift_record(repo, state, live) is None                       # той самий стан — нуль записів
+    (live / 'a.timer').write_bytes(b'T'); (live / 'b.service').write_bytes(b'B')
+    assert D.drift_record(repo, state, live) == {'event': 'units_in_sync'}
+    assert D.drift_record(repo, state, live) is None
