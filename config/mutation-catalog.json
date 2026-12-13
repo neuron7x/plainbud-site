@@ -1063,6 +1063,23 @@
    "note": "Тайли карти віддаються без межі одночасних відповідей на клієнта."
   },
   {
+   "id": "M-KARTA-SHEET-unknown-roads-silent",
+   "task": "KARTA-SHEET",
+   "edits": [
+    {
+     "file": "web/js/karta-sheet.mjs",
+     "find": "  if (t > LOCAL_T && kinds.unknown > 0)\n",
+     "replace": "  if (false)\n"
+    }
+   ],
+   "oracle": [
+    "node",
+    "--test",
+    "tests/karta_sheet.test.cjs"
+   ],
+   "note": "Маса понад 24 т на дорогах без номера — без застереження, хоча там може бути межа місцевих 24 т."
+  },
+  {
    "id": "M-KARTA-dims-invalid-becomes-typical",
    "task": "KARTA-INPUT",
    "edits": [
