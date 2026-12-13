@@ -353,3 +353,18 @@ def test_click_names_the_real_osm_surface_and_warns_when_the_truck_exceeds_a_pos
         assert pg.errors == [], pg.errors
     finally:
         c.close(); eng.close()
+
+
+def test_when_the_engine_gives_no_route_sheet_the_panel_says_the_route_is_unchecked(browser, srv, tmp_path):
+    """Аудит 13.12: рушій не дав листа (довгий маршрут понад межу trace, збій) — панель мовчала, і логіст бачив маршрут без
+    жодного застереження, наче перевірений. Тепер прямо: лист не побудовано, обмеження не перевірено."""
+    eng = Engine(fail_actions=('trace_attributes',))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        text = pg.locator('#ktPanel').inner_text()
+        assert 'Лист маршруту не побудовано' in text and 'не перевірено' in text, text
+        assert 'Державними дорогами' not in text
+    finally:
+        c.close(); eng.close()

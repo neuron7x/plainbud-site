@@ -109,7 +109,7 @@ def route(a, b, dims=None):
     return out
 
 
-SHEET_RUNS = 600            # ділянок у листі маршруту; довший маршрут — лист обрізано й це сказано (complete=False)
+SHEET_RUNS = 2500           # ділянок у листі маршруту (1170 км Полтава → Ужгород ≈ 1500); довший — лист обрізано й це сказано
 
 
 def sheet(shape):
@@ -135,10 +135,16 @@ def sheet(shape):
         else:
             runs.append({'way': way, 'from_km': km, 'km': length, 'class': e.get('road_class')})
         km += length
-    tags = road_tags_many([r['way'] for r in runs[:SHEET_RUNS]])
-    out = [{'way': r['way'], 'from_km': round(r['from_km'], 2), 'km': round(r['km'], 2), 'class': r['class'],
-            'osm': tags.get(r['way'])} for r in runs[:SHEET_RUNS]]
-    return {'km': round(km, 1), 'runs': out, 'complete': len(runs) <= SHEET_RUNS}
+    tags = road_tags_many([r['way'] for r in runs])
+    merged = []                                           # сусідні лінії з тими самими тегами й класом — одна ділянка листа:
+    for r in runs:                                        # 1170 км — 3645 ліній OSM, але значно менше різних ділянок
+        osm = tags.get(r['way'])
+        if merged and merged[-1]['osm'] == osm and merged[-1]['class'] == r['class'] and osm is not None:
+            merged[-1]['km'] += r['km']
+        else:
+            merged.append({'way': r['way'], 'from_km': r['from_km'], 'km': r['km'], 'class': r['class'], 'osm': osm})
+    out = [{**r, 'from_km': round(r['from_km'], 2), 'km': round(r['km'], 2)} for r in merged[:SHEET_RUNS]]
+    return {'km': round(km, 1), 'runs': out, 'complete': len(merged) <= SHEET_RUNS}
 
 
 def reach(text):
