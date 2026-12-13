@@ -271,6 +271,21 @@
    ]
   },
   {
+   "id": "M-CI-pytest-serial-again",
+   "task": "CI-SPEED",
+   "edits": [
+    {
+     "file": "Makefile",
+     "find": "PYTEST_WORKERS ?= 4\n",
+     "replace": "PYTEST_WORKERS ?= 0\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_ci_time_budget.py::test_the_gate_runs_pytest_in_parallel_with_the_plugin_named_explicitly"
+   ],
+   "note": "Гейт знову послідовний: 31 хв замість ≈9 на кожне злиття."
+  },
+  {
    "id": "M-CONTACTS-browser-drops-email-channel",
    "task": "WEB-07.T",
    "edits": [
