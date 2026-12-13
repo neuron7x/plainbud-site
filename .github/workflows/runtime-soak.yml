@@ -39,9 +39,16 @@ jobs:
           git diff --check HEAD^1 HEAD
           python -m compileall -q server/app.py tools/runtime_soak.py ops/backup.py
           python -m json.tool config/runtime-soak-budgets.json > /dev/null
-      - name: Real measured 30-minute synthetic soak (no field/production claims)
+      - name: Decide soak scope — full 1800 s when the PR touches what the soak measures (tools/soak_scope.py)
+        env:
+          PBT_EVENT: ${{ github.event_name }}
+          PBT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          python tools/runtime_soak.py --profile soak --duration-s 1800 \
+          if [ "$PBT_EVENT" = pull_request ]; then git fetch --no-tags --depth=1 origin "$PBT_BASE_SHA" || true; fi
+          python tools/soak_scope.py --event "$PBT_EVENT" --base "$PBT_BASE_SHA" --head HEAD --github-env "$GITHUB_ENV"
+      - name: Real measured synthetic soak (no field/production claims; push to main — always 1800 s)
+        run: |
+          python tools/runtime_soak.py --profile "$SOAK_PROFILE" --duration-s "$SOAK_DURATION" \
             --report artifacts/soak/soak-evidence.json
           test -s artifacts/soak/soak-evidence.json
           python - <<'PY'

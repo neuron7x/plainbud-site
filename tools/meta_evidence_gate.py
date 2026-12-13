@@ -36,7 +36,7 @@ ARTIFACT_TO_WORKFLOW = {
 }
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools import media_budget, security_receipt, supply_chain  # noqa: E402
+from tools import media_budget, security_receipt, soak_scope, supply_chain  # noqa: E402
 
 SHA = re.compile(r'[0-9a-f]{40}\Z')
 DIGEST = re.compile(r'[0-9a-f]{64}\Z')
@@ -147,17 +147,35 @@ def nearest(values, pct):
     return sorted(values)[math.ceil(len(values) * pct / 100) - 1]
 
 
-def verify_soak(data, budget, head):
+# Жорсткі нижні межі кожного профілю (тривалість с, прийнятих заявок, вибірок пам'яті на епоху) — незалежно від файла бюджетів:
+# розбавлений бюджет не може «узаконити» коротку витримку. smoke допускається лише там, де його вимагає soak_profile().
+SOAK_FLOORS = {'soak': (1800, 3000, 90), 'smoke': (8, 24, 1)}   # smoke: вибірка раз на 2 с, епоха ≈4 с (= verify_soak_evidence.py)
+_FROM_GIT = object()
+
+
+def soak_profile(kind, base, head, changed=_FROM_GIT, root=ROOT):
+    """Який профіль витримки доводить ціль: main (push/dispatch) — завжди 'soak'; PR — tools/soak_scope.scope за змінами
+    base..head, перерахованими тут із git, а не взятими з квитанції. Невідомий перелік — 'soak' (fail-closed)."""
+    if kind != 'pull_request':
+        return 'soak'
+    if changed is _FROM_GIT:
+        changed = soak_scope.changed_paths(base, head, cwd=root)
+    return soak_scope.scope('pull_request', changed)
+
+
+def verify_soak(data, budget, head, profile='soak'):
+    require(profile in SOAK_FLOORS, 'soak_profile')
+    floor_s, floor_n, floor_samples = SOAK_FLOORS[profile]
     require(data['schema'] == 'pbt-soak-evidence-v1', 'soak_schema')
-    require(data['source_sha'] == head and data['profile'] == 'soak', 'soak_head_profile')
+    require(data['source_sha'] == head and data['profile'] == profile, 'soak_head_profile')
     require(data['status'] == 'PASS' and data['violations'] == [], 'soak_report_failure')
     require(data['scope'] == 'synthetic_local_http_sqlite_not_production', 'soak_scope')
     require(data['field_inp'] == 'NOT_MEASURED', 'fake_field_inp')
     rules = budget['budgets']
     require(data['limits'] == rules, 'budget_drift')
-    n = num(data['accepted_leads'], 'accepted_leads', integer=True, min_value=3000)
-    duration = num(data['observed_duration_s'], 'duration', min_value=1800)
-    require(duration >= budget['soak']['minimum_duration_s'] and n >= budget['soak']['minimum_accepted'], 'diluted_soak')
+    n = num(data['accepted_leads'], 'accepted_leads', integer=True, min_value=floor_n)
+    duration = num(data['observed_duration_s'], 'duration', min_value=floor_s)
+    require(duration >= budget[profile]['minimum_duration_s'] and n >= budget[profile]['minimum_accepted'], 'diluted_soak')
     latency = data['api_latency_samples_ms']
     require(len(latency) == n, 'latency_sample_count')
     for v in latency:
@@ -172,7 +190,7 @@ def verify_soak(data, budget, head):
     require(len(parent) == len(child) == len(counts) == 2, 'memory_epoch_count')
     sums = []
     for p, c, k in zip(parent, child, counts):
-        require(len(p) == len(c) == len(k) and len(p) >= 90, 'memory_sample_coverage')
+        require(len(p) == len(c) == len(k) and len(p) >= floor_samples, 'memory_sample_coverage')
         for a,b,nc in zip(p,c,k):
             num(a,'parent_rss',integer=True,min_value=1)
             num(b,'child_rss',integer=True)
@@ -187,7 +205,8 @@ def verify_soak(data, budget, head):
         num(data[key], key, integer=True)
     require(data['rss_peak_kib'] == max_parent and data['rss_growth_max_kib'] == growth, 'parent_rss_provenance')
     require(data['tree_vm_rss_sum_peak_kib'] == max(sums), 'tree_rss_provenance')
-    require(data['observed_child_processes_peak'] == peak_children >= 1, 'child_process_provenance')
+    require(data['observed_child_processes_peak'] == peak_children and (peak_children >= 1 or profile == 'smoke'),
+            'child_process_provenance')   # 8 с smoke може не застати дочірній процес доставки (= verify_soak_evidence.py)
     require(data['resource_scope'] == 'sampled_server_plus_descendants_sum_vm_rss_not_cgroup_peak', 'resource_scope')
     require(max_parent <= rules['maximum_rss_kib'] and growth <= rules['maximum_rss_growth_kib_per_process']
             and max(sums) <= rules['maximum_tree_vm_rss_sum_kib']
@@ -205,7 +224,9 @@ def verify_soak(data, budget, head):
     for key in ('observed_distinct_leads', 'total_webhook_attempts', 'invalid_hmac',
                 'invalid_payloads', 'unexpected_transport_aborts', 'expected_crash_aborts'):
         num(crm[key], 'crm_' + key, integer=True)
-    require(crm['observed_distinct_leads'] == n and crm['total_webhook_attempts'] > n, 'crm_delivery_retry')
+    require(crm['observed_distinct_leads'] == n and crm['total_webhook_attempts'] >= n, 'crm_delivery')
+    if profile == 'soak':                                   # повтори й класи збоїв — властивість лише 30-хвилинної витримки
+        require(crm['total_webhook_attempts'] > n, 'crm_delivery_retry')
     require(all(crm[k] == 0 for k in ('invalid_hmac','invalid_payloads','unexpected_transport_aborts')), 'webhook_integrity')
     require(type(crm['expected_crash_aborts']) is int and 0 <= crm['expected_crash_aborts'] <= 4, 'crash_abort_bound')
     statuses = crm['http_status_counts']
@@ -215,8 +236,9 @@ def verify_soak(data, budget, head):
     require(sum(statuses.values()) == crm['total_webhook_attempts'] + crm['expected_crash_aborts']
             and statuses.get('400', 0) == crm['expected_crash_aborts']
             and statuses.get('200', 0) >= n, 'crm_counter_consistency')
-    require(all(crm['http_status_counts'].get(str(code), 0) > 0 for code in (408,429,503)), 'fault_classes_missing')
-    return {'duration_s': duration, 'accepted': n, 'api_p99_ms': data['api_p99_ms'],
+    if profile == 'soak':
+        require(all(crm['http_status_counts'].get(str(code), 0) > 0 for code in (408,429,503)), 'fault_classes_missing')
+    return {'profile': profile, 'duration_s': duration, 'accepted': n, 'api_p99_ms': data['api_p99_ms'],
             'tree_rss_peak_kib': max(sums), 'sampled_child_count_max': peak_children}
 
 
@@ -371,7 +393,8 @@ def policy_digest(*documents):
 
 
 def verify_manifest(meta, evidence_dir, policy, expected_head, expected_base, evidence_policy, required_tests,
-                    mutation_catalog, expected_repo='neuron7x/plainbud-site', *, source_locks=None, source_root=None):
+                    mutation_catalog, expected_repo='neuron7x/plainbud-site', *, source_locks=None, source_root=None,
+                    changed_paths=_FROM_GIT):
     require(SHA.fullmatch(expected_head) and SHA.fullmatch(expected_base), 'expected_sha_format')
     require(meta['schema'] == 'pbt-exact-head-evidence-matrix-v2', 'manifest_schema')
     require(meta['head_sha'] == expected_head and meta['base_sha'] == expected_base, 'manifest_sha_mismatch')
@@ -469,7 +492,11 @@ def verify_manifest(meta, evidence_dir, policy, expected_head, expected_base, ev
             shot_count+=verify_png(member(archives['visual'],'shots/'+filename), capture)
             names.add(filename)
         require(len(names)==32, 'screenshot_coverage')
-        soak=verify_soak(json_bytes(member(archives['soak'],'soak-evidence.json')),policy,expected_head)
+        soak_report=json_bytes(member(archives['soak'],'soak-evidence.json'))
+        required_profile=soak_profile(target['kind'],expected_base,expected_head,changed_paths)
+        # Повна витримка доводить більше за smoke — приймається завжди; smoke — лише коли обсяг змін його допускає.
+        soak=verify_soak(soak_report,policy,expected_head,
+                         'soak' if required_profile=='soak' or soak_report.get('profile')=='soak' else 'smoke')
         return {'schema':'pbt-exact-head-evidence-decision-v2','status':'PASS',
                 'head_sha':expected_head,'base_sha':expected_base,'target':target,
                 'repository':expected_repo,'policy_digest':policy_digest(policy,evidence_policy,required_tests),

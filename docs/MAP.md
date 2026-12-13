@@ -81,7 +81,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | Медіа сайту | `tools/media.py`, `tools/stock.py`, `tools/sr.py`, `tools/media_budget.py`, `tools/artifact_budget.py`, `tools/artifact_video_fit.py` |
 | Гейти зміни (розділ 9) | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/logistics_vectors.mjs`, `tools/dom_sinks.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
 | Докази й постачання | `tools/assurance_check.py`, `tools/meta_evidence_gate.py`, `tools/evidence_gate.py`, `tools/evidence_collect.py`, `tools/evidence_reconcile.py`, `tools/external_receipts.py`, `tools/supply_chain.py`, `tools/security_receipt.py` |
-| Виміри | `tools/shots.py`, `tools/compare_shots.py`, `tools/visual_contract.py`, `tools/perf_probe.py`, `tools/runtime_soak.py`, `tools/verify_soak_evidence.py` |
+| Виміри | `tools/shots.py`, `tools/compare_shots.py`, `tools/visual_contract.py`, `tools/perf_probe.py`, `tools/runtime_soak.py`, `tools/soak_scope.py`, `tools/verify_soak_evidence.py` |
 | Офлайн-відновлення відео (CUDA; у гейті не біжать, потрібні для `docs/PROVENANCE.md`) | `tools/cinema_checkpoint.py`, `tools/cinema_controls.py`, `tools/cinema_grade.py`, `tools/cinema_models.py`, `tools/cinema_pq.py`, `tools/cinema_splice.py`, `tools/cinema_verify.py`, `tools/field_cinema.py`, `tools/field_restore.py` |
 | JS-лінт і типи | `tools/js/package.json`, `tools/js/package-lock.json` (`make js`) |
 
@@ -139,7 +139,7 @@ Telegram. Заявка збережена до доставки; збій кан
    перезапускати до зеленого — червоне діагностувати з журналу.
 
 Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, храповик), `runtime-hardening.yml`,
-`runtime-soak.yml` (30 хв), `security-assurance.yml`, `visual-evidence.yml`, `evidence-closure.yml` — на кожен PR і
+`runtime-soak.yml` (30 хв на main і на PR, що чіпає вимірюване — `tools/soak_scope.py`; інакше 8 с), `security-assurance.yml`, `visual-evidence.yml`, `evidence-closure.yml` — на кожен PR і
 `main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `uptime.yml` — кожні 15 хв за розкладом
 збирає реліз `geo-*`.
 
