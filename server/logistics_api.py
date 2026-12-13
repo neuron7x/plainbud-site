@@ -120,10 +120,14 @@ def assess(body, geo):
         raise Refused(422, 'no_route', 'між точками немає шляху дорогами') from None
     truck_route = route.get('truck')
     sheet = L.summarize(truck_route.get('sheet') if truck_route else None, dims)
-    state_km = sheet['kinds']['state'] if sheet else None
+    # Обрізаний лист (server/geo.py: понад SHEET_RUNS ділянок, complete=false) — км державними відомі лише частково:
+    # плата з них була б заниженою, тож км і гривні — невідомі, а примітка каже чому (рецензія PR 191).
+    state_km = sheet['kinds']['state'] if sheet and sheet['complete'] else None
     fee_note = state['feeNote']
     if sheet is None:
         fee_note = 'листа маршруту немає — км державними дорогами невідомі, плату за маршрут не пораховано; ' + fee_note
+    elif not sheet['complete']:
+        fee_note = 'лист маршруту обрізано (задовгий) — км державними дорогами відомі не всі, плату за маршрут не пораховано; ' + fee_note
     elif sheet['kinds']['unknown'] > 0:
         fee_note = (f"{L._c(sheet['kinds']['unknown'])} км доріг без номера в OSM у плату не включено — "
                     'звірте з органом; ' + fee_note)

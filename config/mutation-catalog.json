@@ -1453,6 +1453,21 @@
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
+   "id": "M-LOGISTICS-API-no-shared-deadline",
+   "task": "LOGISTICS",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "                _geo.begin(GEO_DEADLINE_S)                  # один дедлайн на всі виклики рушія, як у /api/geo/* (рецензія PR 191)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_the_endpoint_runs_under_the_shared_map_deadline"
+   ],
+   "note": "Запит CRM тримає слоти рушія довше за спільний дедлайн карти."
+  },
+  {
    "id": "M-LOGISTICS-API-open-without-secret",
    "task": "LOGISTICS-API",
    "edits": [
@@ -1481,6 +1496,21 @@
     "tests/test_logistics_api.py::test_unsigned_or_wrongly_signed_requests_are_refused_before_any_computation"
    ],
    "note": "Підпис не перевіряється: будь-хто з мережі ганяє рушій від імені CRM."
+  },
+  {
+   "id": "M-LOGISTICS-API-truncated-sheet-priced",
+   "task": "LOGISTICS",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    state_km = sheet['kinds']['state'] if sheet and sheet['complete'] else None\n",
+     "replace": "    state_km = sheet['kinds']['state'] if sheet else None\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it"
+   ],
+   "note": "Обрізаний лист дає занижену плату за маршрут як остаточну."
   },
   {
    "id": "M-LOGISTICS-API-unknown-fields-accepted",

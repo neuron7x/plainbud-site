@@ -143,3 +143,35 @@ def test_the_reference_crm_client_speaks_the_contract_against_the_real_server(sr
         assert [a for a, _ in eng.seen if a == 'route'] == ['route', 'route']       # до рушія дійшов лише один запит (легковий + автопоїзд)
     finally:
         eng.close()
+
+
+def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it():
+    """Рецензія PR 191: обрізаний лист (complete=false) знає лише частину км державними — плата з них занижена.
+    Тоді state_km і гривні — None, а примітка пояснює чому. Повний лист — плата рахується."""
+    import types
+    import server.geo as real
+    import server.logistics_api as api
+    runs = [{'from_km': 0, 'km': 50.0, 'osm': {'ref': 'М-03', 'class': 'primary'}}]
+
+    def fake(complete):
+        g = types.SimpleNamespace(BadRequest=real.BadRequest, Unavailable=real.Unavailable, point=real.point)
+        g.truck = lambda dims: {'costing': 'truck'}
+        g.route = lambda a, b, routing: {'geodesic_km': 40, 'auto': {'km': 50, 'min': 40},
+                                         'truck': {'km': 50, 'min': 50, 'shape': 's', 'sheet': {'km': 50, 'runs': runs, 'complete': complete}}}
+        g.meta = lambda: {'osm_timestamp': 't', 'tiles_sha256': 'h'}
+        return g
+    whole = api.assess(BODY, fake(True))
+    assert whole['fee']['state_km'] == 50 and whole['fee']['uah'] is not None
+    cut = api.assess(BODY, fake(False))
+    assert cut['fee']['state_km'] is None and cut['fee']['uah'] is None
+    assert 'лист маршруту обрізано' in cut['fee']['note']
+
+
+def test_the_endpoint_runs_under_the_shared_map_deadline():
+    """Рецензія PR 191: без begin() кожен виклик рушія мав власні 6 с — маршрут, автопоїзд і лист разом виходили за
+    спільний бюджет GEO_DEADLINE_S і довше тримали слоти карти."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / 'server' / 'app.py').read_text(encoding='utf-8')
+    body = src[src.index('def logistics_assess'):]
+    body = body[:body.index('\n    def ', 1)]
+    assert body.index('_geo.begin(GEO_DEADLINE_S)') < body.index('_logistics_api.assess(body, _geo)')

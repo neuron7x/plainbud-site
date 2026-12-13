@@ -1358,6 +1358,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not _geo_slots.acquire(blocking=False):      # усі слоти рушія зайняті — негайна відмова, не черга
                 return self.geo_busy(503, who)
             try:
+                _geo.begin(GEO_DEADLINE_S)                  # один дедлайн на всі виклики рушія, як у /api/geo/* (рецензія PR 191)
                 code, out = 200, _logistics_api.assess(body, _geo)
             except _logistics_api.Refused as e:
                 code, out = e.code, {'ok': False, 'error': e.error, 'detail': e.detail}
