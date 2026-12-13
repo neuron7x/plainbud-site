@@ -11,6 +11,8 @@
   seo         robots.txt / sitemap.xml відповідно до config/business.json "url": null → ні відповіді 200 з
               абсолютною адресою (домену не вигадуємо); задано → robots містить Sitemap: <url>/sitemap.xml,
               sitemap містить <loc><url>…
+  intake      (з --db — ще й кількість рядків leads до й після однакова) POST /api/lead з порожньою формою і своїм Origin → 422 з полями помилок: обробник заявок живий і перевіряє
+              вхід; у базу нічого не пишеться (аудит 13.12, О4 — раніше зламаний прийом заявок проходив smoke)
   lead        (--lead) лише без каналу доставки в оточенні: POST /api/lead → 201 PBT-N; рядок N у SQLite,
               жодного outbox; потім цей рядок видаляється (smoke не лишає заявок). Канал є → відмова.
   public      (--public-url) по справжньому TLS через проксі: 200, рівно один CSP і HSTS, без Server;
@@ -135,6 +137,28 @@ def check_lead(base, db_path, env):
     return gone, f'status=201 id={lead_id} stored=yes outbox=0 removed={gone}'
 
 
+def _leads(db_path):
+    with closing(sqlite3.connect(f'file:{db_path}?mode=ro', uri=True, timeout=10)) as c:
+        return c.execute('SELECT count(*) FROM leads').fetchone()[0]
+
+
+def check_intake(base, db_path=None):
+    """Порожня форма → 422 з полями. З --db ще й доводить, що відмова нічого не записала (рецензія PR 172: регресія
+    «зберегти рядок, потім відповісти 422» інакше пройшла б, а наступна перевірка lead прибирає лише свій рядок)."""
+    before = _leads(db_path) if db_path else None
+    host = urlsplit(base).netloc
+    status, _, raw = fetch(base + '/api/lead', 'POST', b'{}', {'Content-Type': 'application/json', 'Origin': f'http://{host}', 'Host': host})
+    try:
+        reply = json.loads(raw or b'{}')
+    except ValueError:
+        reply = {}
+    ok = status == 422 and reply.get('error') == 'validation' and isinstance(reply.get('fields'), dict) and bool(reply['fields'])
+    if before is None:
+        return ok, f'status={status} error={reply.get("error")!r}'
+    after = _leads(db_path)
+    return ok and after == before, f'status={status} error={reply.get("error")!r} leads {before}→{after}'
+
+
 def check_public(public):
     status, headers, _ = fetch(public + '/')
     ok = (status == 200 and one(headers, 'Content-Security-Policy') is not None
@@ -158,7 +182,7 @@ def main(argv=None):
         ap.error('--public-url: https://<host> без шляху')
     base = args.base_url.rstrip('/')
     checks = {'health': lambda: check_health(base), 'home': lambda: check_home(base), 'hsts': lambda: check_hsts(base),
-              'seo': lambda: check_seo(base, site_url(args.business))}
+              'seo': lambda: check_seo(base, site_url(args.business)), 'intake': lambda: check_intake(base, args.db)}
     if args.lead:
         checks['lead'] = lambda: check_lead(base, args.db, os.environ)
     if args.public_url:

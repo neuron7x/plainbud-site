@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
+import secrets
 from pathlib import Path
 import signal
 import socket
@@ -50,6 +51,11 @@ class SyntheticCRM:
         self.expected_crash_aborts = 0
         self.unexpected_transport_aborts = 0
         self.crash_window = False
+        self.foreign_requests = 0
+        # Шлях із випадковим маркером: запит на інший шлях — не від сервера під виміром (той знає лише цю адресу), а
+        # від сторонього процесу, що випадково влучив у той самий вільний порт (наприклад, повтор доставки сервера з
+        # іншого тесту). Такий запит рахується окремо, а не як «невірний HMAC» нашого сервера (CI 12.12: hmac_failed).
+        self.hook_path = f'/hook/{secrets.token_hex(8)}'
         self.lock = threading.Lock()
         state = self
 
@@ -64,6 +70,12 @@ class SyntheticCRM:
                     pass  # The deliberately killed sender may have closed its socket.
 
             def do_POST(self):
+                if self.path != state.hook_path:
+                    with state.lock:
+                        state.foreign_requests += 1
+                    self.close_connection = True
+                    self.reply(404)
+                    return
                 try:
                     length = int(self.headers.get('Content-Length') or 0)
                 except ValueError:
@@ -130,7 +142,7 @@ class SyntheticCRM:
 
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.server.daemon_threads = True
-        self.url = f'http://127.0.0.1:{self.server.server_address[1]}/hook'
+        self.url = f'http://127.0.0.1:{self.server.server_address[1]}{self.hook_path}'
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
@@ -142,7 +154,8 @@ class SyntheticCRM:
                     'invalid_hmac': self.bad_signatures,
                     'invalid_payloads': self.bad_payloads,
                     'expected_crash_aborts': self.expected_crash_aborts,
-                    'unexpected_transport_aborts': self.unexpected_transport_aborts}
+                    'unexpected_transport_aborts': self.unexpected_transport_aborts,
+                    'foreign_requests': self.foreign_requests}
 
     def stop(self):
         self.server.shutdown()

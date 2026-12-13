@@ -360,7 +360,7 @@ def test_smoke_passes_against_real_server_and_leaves_no_lead(server):
                          env=env, capture_output=True, text=True, timeout=60)
     report = json.loads(run.stdout)
     assert run.returncode == 0, report
-    assert set(report['checks']) == {'health', 'home', 'hsts', 'seo', 'lead'}
+    assert set(report['checks']) == {'health', 'home', 'hsts', 'seo', 'intake', 'lead'}
     assert 'stored=yes' in report['checks']['lead']['detail']
     with sqlite3.connect(server['db']) as c:
         assert c.execute('SELECT count(*) FROM leads').fetchone()[0] == before
@@ -384,6 +384,14 @@ def _serve(routes):
             self.end_headers()
             self.wfile.write(body)
 
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('Content-Length') or 0))
+            status, headers, body = routes.get('POST ' + self.path.split('?')[0], (404, [], b''))
+            self.send_response(status)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def log_message(self, *args):
             pass
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
@@ -391,6 +399,7 @@ def _serve(routes):
     return srv
 
 
+INTAKE_OK = (422, [], b'{"ok": false, "error": "validation", "fields": {"contact": "required"}}')
 GOOD_HTML = [('Content-Type', 'text/html'), ('Content-Security-Policy', "default-src 'self'"),
              ('X-Content-Type-Options', 'nosniff'), ('Strict-Transport-Security', 'max-age=63072000')]
 
@@ -403,9 +412,13 @@ GOOD_HTML = [('Content-Type', 'text/html'), ('Content-Security-Policy', "default
                           + [('Strict-Transport-Security', 'max-age=15552000')], b'<html>')}, {'hsts'}),
     ('health_503', {'/api/health': (503, [], b'{"ok": false}')}, {'health'}),
     ('robots_invents_domain', {'/robots.txt': (200, [], b'Sitemap: https://guess.example/sitemap.xml')}, {'seo'}),
+    # аудит 13.12, О4: зламаний прийом заявок мусить червонити smoke
+    ('intake_500', {'POST /api/lead': (500, [], b'{"ok": false}')}, {'intake'}),
+    ('intake_accepts_empty_form', {'POST /api/lead': (201, [], b'{"ok": true, "ref": "PBT-000001"}')}, {'intake'}),
+    ('intake_without_fields', {'POST /api/lead': (422, [], b'{"ok": false, "error": "validation"}')}, {'intake'}),
 ])
 def test_smoke_reddens_on_each_broken_property(name, routes, failing, tmp_path):
-    base_routes = {'/': (200, GOOD_HTML, b'<html>'), '/api/health': (200, [], b'{"ok": true}')}
+    base_routes = {'/': (200, GOOD_HTML, b'<html>'), '/api/health': (200, [], b'{"ok": true}'), 'POST /api/lead': INTAKE_OK}
     srv = _serve({**base_routes, **routes})
     business = tmp_path / 'business.json'
     business.write_text('{"url": null}', encoding='utf-8')
@@ -421,7 +434,7 @@ def test_smoke_reddens_on_each_broken_property(name, routes, failing, tmp_path):
 
 def test_smoke_requires_robots_and_sitemap_once_a_domain_is_set(tmp_path):
     url = 'https://synthetic-owner-site.com.ua'
-    good = {'/': (200, GOOD_HTML, b'<html>'), '/api/health': (200, [], b'{"ok": true}'),
+    good = {'/': (200, GOOD_HTML, b'<html>'), '/api/health': (200, [], b'{"ok": true}'), 'POST /api/lead': INTAKE_OK,
             '/robots.txt': (200, [], f'Sitemap: {url}/sitemap.xml\n'.encode()),
             '/sitemap.xml': (200, [], f'<urlset><url><loc>{url}/</loc></url></urlset>'.encode())}
     business = tmp_path / 'business.json'
@@ -434,3 +447,61 @@ def test_smoke_requires_robots_and_sitemap_once_a_domain_is_set(tmp_path):
         finally:
             srv.shutdown()
         assert run.returncode == expected, run.stdout
+
+
+def test_the_server_unit_set_carries_the_map_engine_with_the_site_identity_and_the_installer_paths():
+    """Аудит 12.12 (Т1): на сервері під системним менеджером рушія карти не було — ні юніта, ні шляху встановлення
+    даних, тож /karta/ відповідала б 503. Юніт рушія — у наборі розгортання, з ідентичністю й каталогом стану сайту;
+    інсталятор геоданих у режимі --system пише саме туди й не потребує gh."""
+    import ops.geo.install as geo_install
+    assert 'plainbud-geo.service' in deploy.UNITS and hasattr(geo_install, 'SYSTEM_DIR')
+    unit = _service('plainbud-geo.service')
+    svc = unit['Service']
+    assert (svc['DynamicUser'], svc['User'], svc['Group'], svc['StateDirectory']) == ('yes', 'pbt-site', 'pbt-site', 'pbt-site')
+    assert svc['WorkingDirectory'] == '/opt/pbt-site/current' and svc['Type'] == 'notify' and svc['WatchdogSec'] == '90'
+    data = str(geo_install.SYSTEM_DIR)
+    assert data == '/var/lib/pbt-site/geo'
+    assert unit['Unit']['ConditionPathExists'] == f'{data}/valhalla_tiles.tar'
+    assert svc['ExecStart'] == f'{data}/venv/bin/python ops/geo/engine.py --tiles {data}/valhalla_tiles.tar --parallel 2'
+    assert svc['IPAddressDeny'] == 'any' and svc['IPAddressAllow'] == 'localhost'
+    assert 'PBT_DATA_DIR=%S/pbt-site' in (SYSTEM / 'pbt-site.service').read_text(encoding='utf-8')   # сайт читає <стан>/geo
+    assert geo_install.restart_command(True) == ['systemctl', 'restart', 'plainbud-geo.service']
+    assert geo_install.restart_command(False) == ['systemctl', '--user', 'try-restart', 'plainbud-geo.service']
+    source = (ROOT / 'ops/deploy/deploy.py').read_text(encoding='utf-8')
+    assert "'enable', '--quiet', 'pbt-site.service', 'plainbud-geo.service'" in source
+
+
+def test_smoke_intake_with_a_database_reddens_when_a_refused_form_is_still_stored(tmp_path):
+    """Рецензія PR 172: сервер відповідає правильним 422, але встигає записати рядок — з --db smoke це бачить."""
+    import sqlite3
+    db_path = tmp_path / 'leads.db'
+    with sqlite3.connect(db_path) as c:
+        c.execute('CREATE TABLE leads (id INTEGER PRIMARY KEY, type TEXT)')
+
+    class Leaky(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('Content-Length') or 0))
+            with sqlite3.connect(db_path) as c:
+                c.execute("INSERT INTO leads(type) VALUES ('other')")       # регресія: спершу записати, потім відмовити
+            body = INTAKE_OK[2]
+            self.send_response(422); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Leaky)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    import inspect
+    check = getattr(_smoke_module(), 'check_intake', None)
+    assert check is not None and 'db_path' in inspect.signature(check).parameters, 'intake не вміє судити базу'
+    try:
+        ok, detail = check(f'http://127.0.0.1:{srv.server_port}', db_path)
+    finally:
+        srv.shutdown()
+    assert ok is False and 'leads 0→1' in detail, detail
+
+
+def _smoke_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('smoke_for_test', _exists(SMOKE))
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    return module

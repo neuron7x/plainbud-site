@@ -5,7 +5,8 @@
 
 Крок (таймер plainbud-site-autodeploy.timer, кожні 5 хв; ідемпотентно — та сама ціль = нуль записів і перезапусків):
   1. git fetch origin main; ціль = origin/main. Ціль = HEAD → вихід 0.
-  2. Ворота: усі check-runs цілі завершені й success/skipped/neutral (≥ MIN_RUNS). Ще йдуть → 0 (наступний такт);
+  2. Ворота: кожна обов'язкова перевірка (REQUIRED, за іменем) є, і всі check-runs цілі завершені success/skipped/neutral.
+     Якоїсь обов'язкової ще немає чи щось іде → 0 (наступний такт);
      червоні → «blocked» у журнал (раз на SHA; перезапуск CI до зеленого — викотиться), 0.
   3. checkout --detach ціль → restart → health + smoke (ops/deploy/smoke.py) до HEALTH_WAIT_S.
      Збій → checkout попереднього SHA → restart → health; журнал «rolled_back», код 1.
@@ -23,7 +24,20 @@ import time
 
 REPO = 'neuron7x/plainbud-site'
 UNIT = 'pbt-site.service'
-MIN_RUNS = 6
+# Обов'язкові перевірки ruleset main, що виконуються й на push у main (решта трьох — лише на PR: база, red-on-base, храповик).
+# Раніше ворота рахували кількість (≥ 6 з 12): шість ранніх зелених при ще не зареєстрованих повільних — викатка (аудит 13.12, О6).
+# tests/test_local_autodeploy.py звіряє кожне ім'я з job у .github/workflows, що біжить на push.
+REQUIRED = frozenset({
+    'Adversarial HTTP → CRM/HMAC invariants',
+    'SHA-pinned pip-audit / OSV → immutable receipt',
+    'Fail-closed AST policy / server + ops',
+    'Pinned broad scanner, SBOM, provenance receipt',
+    'Native contracts → full gate → offline bundles / lab metrics',
+    'Offline evidence verifier → positive + adversarial mutation controls',
+    'Critical fault catalog + assurance decision',
+    '1800s+ real socket / SQLite / RSS / HMAC fault-injection',
+    'Independent visual proofs → 2 themes × 6 viewports → SHA-256',
+})
 OK = {'success', 'skipped', 'neutral'}
 HEALTH_WAIT_S = 45
 GUARD = Path.home() / '.local/state/pbt-power-guard/stopped.json'
@@ -34,10 +48,12 @@ def run(cmd, cwd=None, timeout=120):
 
 
 def gate(runs):
-    """check-runs → 'green' | 'pending' | 'red'. Порожньо або замало — 'pending' (CI ще не стартував)."""
-    if any(r.get('status') != 'completed' for r in runs) or len(runs) < MIN_RUNS:
+    """check-runs → 'green' | 'pending' | 'red'. Немає якоїсь обов'язкової за іменем — 'pending' (CI ще не дійшов)."""
+    if any(r.get('status') != 'completed' for r in runs):
         return 'pending'
-    return 'green' if all(r.get('conclusion') in OK for r in runs) else 'red'
+    if not all(r.get('conclusion') in OK for r in runs):
+        return 'red'
+    return 'green' if REQUIRED <= {r.get('name') for r in runs} else 'pending'
 
 
 def check_runs(sha):
@@ -60,11 +76,31 @@ def verify(checkout):
         time.sleep(2)
 
 
+ENGINE_UNIT = 'plainbud-geo.service'
+ENGINE_FILES = ('ops/geo/engine.py', 'ops/geo/notify.py')     # код рушія карти: змінився — рушій мусить перезапуститися
+
+
+def engine_changed(checkout, old, new):
+    """Чи змінився код рушія карти між двома ревізіями. Невідомо (немає старої ревізії) — так: краще зайвий перезапуск."""
+    if not old:
+        return True
+    out = run(['git', 'diff', '--name-only', old, new, '--', *ENGINE_FILES], cwd=checkout)
+    return out.returncode != 0 or bool(out.stdout.strip())
+
+
 def activate(checkout, sha):
+    """13.12: перезапускався лише сайт, а рушій карти (окремий юніт) працював зі старим кодом із 11.12 — нова дія
+    trace_attributes не існувала, і лист маршруту на живому не будувався. Тепер змінений код рушія — try-restart рушія
+    (лише якщо він уже працює; без даних юніт стоїть за умовою)."""
+    old = run(['git', 'rev-parse', 'HEAD'], cwd=checkout).stdout.strip()
     for cmd in (['git', 'checkout', '-q', '--detach', sha], ['systemctl', '--user', 'restart', UNIT]):
         out = run(cmd, cwd=checkout)
         if out.returncode:
             return False, f'{cmd[0]}: {out.stderr.strip()[:200]}'
+    if engine_changed(checkout, old, sha):
+        out = run(['systemctl', '--user', 'try-restart', ENGINE_UNIT], cwd=checkout)
+        if out.returncode:                                   # рецензія PR 170: рушій не піднявся — викатка не вдалася, відкат
+            return False, f'{ENGINE_UNIT}: {out.stderr.strip()[:200]}'
     return verify(checkout)
 
 

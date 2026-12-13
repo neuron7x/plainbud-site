@@ -1,12 +1,17 @@
 # ПЛЕЙНБУД — публічний сайт. Python 3.10+, stdlib-сервер; тести: pytest + playwright (chromium) + axe.
 PY ?= python3
 PORT ?= 4180
+# Паралельний pytest: файл тестів цілком на одному воркері (--dist loadfile — спільні фікстури файлу не діляться між процесами).
+# PYTEST_WORKERS=0 — послідовно, як раніше. Плагіни — лише явні, як у CI (PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 і вдома):
+# інакше вдома xdist реєструвався б двічі — автозавантаженням і через -p.
+PYTEST_WORKERS ?= 4
+PYTEST_PAR = $(if $(filter 0,$(PYTEST_WORKERS)),,-p xdist.plugin -n $(PYTEST_WORKERS) --dist loadfile)
 
 run:            ## сайт + API заявок: http://127.0.0.1:$(PORT)/
 	PORT=$(PORT) $(PY) server/app.py
 
 test:           ## API + безпека + браузер (3 в'юпорти) + WCAG 2.2 AA (axe)
-	$(PY) -m pytest -q -p no:cacheprovider
+	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PY) -m pytest -q -p no:cacheprovider $(PYTEST_PAR)
 
 test-api:       ## лише API/безпека
 	$(PY) -m pytest -q -p no:cacheprovider tests/test_api.py tests/test_leads.py tests/test_hardening.py
@@ -40,7 +45,7 @@ accept:         ## engineering acceptance from real artifact ZIPs: make accept E
 
 js:             ## статичний аналіз JS: ESLint (recommended + Mozilla no-unsanitized), TypeScript checkJs strict, property-тести ядер
 	cd tools/js && npm ci --ignore-scripts --no-audit --no-fund && npm audit signatures && npm run check
-	node --test tests/quote_engine.test.cjs tests/blueprint_geometry.test.cjs tests/dom_factory.test.cjs tests/motion_physics.test.cjs tests/frame_clock.test.cjs tests/karta_norms.test.cjs tests/karta_travel.test.cjs tests/karta_road.test.cjs
+	node --test tests/quote_engine.test.cjs tests/blueprint_geometry.test.cjs tests/dom_factory.test.cjs tests/motion_physics.test.cjs tests/frame_clock.test.cjs tests/karta_norms.test.cjs tests/karta_travel.test.cjs tests/karta_road.test.cjs tests/karta_bridge.test.cjs tests/karta_axles.test.cjs tests/karta_sheet.test.cjs
 
 sky:            ## палітра «небо над Полтавою і вода»: блок у site.css мусить відповідати моделі tools/sky.py (fail-closed)
 	$(PY) tools/sky.py --check
