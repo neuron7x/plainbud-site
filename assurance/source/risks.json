@@ -57,7 +57,7 @@
     "id": "R04",
     "reason": "2xx response is transport outcome, not business processing receipt",
     "severity": "P1",
-    "source": "server/delivery_transport.py::main;server/app.py::deliver_due",
+    "source": "server/delivery_transport.py::main;server/outbox.py::deliver_due",
     "source_ids": [
       "OWASP-ASVS"
     ],

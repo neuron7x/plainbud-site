@@ -91,6 +91,7 @@ def test_channel_names_are_the_ones_the_server_gives():
     spec = importlib.util.spec_from_file_location('outbox_repair_probe', TOOL)
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
-    server = (ROOT / 'server' / 'app.py').read_text(encoding='utf-8')
-    body = server.split('def channels():', 1)[1].split('\nclass ', 1)[0]
+    outbox = ROOT / 'server' / 'outbox.py'
+    assert outbox.is_file(), 'server/outbox.py відсутній (канали доставки — там, аудит №11)'
+    body = outbox.read_text(encoding='utf-8').split('def channels():', 1)[1].split('\nclass ', 1)[0]
     assert sorted(re.findall(r"out\.append\('(\w+)'\)", body)) == sorted(tool.CHANNELS) == ['telegram', 'webhook']

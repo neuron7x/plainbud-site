@@ -69,9 +69,9 @@ spec = importlib.util.spec_from_file_location('pbt_heartbeat_backlog_probe', Pat
 app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(app)
 assert app._schema_ok.is_set()
-app.DELIVERY_HEARTBEAT_INTERVAL_S = 1
-app.DELIVERY_POLL_S = 0.1
-app.DELIVERY_CONCURRENCY = 4
+app._outbox.DELIVERY_HEARTBEAT_INTERVAL_S = 1
+app._outbox.DELIVERY_POLL_S = 0.1
+app._outbox.DELIVERY_CONCURRENCY = 4
 
 with sqlite3.connect(app.DB) as conn:
     for i in range(51):
@@ -89,7 +89,7 @@ def stubbed_outbound(row):
         release.wait(timeout=8)
     return None, False
 
-app._attempt_delivery = stubbed_outbound
+app._outbox._attempt_delivery = stubbed_outbound
 worker = threading.Thread(target=app.delivery_worker, name='probe-delivery', daemon=True)
 worker.start()
 try:

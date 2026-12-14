@@ -689,7 +689,7 @@
       "R20"
     ],
     "source_paths": [
-      "server/app.py::_safe_outbound_url",
+      "server/outbox.py::_safe_outbound_url",
       "server/delivery_transport.py::safe_outbound_url",
       "server/delivery_transport.py::RejectRedirect"
     ],
@@ -728,7 +728,7 @@
     ],
     "source_paths": [
       "server/delivery_transport.py",
-      "server/app.py::deliver_due"
+      "server/outbox.py::deliver_due"
     ],
     "standards": [
       "HTTP",
