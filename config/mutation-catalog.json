@@ -1692,6 +1692,66 @@
    "note": "Маса понад 24 т на дорогах без номера — без застереження, хоча там може бути межа місцевих 24 т."
   },
   {
+   "id": "M-KARTA-axle-count-above-nine",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "const NEW_AXLE = [8, 1.31, true, true], AXLES_MAX = 9;",
+     "replace": "const NEW_AXLE = [8, 1.31, true, true], AXLES_MAX = 15;"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
+   ],
+   "note": "Кількість осей не обмежена зверху 9: схема з 10+ осями, для якої таблиця ПДР 22.5 межі не дає, виглядає підтримуваною."
+  },
+  {
+   "id": "M-KARTA-axle-count-below-two",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "Math.min(AXLES_MAX, Math.max(2, Math.round",
+     "replace": "Math.min(AXLES_MAX, Math.max(1, Math.round"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
+   ],
+   "note": "Одна вісь проходить як схема автопоїзда: вердикт і плата рахуються для неможливої схеми."
+  },
+  {
+   "id": "M-KARTA-axle-group-over-not-red",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "el('li', g.limit == null || g.overPct > 0 ? 'is-permit' : 'is-local', describeGroup(g))",
+     "replace": "el('li', g.limit == null ? 'is-permit' : 'is-local', describeGroup(g))"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
+   ],
+   "note": "Група осей понад норму показана як звичайна: перевищення видно лише з числа, без позначки дозволу."
+  },
+  {
+   "id": "M-KARTA-axle-sum-not-routed",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "mass.value = String(r.mass); $('ktDims').dispatchEvent(new Event('change'));",
+     "replace": "mass.value = String(r.mass);"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_an_axle_edit_sends_the_new_axle_sum_to_the_engine_for_the_chosen_point"
+   ],
+   "note": "Сума осей потрапляє в поле маси, але маршрут не перераховується: панель і рушій лишаються зі старою масою."
+  },
+  {
    "id": "M-KARTA-dims-invalid-becomes-typical",
    "task": "KARTA-INPUT",
    "edits": [
@@ -1707,6 +1767,51 @@
     "tests/karta_norms.test.cjs"
    ],
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
+  },
+  {
+   "id": "M-KARTA-eur-change-ignored",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "axBox.addEventListener('change', axlesEdited); $('ktEur').addEventListener('change', axles);",
+     "replace": "axBox.addEventListener('change', axlesEdited);"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
+   ],
+   "note": "Новий курс євро не перераховує плату: гривні лишаються за старим курсом або їх немає зовсім."
+  },
+  {
+   "id": "M-KARTA-mass-overweight-field-unwarned",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "if (dims.t != null && Math.abs(dims.t - r.mass) > 1e-9)",
+     "replace": "if (dims.t != null && r.mass - dims.t > 1e-9)"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
+   ],
+   "note": "Маса в габаритах більша за суму осей — розбіжність мовчить: маршрут рахується за іншим автопоїздом, ніж осі."
+  },
+  {
+   "id": "M-KARTA-no-route-as-outage",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "rt.reason && rt.reason.message === 'no_route' ?",
+     "replace": "rt.reason && rt.reason.message === 'no-route' ?"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_a_point_the_engine_cannot_reach_by_any_road_is_named_as_such_not_as_an_outage"
+   ],
+   "note": "Точку без проїзної дороги панель називає тимчасовим збоєм: логіст чекає замість обрати іншу точку."
   },
   {
    "id": "M-KARTA-no-sheet-silent",
@@ -1807,6 +1912,36 @@
     "tests/karta_road.test.cjs"
    ],
    "note": "maxweight=3500 (кілограми як тонни) показується як «3500 т», і 40 т «проходить» (аудит 12.12)."
+  },
+  {
+   "id": "M-KARTA-sheet-cut-unsaid",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "${sh.complete ? '' : 'Лист скорочено: маршрут довший за межу. '}",
+     "replace": "${''}"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_the_route_sheet_lists_issues_by_kilometre_and_says_when_it_was_cut"
+   ],
+   "note": "Обрізаний лист не каже, що скорочений: хвіст маршруту без перевірки виглядає чистим."
+  },
+  {
+   "id": "M-KARTA-sheet-issues-dropped",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "      if (sh.issues.length) {\n        const ul = el('ul', 'kt-norms kt-road-warn');\n        ul.append(...sh.issues",
+     "replace": "      if (false) {\n        const ul = el('ul', 'kt-norms kt-road-warn');\n        ul.append(...sh.issues"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_the_route_sheet_lists_issues_by_kilometre_and_says_when_it_was_cut"
+   ],
+   "note": "Лист маршруту без застережень: обмеження на шляху автопоїзда знайдено, але не показано."
   },
   {
    "id": "M-KARTA-speed-field-falls-back",
