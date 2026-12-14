@@ -1712,8 +1712,8 @@
    "edits": [
     {
      "file": "web/js/karta.js",
-     "find": "Math.min(AXLES_MAX, Math.max(2, Math.round",
-     "replace": "Math.min(AXLES_MAX, Math.max(1, Math.round"
+     "find": "Math.min(AXLES_MAX, Math.max(2, v))",
+     "replace": "Math.min(AXLES_MAX, Math.max(1, v))"
     }
    ],
    "oracle": [
