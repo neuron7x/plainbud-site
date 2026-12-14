@@ -421,6 +421,10 @@ def test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_
         assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 17")
         pg.locator('#ktAxleCount').fill('2'); pg.locator('#ktAxleCount').blur()          # одиночний двовісний: межа 18 т
         assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('з 18 т')"), out.inner_text()
+        pg.locator('#ktAxleCount').fill('9'); pg.locator('#ktAxleCount').blur()
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 17")
+        pg.locator('#ktAxleCount').fill('0'); pg.locator('#ktAxleCount').blur()          # 14.12: «0» → мінімум 2, а не типові 6
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 3"), pg.locator('#ktAxles input[type=number]').count()
         assert pg.errors == [] or all('/api/geo/' in e for e in pg.errors), pg.errors
     finally:
         c.close()
