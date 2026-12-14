@@ -815,8 +815,8 @@
    "obligation_id": "NET-01",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py::_HeaderDeadlineReader",
-    "server/app.py::_Slice",
+    "server/httpio.py::_HeaderDeadlineReader",
+    "server/httpio.py::_Slice",
     "server/app.py::Handler.setup",
     "server/app.py::Handler.handle_one_request",
     "server/app.py::Handler._disarm",
