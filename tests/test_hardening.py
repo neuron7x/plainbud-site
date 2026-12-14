@@ -522,7 +522,9 @@ def _direct_refusals(port):
 
 def test_one_direct_peer_holds_at_most_conn_per_client_connections_and_releases_them(srv):
     assert 'CONN_PER_CLIENT=' in (ROOT / 'config' / 'env.template').read_text(encoding='utf-8'), 'стелі з\'єднань на клієнта немає'
-    s = srv(CONN_PER_CLIENT=str(CONN_N), TRUST_PROXY='', DELIVERY_WORKER='0')
+    # HEADER_TIMEOUT=60: тримані з'єднання без байтів сервер тихо закриває після дедлайну заголовків (типово 10 с) — на
+    # повільному раннері це траплялось до перевірки нижче (main 7b06ae8 / PR 212: «закрито з'єднання в межах стелі»).
+    s = srv(CONN_PER_CLIENT=str(CONN_N), TRUST_PROXY='', DELIVERY_WORKER='0', HEADER_TIMEOUT='60')
     held = _open(s.port, CONN_N)
     try:
         extra = _open(s.port, 1)[0]
