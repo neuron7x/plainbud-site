@@ -295,7 +295,7 @@
     "id": "R17",
     "reason": "Limits are per interpreter; multi-process production requires explicit policy or shared coordination",
     "severity": "P2",
-    "source": "server/app.py::LIMITS;server/app.py::RATE_IP_CAP;server/app.py::RATE_OVERFLOW_CAP;server/app.py::_prune;server/app.py::rate_identity;server/app.py::_touch;server/app.py::rate_ok;server/app.py::rate_commit",
+    "source": "server/ratelimit.py::LIMITS;server/ratelimit.py::RATE_IP_CAP;server/ratelimit.py::RATE_OVERFLOW_CAP;server/ratelimit.py::_prune;server/app.py::rate_identity;server/ratelimit.py::_touch;server/app.py::rate_ok;server/app.py::rate_commit",
     "source_ids": [
       "OWASP-ASVS"
     ],
