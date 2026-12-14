@@ -32,10 +32,11 @@
 
 | Файл | Відповідальність |
 |---|---|
-| `server/app.py` | HTTP-кадрування й дедлайни, статика, медіа Range, `/api/lead`, `/api/assist`, `/api/geo/*`, `/api/health`, SQLite. Стан процесу — тут, у `server/ratelimit.py` і `server/outbox.py` |
+| `server/app.py` | HTTP-кадрування й дедлайни, статика, медіа Range, `/api/lead`, `/api/assist`, `/api/geo/*`, `/api/health`, шлях бази й порядок старту (лок, потім міграція). Стан процесу — тут, у `server/ratelimit.py`, `server/outbox.py` і `server/store.py` |
 | `server/ratelimit.py` | Квоти на ідентичність клієнта (IPv6 — /64): два обмежені яруси й агрегат мережі; стан у пам'яті процесу, RATE_* — з оточення після `load_env()` |
 | `server/httpio.py` | Ввід-вивід HTTP без стану: читач сокета з абсолютним дедлайном заголовків і тіла, `PerClient`, тіло 206 з дедлайном (`_Slice`), версія вмісту статики; межі MEDIA_*/CONN_*/GEO_* і екземпляри лічильників — у `server/app.py` |
 | `server/outbox.py` | Сталий outbox: канали, одна спроба (`send`), пакет із повторами (`deliver_due`), воркер і його пульс; DELIVERY_* — з оточення після `load_env()`; сховище й бренд передає `server/app.py`; тести підміняють імена в `app._outbox` |
+| `server/store.py` | Сховище: з'єднання SQLite з обов'язковими PRAGMA (`db`), адитивна міграція і її фоновий повтор, лок «один процес на базу»; шлях DB передає `server/app.py`; тести підміняють міграцію в `app._store` |
 | `server/domain.py` | Чиста валідація заявки: словники й межі довжин контракту з CRM |
 | `server/assistant.py` | Асистент заявок: правила + необов'язковий LLM (`docs/ASSISTANT.md`) |
 | `server/geo.py`, `server/geodesy.py` | Фасад карти: валідація, запити до рушія, файли геоданих; геодезія WGS84 |
@@ -150,7 +151,7 @@ Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, х
 
 | Тема | Код | Тести | Документ |
 |---|---|---|---|
-| Заявка, доставка | `server/app.py`, `server/outbox.py`, `server/domain.py`, `server/delivery_transport.py` | `tests/test_leads.py`, `tests/test_api.py`, `tests/test_outbox_state_machine.py`, `tests/test_server_outbox_module.py` | `docs/ASSURANCE.md` |
+| Заявка, доставка | `server/app.py`, `server/store.py`, `server/outbox.py`, `server/domain.py`, `server/delivery_transport.py` | `tests/test_leads.py`, `tests/test_api.py`, `tests/test_outbox_state_machine.py`, `tests/test_server_outbox_module.py`, `tests/test_server_store_module.py` | `docs/ASSURANCE.md` |
 | HTTP-межі, квоти | `server/app.py`, `server/httpio.py`, `server/ratelimit.py` | `tests/test_http_protocol.py`, `tests/test_hardening.py`, `tests/test_media_slowloris.py`, `tests/test_rate_resource_bound.py`, `tests/test_server_ratelimit_module.py`, `tests/test_server_httpio_module.py` | `docs/HTTP_SOURCE_INTEGRITY.md` |
 | Асистент | `server/assistant.py`, `web/js/assistant.js` | `tests/test_assistant.py` | `docs/ASSISTANT.md` |
 | Карта | `server/geo.py`, `web/js/karta.js`, ядра `karta-*.mjs`, `ops/geo/` | `tests/test_geo_api.py`, `tests/test_karta_page.py`, `tests/karta_norms.test.cjs`, `tests/karta_road.test.cjs`, `tests/karta_travel.test.cjs` | `docs/geo/SPEC.md` |

@@ -315,8 +315,8 @@
       "R01"
     ],
     "source_paths": [
-      "server/app.py::db",
-      "server/app.py::migrate",
+      "server/store.py::db",
+      "server/store.py::migrate",
       "ops/outbox_health.py",
       "ops/restore.py"
     ],
@@ -351,10 +351,10 @@
       "R01"
     ],
     "source_paths": [
-      "server/app.py::migrate",
-      "server/app.py::_schema_ok",
-      "server/app.py::_try_migrate",
-      "server/app.py::migrate_retry_worker",
+      "server/store.py::migrate",
+      "server/store.py::_schema_ok",
+      "server/store.py::_try_migrate",
+      "server/store.py::migrate_retry_worker",
       "tests/test_leads.py",
       "ops/restore.py"
     ],
@@ -1348,8 +1348,8 @@
       "R09"
     ],
     "source_paths": [
-      "server/app.py::db",
-      "server/app.py::migrate",
+      "server/store.py::db",
+      "server/store.py::migrate",
       "ops/backup.py",
       "ops/restore.py"
     ],
