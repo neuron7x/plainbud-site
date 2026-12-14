@@ -609,8 +609,8 @@
       "R20"
     ],
     "source_paths": [
-      "server/app.py::_HeaderDeadlineReader",
-      "server/app.py::_Slice",
+      "server/httpio.py::_HeaderDeadlineReader",
+      "server/httpio.py::_Slice",
       "server/app.py::Handler.setup",
       "server/app.py::Handler.handle_one_request",
       "server/app.py::Handler._disarm",

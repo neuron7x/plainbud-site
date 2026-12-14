@@ -122,7 +122,7 @@ contraction hierarchies. CH (OSRM, GraphHopper) фіксує габарити н
 клієнта і `GEO_PARALLEL` (12) з усього сайту. Понад стелю — негайна відмова `429`/`503` з `Retry-After: 2`, не черга;
 відповідь пишеться вже без слота. `meta` і `search` рушія не торкаються й слота не беруть.
 Тайли `/geo/ukraine.pmtiles` віддаються потоком (як медіа: абсолютний дедлайн, у пам'яті лише буфер копіювання) під
-спільною з `/media/` межею `MEDIA_PER_CLIENT`. Код: `server/app.py: PerClient, geo_api, geo_tiles`.
+спільною з `/media/` межею `MEDIA_PER_CLIENT`. Код: `server/httpio.py: PerClient`, `server/app.py: geo_api, geo_tiles`.
 Не зроблено тут: черга самого рушія (`ops/geo/engine.py` чекає слота 10 с — довше за таймаут фасаду 6 с) і сторож
 рушія, що ходить тією ж чергою, — окрема зміна.
 

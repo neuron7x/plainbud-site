@@ -2217,7 +2217,7 @@
    "task": "NET-01",
    "edits": [
     {
-     "file": "server/app.py",
+     "file": "server/httpio.py",
      "find": "            if remaining <= 0:\n                if header_deadline is not None:\n                    h._hdr_expired = True\n                raise TimeoutError('absolute request read deadline')\n            h.connection.settimeout(min(h.timeout, remaining))\n",
      "replace": "            h.connection.settimeout(h.timeout)\n"
     }
