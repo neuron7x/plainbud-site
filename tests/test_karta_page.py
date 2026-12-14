@@ -424,3 +424,89 @@ def test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_
         assert pg.errors == [] or all('/api/geo/' in e for e in pg.errors), pg.errors
     finally:
         c.close()
+
+
+def test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input(browser, srv, tmp_path):
+    """Аудит CI №7: рішення karta.js, яких не стосувався жоден мутант. Кількість осей поза 2–9 — межа таблиці, а не
+    одна вісь чи десята; маса в габаритах БІЛЬША за суму осей — теж розбіжність; група понад норму — червоним; новий
+    курс євро одразу перераховує плату в гривнях."""
+    c, pg = open_map(browser, srv, tmp_path, 'http://127.0.0.1:9')
+    try:
+        pg.locator('#ktTools summary').click()
+        out = pg.locator('#ktAxleOut')
+        assert '≈' not in out.inner_text(), out.inner_text()                       # курсу ще немає — гривень не вигадуємо
+        pg.locator('#ktEur').fill('50'); pg.locator('#ktEur').blur()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('≈ 0 грн за 100 км')"), out.inner_text()
+        pg.locator('#ktDims input[name=t]').fill('50'); pg.locator('#ktDims input[name=t]').blur()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('Маса в габаритах — 50 т, а сума осей — 40 т')"), out.inner_text()
+        for i in (3, 4, 5):
+            pg.locator(f'#ktAxles input[name=t{i}]').fill('8.4')
+        pg.locator('#ktAxles input[name=t5]').blur()
+        assert settled(pg, "document.getElementById('ktAxleOut').textContent.includes('строєні осі: 25,2 т з 24 т')"), out.inner_text()
+        assert out.locator('li', has_text='строєні осі').get_attribute('class') == 'is-permit'
+        pg.locator('#ktAxleCount').fill('1'); pg.locator('#ktAxleCount').blur()
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 3"), pg.locator('#ktAxles input[type=number]').count()
+        pg.locator('#ktAxleCount').fill('15'); pg.locator('#ktAxleCount').blur()
+        assert settled(pg, "document.querySelectorAll('#ktAxles input[type=number]').length === 17"), pg.locator('#ktAxles input[type=number]').count()
+    finally:
+        c.close()
+
+
+def test_an_axle_edit_sends_the_new_axle_sum_to_the_engine_for_the_chosen_point(browser, srv, tmp_path):
+    """Рецензія PR 185: осі й маршрут — один автопоїзд. Зміна осі переносить суму в поле маси І перераховує маршрут:
+    рушій отримує нову масу, панель називає її."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktTools summary').click()
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        for i in (3, 4, 5):
+            pg.locator(f'#ktAxles input[name=t{i}]').fill('8.4')
+        pg.locator('#ktAxles input[name=t5]').blur()
+        assert settled(pg, "document.querySelector('#ktPanel').textContent.includes('4 × 2,55 × 16,5 м, 47,7 т')"), pg.locator('#ktPanel').inner_text()
+        assert quiet(pg), pg.geo
+        assert {**geo.TRUCK, 'weight': 47.7} in [req['costing_options']['truck'] for a, req in eng.seen if a == 'route' and req['costing'] == 'truck']
+    finally:
+        c.close(); eng.close()
+
+
+def test_the_route_sheet_lists_issues_by_kilometre_and_says_when_it_was_cut(browser, srv, tmp_path):
+    """Лист маршруту: кожне застереження — з кілометром від бази; лист, обрізаний сервером (complete: false, понад
+    SHEET_RUNS ділянок), прямо каже, що скорочений, — інакше хвіст маршруту виглядає перевіреним."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        with sqlite3.connect(tmp_path / 'geo' / 'roads.sqlite') as db:
+            db.execute('CREATE TABLE road(id INTEGER PRIMARY KEY, tags TEXT NOT NULL)')
+            db.execute('INSERT INTO road VALUES (?, ?)', (882849313, json.dumps({'maxweight': '30'})))
+        db.close()
+
+        def cut(route):
+            r = route.fetch(); j = r.json()
+            if j.get('truck') and j['truck'].get('sheet'):
+                j['truck']['sheet']['complete'] = False
+            route.fulfill(response=r, json=j)
+        pg.route('**/api/geo/route?*', cut)
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
+        text = pg.locator('#ktPanel').inner_text()
+        assert 'Державними дорогами' in text and 'Лист скорочено: маршрут довший за межу.' in text, text
+        issues = pg.locator('#ktPanel .kt-road-warn').last.locator('li').all_inner_texts()
+        assert any(i.startswith('0 км · ') and 'Автопоїзд не проходить: маса 40 т понад 30 т' in i for i in issues), issues
+    finally:
+        c.close(); eng.close()
+
+
+def test_a_point_the_engine_cannot_reach_by_any_road_is_named_as_such_not_as_an_outage(browser, srv, tmp_path):
+    """Рушій відповів 400 (поруч немає проїзної дороги) — сервер каже no_route, і панель називає саме це, а не «маршрути
+    тимчасово недоступні»: логіст має шукати іншу точку, а не чекати."""
+    eng = Engine(fail=400)
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        pg.locator('#ktMap canvas').click(position={'x': 300, 'y': 300})
+        assert settled(pg, "document.querySelector('#ktPanel .kt-err') !== null"), pg.locator('#ktPanel').inner_text()
+        text = pg.locator('#ktPanel').inner_text()
+        assert 'Дорогою сюди не доїхати' in text and 'тимчасово недоступні' not in text, text
+    finally:
+        c.close(); eng.close()
