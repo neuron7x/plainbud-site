@@ -40,7 +40,9 @@ def test_menu_closes_if_viewport_changes_to_desktop(page_factory):
     pg = page_factory(390, 844, mobile=True)
     pg.click(".burger")
     pg.set_viewport_size({"width": 1280, "height": 800})
-    pg.wait_for_timeout(300)
+    # main 5654d41 (CI 14.12): фіксовані 300 мс під навантаженням раннера не встигали за подією resize → «assert False».
+    # Чекаємо сам стан (до 10 с); властивість та сама.
+    pg.wait_for_function("document.querySelector('#menu').hidden", timeout=10000)
     assert pg.locator("#menu").is_hidden()
     assert pg.evaluate("!document.querySelector('#nav').inert")
 
