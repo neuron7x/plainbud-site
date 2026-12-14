@@ -83,8 +83,12 @@ def test_oil_drips_only_while_rolling_and_then_dries(page_factory):
     for _ in range(6):
         pg.mouse.wheel(0, 260)
         pg.wait_for_timeout(40)
-    pg.wait_for_timeout(150)
-    assert pg.evaluate(OIL_INK) > 0                                         # ланцюг котиться — масло тече (крапля щойно набрякає: кілька пікселів)
+    for _ in range(100):                                                    # крапля набрякає за кадрами, не за мс: стан, не 150 мс (до 10 с)
+        ink = pg.evaluate(OIL_INK)
+        if ink > 0:
+            break
+        pg.wait_for_timeout(100)
+    assert ink > 0                                                          # ланцюг котиться — масло тече (крапля щойно набрякає: кілька пікселів)
     # краплі тануть, rAF засинає. Час танення рушій рахує кадрами з обмеженим кроком (PHYS.dtMax), тож на повільному
     # раннері воно довше за фіксовані 2,6 с: run 48875299689 (незмінений main b95ce665) — ще 2 пікселі. Чекаємо стану,
     # а не годинника, не довше 15 с: масло, що не висихає взагалі, так само падає (TimeoutError).
