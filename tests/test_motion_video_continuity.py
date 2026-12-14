@@ -90,7 +90,12 @@ def test_paused_track_is_a_pure_function_of_scroll(page_factory, reduced):
         page.locator("#motionToggle").click()
     track = page.locator("#track")
     state = "() => ['--tx', '--rot', '--tp'].map(name => document.querySelector('#track').style.getPropertyValue(name))"
-    go = lambda y: (page.evaluate(f"scrollTo({{top: {y}, behavior: 'instant'}})"), page.wait_for_timeout(130), page.evaluate(state))[2]
+    # Кадр після прокрутки — за подією, а не за 130 мс: рендер іде з requestAnimationFrame обробника scroll, і на
+    # завантаженому раннері кадр може запізнитись, тоді читався б старий стан. Чекаємо scroll і два кадри після нього.
+    go = lambda y: page.evaluate("""async y => { const y0 = scrollY, moved = new Promise(r => addEventListener('scroll', r, {once: true}));
+        scrollTo({top: y, behavior: 'instant'}); if (scrollY !== y0) await moved;
+        for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r));
+        return (""" + state + """)(); }""", y)
     first = page.evaluate(state)
     still = go(517)
     tw, pitch, ratio = page.evaluate("[document.getElementById('track').clientWidth, window.PBTPhysics.PHYS.pitch, window.PBTPhysics.PHYS.beltRatio]")
