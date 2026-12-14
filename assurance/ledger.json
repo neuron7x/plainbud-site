@@ -1061,12 +1061,12 @@
    "obligation_id": "NET-05",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py::LIMITS",
-    "server/app.py::RATE_IP_CAP",
-    "server/app.py::RATE_OVERFLOW_CAP",
-    "server/app.py::_prune",
+    "server/ratelimit.py::LIMITS",
+    "server/ratelimit.py::RATE_IP_CAP",
+    "server/ratelimit.py::RATE_OVERFLOW_CAP",
+    "server/ratelimit.py::_prune",
     "server/app.py::rate_identity",
-    "server/app.py::_touch",
+    "server/ratelimit.py::_touch",
     "server/app.py::rate_ok",
     "server/app.py::rate_commit",
     "tests/test_rate_resource_bound.py"

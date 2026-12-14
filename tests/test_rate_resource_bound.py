@@ -24,7 +24,7 @@ path = Path('server/app.py').resolve()
 spec = importlib.util.spec_from_file_location('pbt_memory_probe', path)
 app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(app)
-assert app.RATE_IP_CAP == 32
+assert app._rate.RATE_IP_CAP == 32
 tracemalloc.start()
 baseline, _ = tracemalloc.get_traced_memory()
 accepted = 0
@@ -33,17 +33,17 @@ for n in range(25000):
 gc.collect()
 current, peak = tracemalloc.get_traced_memory()
 assert accepted == 25000, accepted
-assert len(app._active_ips) == 32, len(app._active_ips)
-assert len(app._hits) == 32, len(app._hits)
-assert len(app._overflow) == 24968, len(app._overflow)
-assert 'client-24999' in app._active_ips and 'client-0' not in app._active_ips
+assert len(app._rate._active_ips) == 32, len(app._rate._active_ips)
+assert len(app._rate._hits) == 32, len(app._rate._hits)
+assert len(app._rate._overflow) == 24968, len(app._rate._overflow)
+assert 'client-24999' in app._rate._active_ips and 'client-0' not in app._rate._active_ips
 assert app.rate_ok('new-client-after-cap', 'any') is True
-assert len(app._active_ips) == 32 and len(app._hits) == 32
+assert len(app._rate._active_ips) == 32 and len(app._rate._hits) == 32
 assert peak - baseline < 8 * 1024 * 1024, peak - baseline
 print(json.dumps({'attempted_distinct_identities': 25000,
                   'accepted_distinct_identities': accepted,
-                  'tracked_active_ips': len(app._active_ips),
-                  'tracked_buckets': len(app._hits),
+                  'tracked_active_ips': len(app._rate._active_ips),
+                  'tracked_buckets': len(app._rate._hits),
                   'tracemalloc_peak_delta_bytes': peak - baseline,
                   'test_peak_heap_budget_bytes': 8 * 1024 * 1024,
                   'scope': 'isolated_python_heap_not_rss_or_http_soak'}))
@@ -76,16 +76,16 @@ assert app.rate_ok('a', 'lead_day')
 assert app.rate_ok('b', 'any')
 assert app.rate_ok('c', 'any')
 assert app.rate_ok('d', 'any')  # 1 hot + 2 overflow are full: d folds into its network quota, not a refusal (audit 10.12 H2)
-assert 'agg:d' in app._agg and len(app._active_ips) == 1 and len(app._overflow) == 2
+assert 'agg:d' in app._rate._agg and len(app._rate._active_ips) == 1 and len(app._rate._overflow) == 2
 assert not app.rate_ok('a', 'lead_day')
 clock[0] += 601
-assert app.rate_ok('e', 'any') and 'e' in app._active_ips  # b/c expired: a new client gets its own identity again
-assert 'agg:d' not in app._agg  # the aggregate expired with its window
+assert app.rate_ok('e', 'any') and 'e' in app._rate._active_ips  # b/c expired: a new client gets its own identity again
+assert 'agg:d' not in app._rate._agg  # the aggregate expired with its window
 assert not app.rate_ok('a', 'lead_day')  # but a's daily limit did not
 clock[0] += 86400
 assert app.rate_ok('a', 'lead_day')
-assert len(app._active_ips) <= app.RATE_IP_CAP
-assert len(app._overflow) <= app.RATE_OVERFLOW_CAP
+assert len(app._rate._active_ips) <= app._rate.RATE_IP_CAP
+assert len(app._rate._overflow) <= app._rate.RATE_OVERFLOW_CAP
 '''
     env = {**os.environ, 'LEAD_DB': str(tmp_path / 'expiry.db'),
            'IP_HASH_SALT': 'isolated-test', 'RATE_IP_CAP': '1', 'RATE_OVERFLOW_CAP': '2',
@@ -110,13 +110,13 @@ assert app.rate_ok('a', 'any')
 assert app.rate_ok('a', 'lead_day')
 assert app.rate_ok('b', 'any')
 wall[0] += 86401
-assert app.rate_ok('c', 'any') and 'agg:c' in app._agg and 'c' not in app._active_ips, \
+assert app.rate_ok('c', 'any') and 'agg:c' in app._rate._agg and 'c' not in app._rate._active_ips, \
     'forward wall-clock step prematurely freed capacity'   # повні яруси: c — у мережевій квоті, не власна ідентичність
 assert not app.rate_ok('a', 'lead_day'), 'forward wall-clock step reset quota'
 wall[0] -= 86401
 assert not app.rate_ok('a', 'lead_day'), 'backward wall-clock step reset quota'
 elapsed[0] += 86400
-assert app.rate_ok('c', 'any') and 'c' in app._active_ips, 'elapsed quota window did not expire'
+assert app.rate_ok('c', 'any') and 'c' in app._rate._active_ips, 'elapsed quota window did not expire'
 assert app.rate_ok('a', 'lead_day'), 'elapsed daily quota did not expire'
 '''
     env = {**os.environ, 'LEAD_DB': str(tmp_path / 'wall-clock.db'),
@@ -167,7 +167,7 @@ for commit in (False, True):
     assert not thread.is_alive() and not errors, errors
     assert read.is_set()
     bucket = 'lead' if commit else 'any'
-    assert app._hits[('a', bucket)][-1] == clock[0]
+    assert app._rate._hits[('a', bucket)][-1] == clock[0]
 '''
     env = {**os.environ, 'LEAD_DB': str(tmp_path / 'lock-clock.db'),
            'IP_HASH_SALT': 'isolated-test', 'PYTHONDONTWRITEBYTECODE': '1'}
