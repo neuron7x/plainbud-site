@@ -104,7 +104,7 @@ python3 /opt/pbt-site/current/ops/deploy/deploy.py rollback --to <sha> # наз�
 запускає smoke і друкує час. Більше 300 с → код 1 (`rollback SLOW`). Збій health/smoke під час `install`
 запускає відкат автоматично.
 
-Дані: міграції схеми адитивні (`server/app.py`, `migrate`), старий код читає нову схему [оцінка: перевірено
+Дані: міграції схеми адитивні (`server/store.py`, `migrate`), старий код читає нову схему [оцінка: перевірено
 лише читанням коду]. Перед кожним перемиканням `install` робить знімок (`pbt-site-backup.service`). Відновлення
 бази з нього — окрема процедура `ops/restore.py` (зупинений сервіс, `--log /var/lib/private/pbt-site/server.log`;
 якщо поточний журнал ще без `lead stored id=N` після ротації — `--log …/server.log.1` або `--min-seq N`).
