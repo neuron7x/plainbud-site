@@ -962,7 +962,7 @@
    "task": "DB-01",
    "edits": [
     {
-     "file": "server/app.py",
+     "file": "server/store.py",
      "find": "c.execute('PRAGMA foreign_keys=ON')\n",
      "replace": "pass\n        c.execute('PRAGMA foreign_keys=OFF')\n"
     }
@@ -976,7 +976,7 @@
    "task": "DB-01",
    "edits": [
     {
-     "file": "server/app.py",
+     "file": "server/store.py",
      "find": "        if c.execute('PRAGMA foreign_keys').fetchone()[0] != 1:\n            raise sqlite3.DatabaseError('foreign_keys enforcement unavailable')\n        c.execute('''CREATE",
      "replace": "        c.execute('PRAGMA foreign_keys=OFF')\n        c.execute('''CREATE"
     }
@@ -990,7 +990,7 @@
    "task": "DB-02",
    "edits": [
     {
-     "file": "server/app.py",
+     "file": "server/store.py",
      "find": "        c.execute('BEGIN IMMEDIATE')\n        cols =",
      "replace": "        cols ="
     }
@@ -1004,7 +1004,7 @@
    "task": "DB-02",
    "edits": [
     {
-     "file": "server/app.py",
+     "file": "server/store.py",
      "find": "        violations = {}\n",
      "replace": "        c.execute('DELETE FROM outbox WHERE lead_id NOT IN (SELECT id FROM leads)'); c.commit()\n        violations = {}\n"
     }
@@ -1037,7 +1037,7 @@
    "task": "DB-03",
    "edits": [
     {
-     "file": "server/app.py",
+     "file": "server/store.py",
      "find": "CREATE UNIQUE INDEX IF NOT EXISTS leads_idem_key",
      "replace": "CREATE INDEX IF NOT EXISTS leads_idem_key"
     }

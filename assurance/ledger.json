@@ -404,8 +404,8 @@
    "obligation_id": "DB-01",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py::db",
-    "server/app.py::migrate",
+    "server/store.py::db",
+    "server/store.py::migrate",
     "ops/outbox_health.py",
     "ops/restore.py"
    ],
@@ -452,10 +452,10 @@
    "obligation_id": "DB-02",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py::migrate",
-    "server/app.py::_schema_ok",
-    "server/app.py::_try_migrate",
-    "server/app.py::migrate_retry_worker",
+    "server/store.py::migrate",
+    "server/store.py::_schema_ok",
+    "server/store.py::_try_migrate",
+    "server/store.py::migrate_retry_worker",
     "tests/test_leads.py",
     "ops/restore.py"
    ],
@@ -1897,8 +1897,8 @@
    "obligation_id": "OPS-05",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py::db",
-    "server/app.py::migrate",
+    "server/store.py::db",
+    "server/store.py::migrate",
     "ops/backup.py",
     "ops/restore.py"
    ],

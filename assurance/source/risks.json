@@ -5,7 +5,7 @@
     "id": "R01",
     "reason": "FK constraint exists but connection helper lacks PRAGMA; risk of orphan writes, not evidence of existing corruption",
     "severity": "P2",
-    "source": "server/app.py::db;server/app.py::migrate",
+    "source": "server/store.py::db;server/store.py::migrate",
     "source_ids": [
       "SQLITE-FK"
     ],
