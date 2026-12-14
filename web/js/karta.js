@@ -133,7 +133,11 @@ $('ktDims').addEventListener('change', () => { norms(); axles(); if (last) inspe
 const AXLES = [[6.5, 3.6, false, false], [8, 1.35, true, false], [8, 4.2, true, false], [6, 1.31, true, true], [6, 1.31, true, true], [5.5, 1.31, true, true]];
 const NEW_AXLE = [8, 1.31, true, true], AXLES_MAX = 9;
 const axBox = $('ktAxles'), axCount = $('ktAxleCount');
-const axleCount = () => Math.min(AXLES_MAX, Math.max(2, Math.round(Number(axCount.value)) || AXLES.length));
+// «0» — менше за мінімум, отже 2 осі (як «1»), а не типова схема: `|| AXLES.length` раніше ловив і нуль. Порожнє поле — типова.
+const axleCount = () => {
+  const v = axCount.value.trim() === '' ? NaN : Math.round(Number(axCount.value));
+  return Number.isFinite(v) ? Math.min(AXLES_MAX, Math.max(2, v)) : AXLES.length;
+};
 function axleRows() {
   const f = /** @type {any} */ (axBox).elements, n = axleCount();
   const vals = Array.from({ length: n }, (_, i) => f[`t${i}`]                     // наявні значення зберігаються, нові осі — типові

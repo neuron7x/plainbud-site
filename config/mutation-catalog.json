@@ -1712,14 +1712,29 @@
    "edits": [
     {
      "file": "web/js/karta.js",
-     "find": "Math.min(AXLES_MAX, Math.max(2, Math.round",
-     "replace": "Math.min(AXLES_MAX, Math.max(1, Math.round"
+     "find": "Math.min(AXLES_MAX, Math.max(2, v))",
+     "replace": "Math.min(AXLES_MAX, Math.max(1, v))"
     }
    ],
    "oracle": [
     "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
    ],
    "note": "Одна вісь проходить як схема автопоїзда: вердикт і плата рахуються для неможливої схеми."
+  },
+  {
+   "id": "M-KARTA-axle-count-zero-is-default",
+   "task": "AUDIT-CI-7",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "  return Number.isFinite(v) ? Math.min(AXLES_MAX, Math.max(2, v)) : AXLES.length;\n",
+     "replace": "  return Math.min(AXLES_MAX, Math.max(2, v || AXLES.length));\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_per_kilometre"
+   ],
+   "note": "Логіст вводить 0 осей, а панель мовчки підставляє типову 6-осьову схему з іншою масою й межами."
   },
   {
    "id": "M-KARTA-axle-group-over-not-red",
