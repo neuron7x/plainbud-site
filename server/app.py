@@ -6,7 +6,7 @@
 Безпека (OWASP Input Validation / CSRF): JSON-only, ліміт тіла, allowlist для
 скінченних полів, нормалізація, довжини, honeypot, rate limit, перевірка Origin.
 """
-import base64, email.utils, fcntl, functools, gzip, hashlib, hmac, io, ipaddress, json, logging, logging.handlers, math, os, posixpath, re, sqlite3, sys, threading, time, urllib.parse
+import base64, email.utils, fcntl, gzip, hashlib, hmac, io, ipaddress, json, logging, logging.handlers, math, os, posixpath, re, sqlite3, sys, threading, time, urllib.parse
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -355,36 +355,16 @@ def trusted_proxy_peer(peer):
     return peer in ('127.0.0.1', '::1') and (ENV('TRUST_PROXY') or '0') == '1'
 
 
-class _HeaderDeadlineReader(io.RawIOBase):
-    """SEC-1: сирий читач сокета. Поки йде читання рядка запиту+заголовків, таймаут КОЖНОГО recv = min(timeout, залишок
-    абсолютного бюджету) — крапля байта не продовжує життя запиту (timeout сокета скидався на кожному байті)."""
-    def __init__(self, h):
-        self.h = h
-
-    def readable(self):
-        return True
-
-    def readinto(self, b):
-        h = self.h
-        header_deadline = h._hdr_deadline
-        body_deadline = h._body_deadline if header_deadline is None else None
-        deadline = header_deadline if header_deadline is not None else body_deadline
-        if deadline is not None:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                if header_deadline is not None:
-                    h._hdr_expired = True
-                raise TimeoutError('absolute request read deadline')
-            h.connection.settimeout(min(h.timeout, remaining))
-        try:
-            n = h.connection.recv_into(b)
-        except TimeoutError:
-            if header_deadline is not None:
-                h._hdr_expired = True
-            raise
-        if header_deadline is not None:
-            h._hdr_bytes += n
-        return n
+# Ввід-вивід HTTP — server/httpio.py (лише stdlib, без глобалів app). Імена прив'язані до простору імен app: обробник
+# і стелі нижче звертаються до них тут.
+if __package__:
+    from . import httpio as _httpio
+else:
+    _httpio = _load_sibling('httpio')
+_HeaderDeadlineReader = _httpio._HeaderDeadlineReader
+PerClient = _httpio.PerClient
+_Slice = _httpio._Slice
+_content_version = _httpio._content_version
 
 
 # Аудит 10.12 (H1): тайм-аут сокета обмежує лише бездіяльність — клієнт, що читає по 64 КБ раз на 19 с, тримав потік
@@ -396,28 +376,6 @@ MEDIA_PER_CLIENT = int(ENV('MEDIA_PER_CLIENT') or 12)
 if not (math.isfinite(MEDIA_BASE_S) and MEDIA_BASE_S > 0 and math.isfinite(MEDIA_MIN_RATE) and MEDIA_MIN_RATE > 0
         and 1 <= MEDIA_PER_CLIENT <= 200):
     raise ValueError('MEDIA_BASE_S, MEDIA_MIN_RATE must be positive; MEDIA_PER_CLIENT 1..200')
-
-
-class PerClient:
-    """Не більше limit одночасних відповідей на одну ідентичність клієнта. Запис живе, лише поки відповідь відкрита,
-    тож пам'ять обмежена числом з'єднань сервера."""
-    def __init__(self, limit):
-        self.limit, self.open, self.lock = limit, {}, threading.Lock()
-
-    def acquire(self, who):
-        with self.lock:
-            if self.open.get(who, 0) >= self.limit:
-                return False
-            self.open[who] = self.open.get(who, 0) + 1
-            return True
-
-    def release(self, who):
-        with self.lock:
-            n = self.open.get(who, 0) - 1
-            if n > 0:
-                self.open[who] = n
-            else:
-                self.open.pop(who, None)
 
 
 # Аудит 13.12 (H1, ч. 2): глобальна стеля MAX_CONNECTIONS спільна — один клієнт, що тримає 128 з'єднань (повільні заголовки,
@@ -440,43 +398,6 @@ GEO_DEADLINE_S = float(ENV('GEO_DEADLINE_S') or 8)          # усі викли�
 if not (1 <= GEO_PER_CLIENT <= GEO_PARALLEL <= 64):
     raise ValueError('GEO_PER_CLIENT 1..GEO_PARALLEL, GEO_PARALLEL ..64')
 _geo_clients, _geo_slots = PerClient(GEO_PER_CLIENT), threading.BoundedSemaphore(GEO_PARALLEL)
-
-
-class _Slice(io.RawIOBase):
-    """Читає не більше n байтів із відкритого файлу — тіло 206 для copyfile(); після дедлайну — TimeoutError (з'єднання
-    закривається, слот повертається); close() один раз викликає on_close (звільнення квоти клієнта)."""
-    def __init__(self, f, n, deadline=None, on_close=None):
-        self.f, self.left, self.deadline, self.on_close = f, n, deadline, on_close
-
-    def readable(self):
-        return True
-
-    def read(self, size=-1):
-        if self.left <= 0:
-            return b''
-        if self.deadline is not None and time.monotonic() > self.deadline:
-            raise TimeoutError('media response deadline exceeded')
-        size = self.left if size is None or size < 0 else min(size, self.left)
-        b = self.f.read(size); self.left -= len(b)
-        return b
-
-    def close(self):
-        if not self.closed:
-            self.f.close()
-            cb, self.on_close = self.on_close, None
-            if cb:
-                cb()
-        super().close()
-
-
-@functools.lru_cache(maxsize=512)
-def _content_version(path, mtime_ns, size):
-    """sha256[:12] вмісту; ключ кешу включає mtime і розмір — заміна файла дає нову версію без перезапуску."""
-    digest = hashlib.sha256()
-    with open(path, 'rb') as f:
-        for chunk in iter(lambda: f.read(1 << 20), b''):
-            digest.update(chunk)
-    return digest.hexdigest()[:12]
 
 
 class Handler(SimpleHTTPRequestHandler):
