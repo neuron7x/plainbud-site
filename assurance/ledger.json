@@ -940,7 +940,7 @@
    "obligation_id": "NET-03",
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
-    "server/app.py::_safe_outbound_url",
+    "server/outbox.py::_safe_outbound_url",
     "server/delivery_transport.py::safe_outbound_url",
     "server/delivery_transport.py::RejectRedirect"
    ],
@@ -987,7 +987,7 @@
    "source_revision": "b1f91f46567a1567d68b6c2530dc8d18a09b13b3",
    "source_location": [
     "server/delivery_transport.py",
-    "server/app.py::deliver_due"
+    "server/outbox.py::deliver_due"
    ],
    "defect_or_requirement": "Create isolated fake receiver with dedup and ACK-correlation; live receipts separate authorized operation",
    "evidence_class": [
