@@ -81,7 +81,8 @@ jobs:
         run: |
           set -eu
           sudo install -d -m 0700 /etc/pbt-site
-          printf 'PBT_DOMAIN=%s\nPBT_AUTHORIZED_SHA=%s\nPBT_REPO_URL=/tmp/src\n' "$DOMAIN" "$SHA1" | sudo tee "$FACTS" >/dev/null
+          # PBT_CADDY_BIND: раннер тримає 127.0.0.2:443 (outbound-proxy) — Caddy на «усіх інтерфейсах» не може зайняти :443.
+          printf 'PBT_DOMAIN=%s\nPBT_AUTHORIZED_SHA=%s\nPBT_REPO_URL=/tmp/src\nPBT_CADDY_BIND=127.0.0.1\n' "$DOMAIN" "$SHA1" | sudo tee "$FACTS" >/dev/null
           sudo chmod 0600 "$FACTS"
           sudo python3 ops/deploy/deploy.py check
           rc=0; sudo python3 ops/deploy/deploy.py install --sha "$SHA2" || rc=$?
