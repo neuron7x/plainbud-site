@@ -1193,6 +1193,21 @@
    ]
   },
   {
+   "id": "M-DEPLOY-caddy-bind-unvalidated",
+   "task": "DEPLOY",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "            ipaddress.ip_address(bind)\n",
+     "replace": "            str(bind)\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_deploy_procedure.py::test_caddy_can_be_pinned_to_one_address_when_443_is_held_elsewhere"
+   ],
+   "note": "Неперевірений PBT_CADDY_BIND вписує в Caddyfile довільні директиви (ін'єкція конфігурації)."
+  },
+  {
    "id": "M-DEPLOY-env-overwritten",
    "task": "OPS-DEPLOY",
    "edits": [
