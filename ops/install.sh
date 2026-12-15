@@ -12,8 +12,8 @@ if ! target_dir=$(cd -P -- "$checkout" 2>/dev/null && pwd -P) || [[ "$source_dir
 fi
 
 site=pbt-site.service
-services=("$site" pbt-site-health.service plainbud-site-backup.service plainbud-site-autodeploy.service plainbud-geo.service)
-timers=(pbt-site-health.timer plainbud-site-backup.timer plainbud-site-autodeploy.timer)
+services=("$site" pbt-site-health.service plainbud-site-backup.service plainbud-site-autodeploy.service plainbud-geo.service plainbud-outbox-health.service)
+timers=(pbt-site-health.timer plainbud-site-backup.timer plainbud-site-autodeploy.timer plainbud-outbox-health.timer)
 dst="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p -- "$dst"
 for unit in "${services[@]}" "${timers[@]}"; do
