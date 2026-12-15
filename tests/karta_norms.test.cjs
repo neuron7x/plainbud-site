@@ -72,7 +72,8 @@ test('межі введення одні на трьох рівнях: чист�
   const limits = /^TRUCK_LIMITS = \{(.+)\}$/m.exec(geo);
   assert.ok(limits, 'TRUCK_LIMITS у server/geo.py');
   const server = Object.fromEntries([...limits[1].matchAll(/'(\w+)': \(([\d.]+), ([\d.]+)\)/g)].map(m => [m[1], [Number(m[2]), Number(m[3])]]));
-  assert.deepEqual(server, { height: [...RANGE.h], width: [...RANGE.w], length: [...RANGE.l], weight: [...RANGE.t] });
+  const dims = (({ height, width, length, weight }) => ({ height, width, length, weight }))(server);   // axle_load — серверна межа (рушій), не поле сторінки
+  assert.deepEqual(dims, { height: [...RANGE.h], width: [...RANGE.w], length: [...RANGE.l], weight: [...RANGE.t] });
   const speedTag = (html.match(/<input id="ktSpeed"[^>]*>/) || [''])[0];
   assert.deepEqual([attr(speedTag, 'min'), attr(speedTag, 'max'), attr(speedTag, 'step')], [String(SPEED.min), String(SPEED.max), 'any']);
   for (const tag of [...inputs, speedTag]) assert.equal(attr(tag, 'inputmode'), 'decimal', tag);    // дробове число — клавіатура з десятковим роздільником
