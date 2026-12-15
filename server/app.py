@@ -832,7 +832,7 @@ class Handler(SimpleHTTPRequestHandler):
                 _geo.begin(GEO_DEADLINE_S)                  # один дедлайн на всі виклики рушія, як у /api/geo/* (рецензія PR 191)
                 code, out = 200, _logistics_api.assess(body, _geo)
             except _logistics_api.Refused as e:
-                code, out = e.code, {'ok': False, 'error': e.error, 'detail': e.detail}
+                code, out = e.code, {'ok': False, 'error': e.error, 'detail': e.detail, **e.extra}
             except _geo.Unavailable as e:
                 log.warning('logistics unavailable: %s', e)
                 code, out = 503, {'ok': False, 'error': 'geo'}
