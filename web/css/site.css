@@ -1269,7 +1269,6 @@ html:has(#passport[open]){overflow:hidden}
 /* roboty: сонячний час 7, висота Сонця 27.18° */
 /* cina: сонячний час 12, висота Сонця 63.85° */
 /* materialy: сонячний час 16, висота Сонця 36.89° */
-/* geo: сонячний час 18, висота Сонця 17.63° */
 :is(:root[data-theme="sky"],:root:not([data-theme])) #roboty{--a-sky:linear-gradient(180deg,#BCD8FD 0,#BCD8FD var(--a-limb-h),#C8E1FE 34%,#D3E9FF 68%,#DCF2F9 100%);--a-zenith:#BCD8FD}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #cina{--a-sky:linear-gradient(180deg,#BDD8FF 0,#BDD8FF var(--a-limb-h),#C9E0FF 34%,#D5E9FF 68%,#DBF2FE 100%);--a-zenith:#BDD8FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #materialy{--a-sky:linear-gradient(180deg,#BCD8FF 0,#BCD8FF var(--a-limb-h),#C9E0FE 34%,#D4E9FE 68%,#DBF2FC 100%);--a-zenith:#BCD8FF}

@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CSS = ROOT / 'web' / 'css' / 'site.css'
 BEGIN, END = '/* sky:begin — згенеровано tools/sky.py, руками не правити */', '/* sky:end */'
 LAT, DECL = 49.5883, 23.44                       # Полтава; схилення Сонця 21 червня
-MOMENTS = [('roboty', 7.0), ('cina', 12.0), ('materialy', 16.0), ('geo', 18.0)]   # секція → справжній сонячний час
+MOMENTS = [('roboty', 7.0), ('cina', 12.0), ('materialy', 16.0)]   # секція → справжній сонячний час (вечірню секцію geo прибрано 15.12)
 WL = [380 + 5 * i for i in range(81)]            # нм
 
 
@@ -248,8 +248,8 @@ def audit(p):
                 if contrast(col, s['hex']) < need:
                     bad.append(f"{m['sec']} {s['hex']}: {name} {contrast(col, s['hex']):.2f} < {need}")
     by = {m['sec']: m for m in p['moments']}
-    if not by['cina']['stops'][0]['blue'] > by['geo']['stops'][0]['blue']:
-        bad.append('полуденний зеніт не синіший за вечірній')
+    if not by['cina']['stops'][0]['blue'] > by['roboty']['stops'][0]['blue']:
+        bad.append('полуденний зеніт не синіший за ранковий')
     for x in p['water']:
         if x['role'] in ('ice-0', 'ice', 'ice-2', 'pool'):
             for name, col in TEXT.items():

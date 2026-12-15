@@ -22,6 +22,3 @@ def test_catalog_preserves_counts_and_discloses_contractual_pricing(page_factory
     expect(page.locator("#materialy .tile__doc").first).to_contain_text("У каталозі:")
     expect(page.locator("#materialy .mats__note")).to_contain_text("для конкретної партії")
     assert not re.search(r"\d[\d\s.,]*грн", page.locator("main").inner_text(), re.IGNORECASE)
-
-
-
