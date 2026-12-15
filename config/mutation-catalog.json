@@ -2203,6 +2203,36 @@
    "note": "Вибір джерела ігнорує powerEfficient: телефон знову декодує VP9 4:4:4 програмно."
   },
   {
+   "id": "M-MEDIA-hero-starts-at-zero",
+   "task": "MEDIA-1215",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      restoreVideoPosition(video, HERO_POSTER_S);\n",
+     "replace": "      /* мутант: старт з 0 с */\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_loop_seams.py::test_hero_starts_from_its_poster_frame"
+   ],
+   "note": "Відео першого екрана стартує з 0 с, а постер — кадр 7,2 с: стрибок кадру в мить старту. Вирок у CI."
+  },
+  {
+   "id": "M-MEDIA-seam-not-blended",
+   "task": "MEDIA-1215",
+   "edits": [
+    {
+     "file": "tools/media.py",
+     "find": "[tail][head]xfade=transition=fade:duration={d}:offset=0[seam];[seam][rest]concat=n=2:v=1:a=0",
+     "replace": "[tail][head]xfade=transition=fade:duration={d}:offset=0[seam];[head2][rest]concat=n=2:v=1:a=0"
+    }
+   ],
+   "oracle": [
+    "tests/test_loop_seams.py::test_seam_stage_keeps_the_loop_length_and_closes_it"
+   ],
+   "note": "Стадія стику ламається/не застосовується: цикл знову стрибає. Вирок у CI."
+  },
+  {
    "id": "M-MOTION-222-css-keeps-running",
    "task": "WCAG-222",
    "edits": [

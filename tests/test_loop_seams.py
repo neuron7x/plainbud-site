@@ -28,3 +28,13 @@ def test_seam_stage_keeps_the_loop_length_and_closes_it(tmp_path):
                     '-c:v', 'libx264', '-qp', '0', '-pix_fmt', 'yuv420p', '-r', '30', str(out)], check=True)
     r = sc.measure(out)
     assert r['frames'] == 60 and r['ok'], r
+
+
+def test_hero_starts_from_its_poster_frame():
+    """Постер першого екрана — кадр із HERO_POSTER_TIME; відео мусить стартувати з нього ж, а не з 0 с (стрибок кадру
+    в мить старту: SSIM постер↔0 с = 0,33, ↔ 7,2 с = 0,98 на main 15.12). Одне число в двох місцях — тут їх звірено."""
+    import re
+    js = (ROOT / 'web' / 'js' / 'site.js').read_text(encoding='utf-8')
+    m = re.search(r'const HERO_POSTER_S = ([\d.]+);', js)
+    assert m and float(m.group(1)) == media.HERO_POSTER_TIME, 'старт відео героя не збігається з кадром постера'
+    assert "restoreVideoPosition(video, HERO_POSTER_S)" in js

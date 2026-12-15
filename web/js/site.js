@@ -85,6 +85,7 @@
   }
   /** @type {WeakMap<HTMLVideoElement, {position: number, seek: EventListener}>} */
   const pendingVideoSeeks = new WeakMap();
+  const HERO_POSTER_S = 7.2;                                          // = tools/media.py HERO_POSTER_TIME
   /** @param {HTMLVideoElement} video @param {number} position */
   function restoreVideoPosition(video, position) {
     const previous = pendingVideoSeeks.get(video);
@@ -127,6 +128,10 @@
     if (replacing) {
       restoreVideoPosition(video, position);
       video.load();
+    } else if (n.startsWith('hero-')) {
+      // Постер першого екрана — кадр із HERO_POSTER_S (tools/media.py: HERO_POSTER_TIME); відео стартує з нього ж, інакше
+      // в мить старту кадр стрибав (SSIM постер↔кадр 0 с = 0,33, ↔ кадр 7,2 с = 0,98; 15.12)
+      restoreVideoPosition(video, HERO_POSTER_S);
     }
     return true;
   }
