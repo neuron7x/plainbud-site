@@ -20,7 +20,7 @@ import re
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip() or Path(__file__).resolve().parent.parent)
 THREAT = ROOT / 'assurance' / 'threat-model.json'
 REMOVALS = ROOT / 'config' / 'test-removals.json'
 
