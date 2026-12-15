@@ -1,13 +1,13 @@
 {
- "_": "ЧЕРНЕТКА leads/v1 (15.12.2026). НЕ діє, доки CRM не дасть сигнал «готова» (T12) і на сайті не ввімкнуто LEADS_V1. Додавання до золотого вектора tests/contracts/crm_lead_vector.json: поля service/quantity/unit/points/source/attribution після comment, site — останнім. Секрет тестовий.",
+ "_": "ЧЕРНЕТКА leads/v1 (15.12.2026), перемикач LEADS_V1. НЕ діє, доки CRM не дасть сигнал «готова» (T12). Додавання до золотого вектора tests/contracts/crm_lead_vector.json: поля service/quantity/unit/points/source після comment, site — останнім. БЕЗ attribution (окремий вектор crm_lead_vector_v1_attribution.json). Секрет тестовий.",
  "path": "/api/v1/site/leads",
  "method": "POST",
  "content_type": "application/json",
  "signature_header": "X-PBT-Signature",
  "secret": "test-secret",
  "lead_id": 1,
- "body": "{\"id\": 1, \"type\": \"transport\", \"subject\": \"Перевезти техніку\", \"hours\": null, \"km\": null, \"place\": \"Кременчук, Полтавська область\", \"date\": \"\", \"name\": \"\", \"method\": \"phone\", \"contact\": \"+380671234567\", \"comment\": \"Послуга: Перевезти техніку. Обсяг: 1 рейс. Заявка з карти\", \"service\": \"haul\", \"quantity\": 1, \"unit\": \"trip\", \"points\": [{\"role\": \"to\", \"lat\": 49.068, \"lon\": 33.42, \"place\": \"Кременчук\", \"region\": \"Полтавська область\"}, {\"role\": \"pickup\", \"lat\": 49.5883, \"lon\": 34.5514, \"place\": \"Полтава\", \"region\": \"Полтавська область\"}], \"source\": \"map\", \"attribution\": {\"utm_source\": \"google\", \"utm_medium\": \"cpc\", \"utm_campaign\": \"tral-ukraine\", \"utm_term\": \"перевезення екскаватора\", \"utm_content\": \"ad-a\", \"gclid\": \"EAIaIQobChMI-test_gclid\", \"landing\": \"/karta/\", \"first_seen\": \"2026-12-15T20:05:00Z\"}, \"site\": \"plainbud\"}",
- "body_bytes": 986,
- "body_sha256": "cc362bbcd07d018301533be159dc056f40b5343b75c4930e5e6287555ddb5ce4",
- "signature": "f3036bcb0a0cc8982a889fa697979ed29bb1392acb8acbe8a2b6d688762011aa"
+ "body": "{\"id\": 1, \"type\": \"transport\", \"subject\": \"Перевезти техніку\", \"hours\": null, \"km\": null, \"place\": \"Кременчук, Полтавська область\", \"date\": \"\", \"name\": \"\", \"method\": \"phone\", \"contact\": \"+380671234567\", \"comment\": \"Послуга: Перевезти техніку. Обсяг: 1 рейс. Заявка з карти\", \"service\": \"haul\", \"quantity\": 1, \"unit\": \"trip\", \"points\": [{\"role\": \"to\", \"lat\": 49.068, \"lon\": 33.42, \"place\": \"Кременчук\", \"region\": \"Полтавська область\"}, {\"role\": \"pickup\", \"lat\": 49.5883, \"lon\": 34.5514, \"place\": \"Полтава\", \"region\": \"Полтавська область\"}], \"source\": \"map\", \"site\": \"plainbud\"}",
+ "body_bytes": 712,
+ "body_sha256": "9fa13ef597dc8795e4652b05f3454f3421a2d25e55e89d50c46cb816d737ab83",
+ "signature": "969c8bd49f73fa603d7745a92aa1aa8691cb3a44182a3d1b53105bc0f70915aa"
 }
