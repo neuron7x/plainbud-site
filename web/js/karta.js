@@ -47,11 +47,13 @@ const markers = { to: new ml.Marker({ color: '#FDC501' }), pickup: new ml.Marker
 
 /* ── послуги: кнопки-радіо ── */
 const svcBox = $('ktServices');
-SERVICES.forEach(s => {
-  const b = el('button', 'kt-svc', s.label); b.type = 'button'; b.dataset.k = s.k; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+// Кнопки послуг — у статичній розмітці (без зсуву верстки й пізнього LCP); тут лише обробники. Розбіжність розмітки
+// й SERVICES — помилка, а не мовчазна відсутність кнопки.
+for (const s of SERVICES) {
+  const b = svcBox.querySelector(`.kt-svc[data-k="${s.k}"]`);
+  if (!b) throw new Error(`немає кнопки послуги ${s.k}`);
   b.addEventListener('click', () => selectService(s.k));
-  svcBox.append(b);
-});
+}
 function selectService(k) {
   state.service = SERVICES.find(s => s.k === k) || null;
   for (const b of svcBox.children) b.setAttribute('aria-checked', String(b.dataset.k === k));
