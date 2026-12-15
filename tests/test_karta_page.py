@@ -173,3 +173,19 @@ def test_funnel_axe_wcag22aa_zero_violations(browser, srv, tmp_path, w, h, mobil
         assert not bad, bad
     finally:
         c.close()
+
+
+def test_service_buttons_and_first_hint_are_in_the_served_html_not_injected_by_js(srv, tmp_path):
+    """CWV 15.12: кнопки послуг і перша підказка рендерились JS-ом на ~3-й секунді (мобільний 4G, CPU×4) — блок ріс,
+    нижня панель стрибала (CLS 0,316), LCP був пізнім текстом підказки (3,3 с). Тепер вони в розмітці, яку віддає сервер:
+    CLS 0,0003, LCP 0,6 с. Регресія назад до JS-рендера тут червоніє."""
+    import re
+    import urllib.request
+    d = tmp_path / 'geo'; d.mkdir()
+    (d / 'ukraine.pmtiles').write_bytes(empty_pmtiles())
+    s = srv(GEO_DIR=d)
+    html = urllib.request.urlopen(s.base + '/karta/', timeout=10).read().decode('utf-8')
+    labels = re.findall(r'<button class="kt-svc"[^>]*data-k="(\w+)">([^<]+)</button>', html)
+    assert labels == [('equipment', 'Техніка з оператором'), ('bulk', 'Пісок, щебінь, ЩПС'), ('earthworks', 'Котлован і вивіз ґрунту'),
+                      ('haul', 'Перевезти техніку'), ('other', 'Інше')], labels
+    assert 'id="ktFunnelNote">Лишилось: оберіть послугу' in html
