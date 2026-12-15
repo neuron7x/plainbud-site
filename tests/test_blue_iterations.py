@@ -92,6 +92,7 @@ def test_no_violet_anywhere_in_the_interface_roles(page_factory):
       const v = (s, k) => s.getPropertyValue(k).trim();
       return {roles: ['--r-icon-a', '--r-cobalt', '--r-accent', '--r-accent-hi'].map(k => v(r, k)),
               floor: v(getComputedStyle(document.getElementById('tekhnika')), '--a-night')}; }""")
+    assert page.locator('.geo, #geo').count() == 0                         # пояси карти областей прибрано разом із секцією (15.12)
     hexes = lambda s: [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in re.findall(r'#([0-9A-Fa-f]{6})', s)]
     cs = hexes(' '.join(got['roles'] + [got['floor']]))                    # пояси карти областей прибрано разом із секцією (15.12)
     assert len(cs) >= 9, got                                                            # 4 ролі + 5 стопів тла (без 5 поясів карти, 15.12)
