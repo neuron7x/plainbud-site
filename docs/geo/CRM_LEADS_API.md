@@ -56,6 +56,8 @@ docs/PRODUCTION_HOLD.md); (2) сигнал CRM «прийняла атрибуц
 
 - `tests/contracts/crm_lead_vector_v1.json` — leads/v1 **без** атрибуції: «Перевезти техніку» з точками `to` і `pickup`,
   712 Б, підпис `969c8bd4…`. CRM T12 уже пройшла на ньому тести байт-у-байт.
+  Файл — байт-у-байт копія в обох репо (sha256 файлу `52559d42df85a82b…`); не редагувати навіть поле `_`.
+  Перемикач і вектор leads/v1 без атрибуції — `LEADS_V1`.
 - `tests/contracts/crm_lead_vector_v1_attribution.json` — той самий + `attribution` (Google Ads), 986 Б, підпис `f3036bcb…`.
 
 Кожен стане обов'язковим тестом байт-у-байт (як `tests/test_crm_contract_bytes.py`) у тому PR, що вмикає свій перемикач.

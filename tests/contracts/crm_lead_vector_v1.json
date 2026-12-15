@@ -1,5 +1,5 @@
 {
- "_": "ЧЕРНЕТКА leads/v1 (15.12.2026), перемикач LEADS_V1. НЕ діє, доки CRM не дасть сигнал «готова» (T12). Додавання до золотого вектора tests/contracts/crm_lead_vector.json: поля service/quantity/unit/points/source після comment, site — останнім. БЕЗ attribution (окремий вектор crm_lead_vector_v1_attribution.json). Секрет тестовий.",
+ "_": "ЧЕРНЕТКА leads/v1 (15.12.2026). НЕ діє, доки CRM не дасть сигнал «готова» (T12) і на сайті не ввімкнуто LEADS_V1. Додавання до золотого вектора tests/contracts/crm_lead_vector.json: поля service/quantity/unit/points/source після comment, site — останнім. Секрет тестовий.",
  "path": "/api/v1/site/leads",
  "method": "POST",
  "content_type": "application/json",
