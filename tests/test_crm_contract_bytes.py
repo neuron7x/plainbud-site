@@ -44,6 +44,7 @@ def test_a_fixed_lead_reaches_the_crm_as_exactly_these_bytes(srv):
     assert len(hits) == 1
     path, body, headers = hits[0]
     assert path == PATH
+    assert json.loads(body).get('site') == 'plainbud', body[-60:]                # фірма в довіднику CRM (15.12)
     assert body == WIRE
     assert headers['x-pbt-signature'] == SIGNATURE
     assert headers['content-type'] == 'application/json' and headers['content-length'] == str(len(WIRE))
@@ -72,6 +73,6 @@ def test_the_site_key_cannot_be_spoofed_from_the_form(srv):
     """site — стала сайту: поле site у формі або відкидається перевіркою, або перекривається; у CRM завжди plainbud."""
     _, answer, hits = _deliver(srv, {**FULL, 'site': 'competitor'})
     if answer[0] == 201:
-        assert len(hits) == 1 and json.loads(hits[0][1])['site'] == 'plainbud'
+        assert len(hits) == 1 and json.loads(hits[0][1]).get('site') == 'plainbud', hits
     else:
         assert hits == []                                                   # форма з чужим полем не прийнята зовсім
