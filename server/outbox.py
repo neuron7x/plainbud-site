@@ -136,7 +136,8 @@ def send(channel, lead_id, data):
         url = f"{TELEGRAM_API}/bot{ENV('TELEGRAM_BOT_TOKEN')}/sendMessage"
         headers = {'Content-Type': 'application/json'}
     elif channel == 'webhook':
-        body = json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False).encode()   # site — останнім, форма не перекриє
+        # site — останнім ключем: поле форми з тим самим іменем його не перекриє
+        body = json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False).encode()
         signature = hmac.new(ENV('LEAD_WEBHOOK_SECRET').encode(), body, hashlib.sha256).hexdigest()
         url = ENV('LEAD_WEBHOOK_URL')
         headers = {'Content-Type': 'application/json', 'X-PBT-Signature': signature}
