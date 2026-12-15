@@ -58,11 +58,28 @@ jobs:
             tests/test_outbox_readiness.py tests/test_rate_resource_bound.py tests/test_backup_safety.py tests/test_runtime_soak_contract.py tests/test_worker_heartbeat.py tests/test_delivery_deadline.py \
             tests/test_data_integrity.py tests/test_restore_cutpoints.py tests/test_http_protocol.py \
             tests/test_outbox_state_machine.py tests/test_readiness_truth_table.py tests/test_date_policy.py -k 'not browser'
+      - name: Стеля з'єднань ×50 спокійно і ×50 під навантаженням CPU (нестабільність 15.12, реєстр Т6)
+        env:
+          PYTEST_ADDOPTS: ''
+        run: |
+          t='tests/test_hardening.py::test_one_direct_peer_holds_at_most_conn_per_client_connections_and_releases_them'
+          fails=0; mkdir -p artifacts
+          for phase in calm load; do
+            if [ "$phase" = load ]; then for _ in $(seq "$(nproc)"); do (timeout 600 sh -c 'while :; do :; done' &) ; done; fi
+            for i in $(seq 50); do
+              python -m pytest -q -p no:cacheprovider -p no:randomly "$t" > artifacts/ceiling-$phase-$i.txt 2>&1 || { fails=$((fails+1)); echo "::warning::$phase #$i failed"; tail -25 artifacts/ceiling-$phase-$i.txt; }
+            done
+            pkill -f 'while :; do :; done' || true
+          done
+          echo "ceiling failures: $fails / 100" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$fails" -eq 0
       - name: Preserve adversarial HTTP JUnit without redundant browser installation
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: pbt-http-${{ github.run_id }}-${{ github.run_attempt }}
-          path: artifacts/http-junit.xml
+          path: |
+            artifacts/http-junit.xml
+            artifacts/ceiling-*.txt
           if-no-files-found: error
           retention-days: 14
