@@ -3054,6 +3054,21 @@
    "note": "Юніт на хості відрізняється від репо, а автодеплой мовчить."
   },
   {
+   "id": "M-OUTBOX-HEALTH-failed-ignored",
+   "task": "K0-OUTBOX",
+   "edits": [
+    {
+     "file": "ops/outbox_health.py",
+     "find": "    overfailed = report['failed'] > a.max_failed",
+     "replace": "    overfailed = False"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_health.py::test_failed_delivery_raises_the_alarm_and_clean_queue_is_ok"
+   ],
+   "note": "Падіння доставки (failed>0) не підіймає тривогу — канал заявок падає мовчки (К0)."
+  },
+  {
    "id": "M-OUTBOX-backoff-off-by-one",
    "task": "OUTBOX-BACKOFF",
    "edits": [
