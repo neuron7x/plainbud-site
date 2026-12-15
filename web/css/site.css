@@ -1832,8 +1832,11 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{border-radius:calc(var(--r-card) - 1px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure{border-radius:calc(var(--r-card) - 1px) calc(var(--r-card) - 1px) 0 0;overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass{border-radius:var(--r-card)}
+/* другий рядок заголовка — --r-accent-head #A9D0FF: найсвітліший фон під гліфами (сяйво секції) дає ≥ 4,5:1 за пікселями
+   (tools/text_contrast.py, телефон і ПК); --r-accent-hi #6DACF9 давав 3,3:1 у «Ціні», «Кадрах», «Заявці» */
+:is(:root[data-theme="sky"],:root:not([data-theme])){--r-accent-head:#A9D0FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.sec-head h2,#cineTitle) span,
-:is(:root[data-theme="sky"],:root:not([data-theme])) #heroTitle .line:last-child .w{color:var(--r-accent-hi);-webkit-text-fill-color:var(--r-accent-hi)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) #heroTitle .line:last-child .w{color:var(--r-accent-head);-webkit-text-fill-color:var(--r-accent-head)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.btn.btn,.hero .btn){min-height:52px;padding:0 26px;border-radius:var(--r-btn);font:600 16px/1 var(--f-b);letter-spacing:0;text-transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn.btn--sm,.chip,.job__go,.unit__pass){min-height:44px;border-radius:var(--r-ctl);font:600 14px/1 var(--f-b);letter-spacing:0;text-transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn.btn--sm{padding:0 18px}

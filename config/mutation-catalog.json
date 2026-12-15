@@ -234,6 +234,21 @@
    "note": "Перевірка версій ресурсів зелена при відсталих ?v=: браузер тримає старі медіа рік (immutable)."
   },
   {
+   "id": "M-ASSET-css-unversioned",
+   "task": "ASSET-1215",
+   "edits": [
+    {
+     "file": "tools/asset_version.py",
+     "find": "REF = re.compile(r'(/?(?:media|fonts|css|js)/",
+     "replace": "REF = re.compile(r'(/?(?:media|fonts|js)/"
+    }
+   ],
+   "oracle": [
+    "tests/test_asset_version.py::test_stylesheet_change_changes_its_fingerprint"
+   ],
+   "note": "Посилання на css/ не версіонуються: змінений стиль кешується в браузері з поточною версією (падіння #216)."
+  },
+  {
    "id": "M-ASSIST-budget-before-slot",
    "task": "ASSISTANT",
    "edits": [
@@ -823,6 +838,21 @@
    "note": "Одне місце з телефоном жорстко прописане: зміна номера в джерелі його не досягає."
   },
   {
+   "id": "M-CONTRAST-heading-accent",
+   "task": "CONTRAST-1215",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ":is(:root[data-theme=\"sky\"],:root:not([data-theme])){--r-accent-head:#A9D0FF}",
+     "replace": ":is(:root[data-theme=\"sky\"],:root:not([data-theme])){--r-accent-head:#6DACF9}"
+    }
+   ],
+   "oracle": [
+    "tests/test_text_contrast_pixels.py::test_every_visible_text_is_at_least_4_5_to_1"
+   ],
+   "note": "Другий рядок заголовка повертається до #6DACF9: 3,3:1 за пікселями на сяйві секції (поріг 4,5)."
+  },
+  {
    "id": "M-CRM-body-ascii-escaped",
    "task": "NET-03.T",
    "edits": [
@@ -926,6 +956,36 @@
     "tests/test_crm_contract_bytes.py::test_a_fixed_lead_reaches_the_crm_as_exactly_these_bytes"
    ],
    "note": "Ключ фірми не той, що в довіднику CRM: CRM відхилить 422 — остаточна відмова доставки. Вирок у CI."
+  },
+  {
+   "id": "M-CSP-bypass-in-server",
+   "task": "CSP-1215",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "GEO_TILES_PATH = '/geo/ukraine.pmtiles'",
+     "replace": "GEO_TILES_PATH = '/geo/ukraine.pmtiles'  # bypass_csp"
+    }
+   ],
+   "oracle": [
+    "tests/test_bypass_csp_sentinel.py::test_bypass_csp_outside_tests_only_in_the_contrast_meter"
+   ],
+   "note": "bypass_csp з'являється поза вимірювальним інструментом."
+  },
+  {
+   "id": "M-CSP-bypass-in-tt-test",
+   "task": "CSP-1215",
+   "edits": [
+    {
+     "file": "tests/test_trusted_types.py",
+     "find": "    pg = page_factory(1440, 900)\n    res = pg.evaluate",
+     "replace": "    pg = page_factory(1440, 900, bypass_csp=True)\n    res = pg.evaluate"
+    }
+   ],
+   "oracle": [
+    "tests/test_bypass_csp_sentinel.py::test_no_csp_judging_test_runs_with_csp_bypassed"
+   ],
+   "note": "Тест Trusted Types з вимкненим CSP проходить завжди — вироджений доказ; сторож мусить це побачити."
   },
   {
    "id": "M-DATA-catalog-carries-price",
