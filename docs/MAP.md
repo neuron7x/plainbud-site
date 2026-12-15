@@ -73,7 +73,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | `ops/quote_pilot.py`, `ops/quote_pilot_review.py` | Тіньовий пілот оцінки вартості |
 | `ops/deploy/deploy.py`, `ops/deploy/smoke.py`, `ops/deploy/Caddyfile.template`, `ops/deploy/journald-pbt-site.conf`, `ops/deploy/logrotate.pbt-site` | Розгортання на чистий Ubuntu: релізи за SHA, атомарне перемикання, відкат, Caddy (`docs/DEPLOY_RUNBOOK.md`) |
 | `ops/geo/graph.sh`, `ops/geo/places.py`, `ops/geo/overlays.py`, `ops/geo/roads.py`, `ops/geo/coverage.py`, `ops/geo/manifest.py`, `ops/geo/verify_routes.py` | Збірка геоданих у `geo-build.yml`: граф, поселення, шари, теги доріг, маніфест, числова звірка |
-| `ops/geo/buildings.py`, `ops/geo/buildings_selftest.py`, `ops/geo/buildings_policy.json`, `ops/geo/requirements-overture.txt` | Будівлі Overture (`overture-buildings.yml`): білий список областей, прифронтові виключено (слово PI), самоперевірка на фікстурі, реліз `bld-*` |
+| `ops/geo/buildings.py`, `ops/geo/buildings_selftest.py`, `ops/geo/buildings_policy.json`, `ops/geo/requirements-overture.txt` | Будівлі Overture (`overture-buildings.yml`): типово вимкнено (порожній білий список), лише OSM-джерело при вмиканні, прифронтові ніколи; лічильники для PI; самоперевірка на фікстурі |
 | `ops/geo/install.py`, `ops/geo/engine.py`, `ops/geo/notify.py`, `ops/geo/requirements.txt`, `ops/geo/__init__.py` | Встановлення релізу `geo-*` на хост; рушій маршрутів; sd_notify |
 | `ops/geo/reference_routes.json`, `ops/geo/reference_preflight.json` | Еталонні маршрути для звірки графа |
 

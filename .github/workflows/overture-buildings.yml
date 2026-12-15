@@ -1,4 +1,4 @@
-name: PBT / Overture buildings — allowed oblasts only → PMTiles layer (cloud only)
+name: PBT / Overture buildings — disabled by default; counts for PI, layer only by explicit allow-list (cloud only)
 
 on:
   workflow_dispatch:
@@ -51,12 +51,16 @@ jobs:
           df -h / | tail -1
       - name: Самоперевірка політики на фікстурі (до важкого кроку)
         run: python ops/geo/buildings_selftest.py
-      - name: Будівлі лише з дозволених областей (центроїд у білому списку; витік у виключені = 0)
+      - name: Лічильники «область × джерело» для рішення PI (без геометрії)
         run: |
           mkdir -p work out
+          python ops/geo/buildings.py --measure --release "$OVERTURE_RELEASE" --out work/none.fgb --report out/buildings-measure.json
+      - name: Будівлі за політикою (типово вимкнено ⇒ 0 і без файла; витік поза дозволені = 0)
+        run: |
           python ops/geo/buildings.py --release "$OVERTURE_RELEASE" --out work/buildings.fgb --report out/buildings-report.json
-          ls -l work/buildings.fgb
-      - name: PMTiles (z13–15, шар buildings)
+          ls -l work/ || true
+      - name: PMTiles (z13–15, шар buildings) — лише якщо політика щось дозволила
+        if: hashFiles('work/buildings.fgb') != ''
         run: |
           ./tip/tippecanoe -o out/buildings.pmtiles -l buildings -Z13 -z15 --drop-densest-as-needed \
             --extend-zooms-if-still-dropping -y height -y num_floors -y src --force work/buildings.fgb
@@ -64,6 +68,7 @@ jobs:
           sha256sum out/buildings.pmtiles | tee out/buildings.sha256
           ls -l out
       - name: Ліцензія поряд із даними
+        if: hashFiles('out/buildings.pmtiles') != ''
         run: |
           cat > out/ATTRIBUTION.txt <<'TXT'
           Контури будівель: © учасники OpenStreetMap, Overture Maps Foundation; Microsoft (ODbL); Esri Community Maps (CC BY 4.0).
@@ -71,7 +76,7 @@ jobs:
           TXT
       - name: Звіт у підсумок
         if: always()
-        run: test -s out/buildings-report.json && { echo '```json'; cat out/buildings-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+        run: for f in out/buildings-report.json out/buildings-measure.json; do test -s "$f" && { echo '```json'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; done; true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -94,7 +99,8 @@ jobs:
         with:
           name: pbt-buildings-${{ github.run_id }}
           path: out
-      - name: Release bld-*
+      - name: Release bld-* (лише якщо шар зібрано — типово ні)
+        if: hashFiles('out/buildings.pmtiles') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

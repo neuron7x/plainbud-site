@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Самоперевірка ops/geo/buildings.py на фікстурі до важкого кроку (fail-closed): 27 квадратних «областей»,
-будівлі в дозволеній, у виключеній і поза Україною. Очікування: лише дозволені потрапляють у вихід; зламана
-політика (виключення ігнорується) мусить дати вихід ≠ 0 — це перевіряється мутацією копії політики."""
+"""Самоперевірка ops/geo/buildings.py на фікстурі до важкого кроку (fail-closed). 27 квадратних «областей»;
+у першій дозволеній області — 2 будівлі OSM і 1 Microsoft ML; у прифронтовій — 1 OSM; поза Україною — 1.
+Кожен випадок — окрема політика; очікування записані поруч. Хоч один збіг не той — вихід 1."""
 import json
 from pathlib import Path
 import shutil
@@ -12,63 +12,71 @@ import tempfile
 import duckdb
 
 HERE = Path(__file__).resolve().parent
+POLICY = json.loads((HERE / 'buildings_policy.json').read_text(encoding='utf-8'))
+CODES = POLICY['regions_iso_3166_2']
+NEVER = sorted(POLICY['never_regions'])
+OK_CODE = next(c for c in CODES if c not in NEVER)
+
+
+def centre(code):
+    i = CODES.index(code)
+    return 23.0 + (i % 9) * 1.5 + .5, 45.0 + (i // 9) * 1.5 + .5
 
 
 def fixture(root):
-    pol = json.loads((HERE / 'buildings_policy.json').read_text(encoding='utf-8'))
     con = duckdb.connect()
     con.execute('INSTALL spatial')
     con.execute('LOAD spatial')
     (root / 'theme=divisions' / 'type=division_area').mkdir(parents=True)
     (root / 'theme=buildings' / 'type=building').mkdir(parents=True)
     con.execute('CREATE TABLE d(region VARCHAR, geometry GEOMETRY)')
-    for i, code in enumerate(pol['regions_iso_3166_2']):
+    for i, code in enumerate(CODES):
         x, y = 23.0 + (i % 9) * 1.5, 45.0 + (i // 9) * 1.5
         con.execute('INSERT INTO d VALUES (?, ST_MakeEnvelope(?, ?, ?, ?))', [code, x, y, x + 1, y + 1])
     con.execute("CREATE VIEW dv AS SELECT 'UA' AS country, 'region' AS subtype, 'land' AS class, region, geometry FROM d")
     con.execute("COPY dv TO '" + str(root / 'theme=divisions/type=division_area/d.parquet') + "' (FORMAT PARQUET)")
-    allowed = sorted(set(pol['regions_iso_3166_2']) - set(pol['exclude']))
-    a_code, x_code = allowed[0], sorted(pol['exclude'])[0]
-    idx = {c: i for i, c in enumerate(pol['regions_iso_3166_2'])}
-
-    def centre(code):
-        i = idx[code]
-        return 23.0 + (i % 9) * 1.5 + .5, 45.0 + (i // 9) * 1.5 + .5
-    pts = [('a1', *centre(a_code)), ('a2', centre(a_code)[0] + .1, centre(a_code)[1]), ('x1', *centre(x_code)), ('out', 22.5, 44.6)]
-    con.execute('CREATE TABLE b(id VARCHAR, geometry GEOMETRY)')
-    for n, x, y in pts:
-        con.execute('INSERT INTO b VALUES (?, ST_Buffer(ST_Point(?, ?), 0.001))', [n, x, y])
-    con.execute("CREATE VIEW bv AS SELECT id, NULL::DOUBLE AS height, NULL::INTEGER AS num_floors, [{'dataset': 'fixture'}] AS sources, "
+    (ax, ay), (nx, ny) = centre(OK_CODE), centre(NEVER[0])
+    pts = [('a1', ax, ay, 'OpenStreetMap'), ('a2', ax + .1, ay, 'OpenStreetMap'), ('a3', ax - .1, ay, 'Microsoft ML Buildings'),
+           ('x1', nx, ny, 'OpenStreetMap'), ('out', 22.5, 44.6, 'OpenStreetMap')]
+    con.execute('CREATE TABLE b(id VARCHAR, src VARCHAR, geometry GEOMETRY)')
+    for n, x, y, s in pts:
+        con.execute('INSERT INTO b VALUES (?, ?, ST_Buffer(ST_Point(?, ?), 0.001))', [n, s, x, y])
+    con.execute("CREATE VIEW bv AS SELECT id, NULL::DOUBLE AS height, NULL::INTEGER AS num_floors, [{'dataset': src}] AS sources, "
                 "{'xmin': ST_XMin(geometry), 'xmax': ST_XMax(geometry), 'ymin': ST_YMin(geometry), 'ymax': ST_YMax(geometry)} AS bbox, "
                 "geometry FROM b")
     con.execute("COPY bv TO '" + str(root / 'theme=buildings/type=building/b.parquet') + "' (FORMAT PARQUET)")
 
 
-def run(root, out, rep, script):
-    return subprocess.run([sys.executable, str(script), '--release', 'fixture', '--root', str(root), '--out', str(out),
-                           '--report', str(rep)], capture_output=True, text=True)
+def case(tmp, name, allow, sources, want):
+    pol = {**POLICY, 'allow_regions': allow, 'allow_sources': sources}
+    slug = f'case{abs(hash(name)) % 10**8}'                            # шлях виходу — лише ASCII (OUT у buildings.py)
+    pf = tmp / f'{slug}.json'
+    pf.write_text(json.dumps(pol, ensure_ascii=False), encoding='utf-8')
+    out, rep = tmp / f'{slug}.fgb', tmp / f'{slug}-r.json'
+    r = subprocess.run([sys.executable, str(HERE / 'buildings.py'), '--release', 'fixture', '--root', str(tmp / 'src'),
+                        '--out', str(out), '--report', str(rep), '--policy', str(pf)], capture_output=True, text=True)
+    got = json.loads(rep.read_text(encoding='utf-8')).get('features') if rep.is_file() else None
+    ok = r.returncode == 0 and got == want and out.is_file() == bool(want)
+    print(f"{'OK  ' if ok else 'FAIL'} {name}: будівель {got}, очікувано {want}" + ('' if ok else f' · {r.stderr[-300:]}'))
+    return ok
 
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix='bld-selftest-'))
     try:
         fixture(tmp / 'src')
-        r = run(tmp / 'src', tmp / 'o.fgb', tmp / 'r.json', HERE / 'buildings.py')
-        rep = json.loads((tmp / 'r.json').read_text(encoding='utf-8')) if (tmp / 'r.json').is_file() else {}
-        ok = r.returncode == 0 and rep.get('features') == 2 and rep.get('leak_into_excluded') == 0 and (tmp / 'o.fgb').is_file()
-        print('чиста політика:', 'OK' if ok else 'FAIL', rep.get('features'), r.stderr[-400:])
-        # мутація: копія скрипта з порожнім списком виключень — мусить провалитись або дати будівлю з виключеної області
-        m = tmp / 'm'
-        m.mkdir()
-        shutil.copy(HERE / 'buildings.py', m / 'buildings.py')
-        pol = json.loads((HERE / 'buildings_policy.json').read_text(encoding='utf-8'))
-        pol['exclude'] = {}
-        (m / 'buildings_policy.json').write_text(json.dumps(pol, ensure_ascii=False), encoding='utf-8')
-        r2 = run(tmp / 'src', tmp / 'm.fgb', tmp / 'm.json', m / 'buildings.py')
-        rep2 = json.loads((tmp / 'm.json').read_text(encoding='utf-8')) if (tmp / 'm.json').is_file() else {}
-        sensitive = rep2.get('features') == 3                                 # без політики прифронтова будівля проходить
-        print('мутація «виключень немає» помітна:', 'OK' if sensitive else 'FAIL', rep2.get('features'))
-        return 0 if ok and sensitive else 1
+        results = [
+            case(tmp, 'типова-політика-репо', POLICY['allow_regions'], POLICY['allow_sources'], 0),   # вимкнено
+            case(tmp, 'дозволена-область-лише-OSM', [OK_CODE], ['OpenStreetMap'], 2),
+            case(tmp, 'дозволена-область-усі-джерела', [OK_CODE], ['OpenStreetMap', 'Microsoft ML Buildings'], 3),
+            case(tmp, 'невідомий-і-заборонений-код', ['UA-99', NEVER[0]], ['OpenStreetMap'], 0),
+            case(tmp, 'заборонений-у-списку-ігнорується', [OK_CODE, NEVER[0]], ['OpenStreetMap'], 2),
+            case(tmp, 'порожні-джерела', [OK_CODE], [], 0),
+        ]
+        if POLICY['allow_regions']:
+            print('FAIL типова політика репозиторію вмикає шар — потрібне окреме слово PI')
+            results.append(False)
+        return 0 if all(results) else 1
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
