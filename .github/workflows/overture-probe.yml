@@ -1,0 +1,51 @@
+name: PBT / Overture Maps probe — Ukraine coverage and licences (read-only, cloud only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Overture release (docs.overturemaps.org/release-calendar)'
+        default: '2026-11-18.0'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/overture-probe.yml'
+      - 'ops/geo/overture_probe.py'
+      - 'ops/geo/requirements-overture.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pbt-overture-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      OVERTURE_RELEASE: ${{ github.event.inputs.release || '2026-11-18.0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: DuckDB за SHA-256
+        run: python -m pip install --disable-pip-version-check --require-hashes -r ops/geo/requirements-overture.txt
+      - name: Проба (анонімне читання публічного S3 Overture)
+        run: python ops/geo/overture_probe.py --release "$OVERTURE_RELEASE" --out overture-probe.json
+      - name: Звіт у підсумок
+        if: always()
+        run: |
+          test -s overture-probe.json && { echo '```json'; cat overture-probe.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: overture-probe-${{ github.run_id }}
+          path: overture-probe.json
+          if-no-files-found: warn
+          retention-days: 30
