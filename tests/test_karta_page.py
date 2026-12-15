@@ -3,6 +3,9 @@
 прибрано — він живе в картці CRM. Рушій і тайли — підставні (порожній PMTiles). MapLibre під суворою CSP і Trusted
 Types; жодного порушення й жодного 4xx у сценарії. Стиль «Денна сталь» перевіряється на зібраному стилі."""
 import json
+from pathlib import Path
+
+import pytest
 import struct
 
 from test_geo_api import PLACES, Engine
@@ -46,7 +49,7 @@ def open_map(browser, srv, tmp_path, **ctx):
     (d / 'manifest.json').write_text(json.dumps({'osm': {'timestamp': '2026-12-10T21:20:00Z', 'license': 'ODbL'}, 'tools': {},
                                                  'files': {'ukraine.pmtiles': {'sha256': 'cd' * 32}}}), encoding='utf-8')
     s = srv(GEO_DIR=d, GEO_ENGINE_URL='http://127.0.0.1:9')
-    c = browser.new_context(viewport={'width': 1280, 'height': 800}, **ctx)
+    c = browser.new_context(viewport=ctx.pop('viewport', {'width': 1280, 'height': 800}), **ctx)
     pg = c.new_page(); pg.errors = []; pg.srv = s
     pg.on('pageerror', lambda e: pg.errors.append(f'pageerror: {e}'))
     # 'Failed to load resource' дублює response-хендлер (який уже виключає /api/geo/, де рушій у тесті вимкнено); решта console.error — справжня
@@ -151,5 +154,22 @@ def test_premium_map_style_is_distinct_and_crisp(browser, srv, tmp_path):
         assert o['farmland'] < o['water'] < o['trunk'], ('порядок: ландшафт під водою під дорогами', o)
         assert o['glow'] < o['case'] < o['route'], ('маршрут: сяйво під кантом під золотом', o)
         assert pg.errors == [], pg.errors
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('w,h,mobile', [(1280, 800, False), (820, 1180, True), (390, 844, True)], ids=['desktop', 'tablet', 'phone'])
+def test_funnel_axe_wcag22aa_zero_violations(browser, srv, tmp_path, w, h, mobile):
+    """AGENTS.md §4: WCAG 2.2 AA, 0 порушень axe — і на воронці /karta/ (нова публічна сторінка заявки 15.12).
+    Перевіряємо стан, у якому клієнт заповнює форму: послугу «Перевезти техніку» обрано (видно обидві точки)."""
+    c, pg = open_map(browser, srv, tmp_path, viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile, bypass_csp=True)
+    try:
+        pg.locator('.kt-svc[data-k="haul"]').click()
+        pg.add_script_tag(path=str(Path(__file__).resolve().parent / 'vendor' / 'axe.min.js'))
+        pg.add_style_tag(content='*,*::before,*::after{transition:none!important;animation:none!important}')
+        pg.wait_for_timeout(50)
+        res = pg.evaluate('axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})')
+        bad = [(v['id'], v['impact'], [n['target'] for n in v['nodes']][:3]) for v in res['violations']]
+        assert not bad, bad
     finally:
         c.close()
