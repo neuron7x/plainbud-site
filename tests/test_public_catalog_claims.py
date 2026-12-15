@@ -12,6 +12,9 @@ def test_catalog_preserves_counts_and_discloses_contractual_pricing(page_factory
     expect(page.locator(".hero__stats li").first).to_have_text(
         re.compile(rf'{data["positions"]}\s*позиції')
     )
+    expect(page.locator(".hero__stats li").nth(3)).to_have_text(              # 4-й показник героя = дані каталогу, не цифра в розмітці
+        re.compile(rf'{data["categories"]}\s*категорій')
+    )
     expect(page.locator("#tekhnika h2")).to_have_text(
         re.compile(rf'{data["positions"]} позиції\s*у {data["categories"]} категоріях')
     )
