@@ -249,3 +249,18 @@ def test_homonym_place_without_oblast_is_422_ambiguous_with_candidates(srv, geo_
         assert code == 200 and out['from']['region'] == 'Полтавська область' and abs(out['from']['lat'] - 49.50) < .01, out
     finally:
         eng.close()
+
+
+def test_same_request_on_same_release_gives_identical_km(srv, geo_dir):  # noqa: F811
+    """Детермінізм (аудит А 15.12): CRM зберігає км + tiles_sha256 і перераховує лише при зміні релізу. Тож той самий
+    запит на тих самих геоданих мусить давати побайтно ті самі route.auto/truck і той самий data.tiles_sha256."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE[::2])))
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        first = call(s.base, BODY)[1]
+        second = call(s.base, BODY)[1]
+        assert first['route'] == second['route'] and first['data'] == second['data'], (first['route'], second['route'])
+        assert first['fee'] == second['fee'] and first['sheet'] == second['sheet']
+        assert first['data']['tiles_sha256']                                    # провенанс присутній — CRM прив'язує км до версії
+    finally:
+        eng.close()
