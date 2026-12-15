@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_policy_allows_no_region_by_default():
-    pol = json.loads((ROOT / 'ops' / 'geo' / 'buildings_policy.json').read_text(encoding='utf-8'))
+    path = ROOT / 'ops' / 'geo' / 'buildings_policy.json'
+    assert path.is_file(), 'політики будівель немає — шар не має явного «вимкнено»'
+    pol = json.loads(path.read_text(encoding='utf-8'))
     assert pol['allow_regions'] == [], pol['allow_regions']
     assert set(pol['never_regions']) <= set(pol['regions_iso_3166_2']) and len(pol['regions_iso_3166_2']) == 27
 
