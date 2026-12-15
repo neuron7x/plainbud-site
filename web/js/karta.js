@@ -43,7 +43,7 @@ const decode = s => { const out = []; let i = 0, lat = 0, lon = 0;
   while (i < s.length) { lat += next(); lon += next(); out.push([lon / 1e6, lat / 1e6]); } return out; };
 
 const panel = $('ktPanel');
-const show = (...nodes) => panel.replaceChildren(...nodes.filter(Boolean));
+let show = (...nodes) => panel.replaceChildren(...nodes.filter(Boolean));
 const rows = list => { const ul = el('ul', 'kt-rows'); for (const [k, v, cls] of list) { if (v == null || v === '') continue; const li = el('li', cls); li.append(el('span', '', k), el('b', '', v)); ul.append(li); } return ul; };
 const pin = new ml.Marker({ color: '#76CAFC' });
 let seq = 0, last = null;
@@ -97,7 +97,6 @@ async function inspect(lat, lon, title) {
   }
   if (R) {
     nodes.push(el('p', 'kt-eyebrow', 'Від бази · Полтава'), rows([['По прямій (WGS84)', km(R.geodesic_km)],
-      ['Легковий', `${km(R.auto.km)} · ${hm(R.auto.min)}`],
       ['Автопоїзд із тралом', R.truck ? `${km(R.truck.km)} · ${hm(minutes(R.truck.km, v))}` : 'проїзду немає', 'is-truck']]),
     el('p', 'kt-note', R.truck ? `Автопоїзд: ${dimsText(used)}; час — за середньої швидкості ${dec(v)} км/год без зупинок. Негабарит і дозволи погоджуємо окремо.`
       : `До цієї точки автопоїзд ${dimsText(used)} за даними карти не доїде: обмеження для вантажних. Оберіть точку на ширшій дорозі поруч або зателефонуйте — підберемо під’їзд.`));
@@ -114,7 +113,7 @@ async function inspect(lat, lon, title) {
     } else if (R.truck) {                                                   // аудит 13.12: листа немає — так і сказати, а не мовчати
       nodes.push(el('p', 'kt-note kt-err', 'Лист маршруту не побудовано: обмеження на шляху автопоїзда не перевірено. Перед рейсом звірте маршрут окремо.'));
     }
-    map.getSource('route').setData({ type: 'FeatureCollection', features: ['auto', 'truck'].filter(p => R[p]).map(p => ({ type: 'Feature', properties: { profile: p }, geometry: { type: 'LineString', coordinates: decode(R[p].shape) } })) });
+    map.getSource('route').setData({ type: 'FeatureCollection', features: ['truck'].filter(p => R[p]).map(p => ({ type: 'Feature', properties: { profile: p }, geometry: { type: 'LineString', coordinates: decode(R[p].shape) } })) });
   } else {
     map.getSource('route').setData({ type: 'FeatureCollection', features: [] });
     nodes.push(el('p', 'kt-note kt-err', rt.reason && rt.reason.message === 'no_route' ? 'Дорогою сюди не доїхати: поруч немає проїзної дороги.' : 'Маршрути тимчасово недоступні. Відстань підкажемо телефоном.'));
@@ -126,6 +125,60 @@ const norms = () => { const { dims, dimsWhy } = entry();
   $('ktNorms').replaceChildren(...(dimsWhy.length ? [el('li', 'is-stop', stopText(dimsWhy))] : assess(dims).map(x => el('li', `is-${x.key}`, x.text)))); };
 norms();
 $('ktDims').addEventListener('change', () => { norms(); axles(); if (last) inspect(last.lat, last.lon, last.title); else reach(); });
+
+/* Пресети техніки: інструмент під важкий транспорт — маса з маси машини плюс тягач і трал; габарити завантаженого
+   автопоїзда — типові (уточнюються за паспортом). Легкові авто для цієї карти не мають сенсу й прибрані. */
+const PRESETS = [
+  { g: 'Екскаватори', items: [
+    ['Гусеничний екскаватор 22 т (на тралі 40 т)', 4.3, 3.4, 16.5, 42],
+    ['Гусеничний екскаватор 31 т (на тралі 60 т)', 4.4, 3.5, 18, 51],
+    ['Гусеничний екскаватор 44 т (на тралі 60 т)', 4.5, 3.6, 22, 64] ] },
+  { g: 'Бульдозери', items: [
+    ['Бульдозер 22 т (на тралі 40 т)', 4.3, 3.6, 16.5, 42],
+    ['Бульдозер 30 т (на тралі 60 т)', 4.4, 3.8, 18, 50] ] },
+  { g: 'Дорожня техніка', items: [
+    ['Автогрейдер 18 т (на тралі 40 т)', 4.2, 3.0, 16.5, 38],
+    ['Асфальтоукладач 21 т (на тралі 40 т)', 4.3, 3.2, 16.5, 41] ] },
+  { g: 'Автокрани (самохід)', items: [
+    ['Автокран 25 т', 3.9, 2.75, 12, 30],
+    ['Автокран 55 т', 4.0, 3.0, 14, 44],
+    ['Автокран 70 т', 4.0, 3.0, 15, 48] ] },
+  { g: 'Трали (порожні)', items: [
+    ['Трал 40 т — тягач із напівпричепом', 4.0, 2.55, 16.5, 20],
+    ['Трал 60 т — тягач із напівпричепом', 4.0, 3.0, 22, 26] ] },
+];
+(function fillPresets() {
+  const sel = $('ktPreset'); if (!sel) return;
+  sel.append(el('option', '', 'Ввести габарити вручну'));
+  for (const { g, items } of PRESETS) {
+    const og = document.createElement('optgroup'); og.label = g;
+    items.forEach(([name], i) => { const o = el('option', '', name); o.value = `${g}|${i}`; og.append(o); });
+    sel.append(og);
+  }
+  sel.addEventListener('change', () => {
+    const [g, i] = sel.value.split('|'); const grp = PRESETS.find(p => p.g === g);
+    if (!grp) { $('ktPresetNote')?.remove(); return; }
+    const [, h, w, l, t] = grp.items[+i];
+    for (const [name, v] of Object.entries({ h, w, l, t })) {
+      const inp = $('ktDims').querySelector(`input[name=${name}]`); if (inp) inp.value = String(v);   // number input — крапка
+    }
+    let note = $('ktPresetNote');
+    if (!note) { note = el('p', 'kt-note'); note.id = 'ktPresetNote'; $('ktPresetWrap').after(note); }
+    note.textContent = 'Габарити й маса — типові для завантаженого автопоїзда; уточніть за паспортом машини. Розрахунок нижче — за цими числами.';
+    $('ktDims').dispatchEvent(new Event('change'));
+  });
+})();
+
+/* Висувна нижня панель на телефоні: грип відкриває/закриває, клік по карті сам відкриває деталі. */
+const side = $('ktSide'), grip = $('ktGrip'), gripLabel = $('ktGripLabel');
+const openSheet = (on) => { if (!side) return; side.classList.toggle('is-open', on); grip?.setAttribute('aria-expanded', String(on)); };
+grip?.addEventListener('click', () => openSheet(!side.classList.contains('is-open')));
+const baseShow = show;
+show = (...nodes) => {                                                       // будь-який результат у панелі — відкрити й підписати грип
+  baseShow(...nodes);
+  const head = panel.querySelector('.kt-h'); if (gripLabel && head) gripLabel.textContent = head.textContent;
+  openSheet(true);
+};
 
 /* Осі трала: типова схема (тягач 3 осі + напівпричіп 3 осі), кількість осей — 2–9 (рецензія PR 166: 2+2 з межею 36 т,
    одиночний автомобіль, трал 3+4); перевірка — ПДР 22.5б/в, плата — № 879. Ядро — web/js/karta-axles.mjs; тут лише поля й текст. */
