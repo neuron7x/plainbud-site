@@ -43,6 +43,9 @@ assurance:      ## ledger and specification well-formed; accepts nothing
 accept:         ## engineering acceptance from real artifact ZIPs: make accept EVIDENCE=dir
 	$(PY) tools/assurance_check.py --require engineering --evidence-dir $(EVIDENCE)
 
+preflight:        ## швидкий передпольотний гейт: синтаксис, перейменування тестів ↔ реєстри, мутанти, версії, bandit (до push)
+	python3 tools/preflight.py
+
 js:             ## статичний аналіз JS: ESLint (recommended + Mozilla no-unsanitized), TypeScript checkJs strict, property-тести ядер
 	cd tools/js && npm ci --ignore-scripts --no-audit --no-fund && npm audit signatures && npm run check
 	node --test tests/quote_engine.test.cjs tests/blueprint_geometry.test.cjs tests/dom_factory.test.cjs tests/motion_physics.test.cjs tests/frame_clock.test.cjs tests/karta_norms.test.cjs tests/karta_travel.test.cjs tests/karta_road.test.cjs tests/karta_bridge.test.cjs tests/karta_axles.test.cjs tests/karta_sheet.test.cjs tests/logistics_parity.test.cjs

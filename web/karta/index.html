@@ -25,7 +25,9 @@
 <main class="kt-main">
   <div class="kt-mapwrap"><div class="kt-map" id="ktMap" role="application" aria-label="Карта України: клік показує найближче поселення, дорогу й відстань від бази"></div>
     <div class="kt-scale" id="ktScale" aria-hidden="true"><span></span><b></b></div></div>
-  <aside class="kt-side">
+  <aside class="kt-side" id="ktSide">
+    <button class="kt-grip" id="ktGrip" type="button" aria-expanded="false" aria-controls="ktPanel">
+      <span id="ktGripLabel">Клікніть на карті — покажемо дорогу</span><i aria-hidden="true">▲</i></button>
     <div class="kt-panel" id="ktPanel" aria-live="polite">
       <p class="kt-eyebrow">Як користуватись</p>
       <h1 class="kt-h">Клікніть будь-де на карті</h1>
@@ -33,6 +35,7 @@
     </div>
     <details class="kt-tools" id="ktTools">
       <summary>Техніка, зона досяжності, шари</summary>
+      <label class="kt-eur" id="ktPresetWrap">Що веземо<select id="ktPreset"></select></label>
       <fieldset class="kt-dims" id="ktDims">
         <legend>Автопоїзд із вантажем</legend>
         <label>Висота, м<input name="h" type="number" inputmode="decimal" min="2" max="6" step="any" value="4"></label>
