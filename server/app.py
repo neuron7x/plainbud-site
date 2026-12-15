@@ -1180,6 +1180,9 @@ def route_class(path):
     return 'other'
 
 
+_NO_TICKET = object()
+
+
 class Server(ThreadingHTTPServer):
     """SEC-1: не більше MAX_CONNECTIONS потоків-з'єднань (systemd TasksMax=256). Дозвіл береться до створення потоку і
     повертається у finally самого потоку; не отримали за CONN_SLOT_WAIT с — з'єднання закривається."""
@@ -1216,11 +1219,22 @@ class Server(ThreadingHTTPServer):
         try:
             super().process_request_thread(request, client_address)
         finally:
-            self._release(request)
+            self._release(request)                # якщо потік упав до shutdown_request
+
+    def shutdown_request(self, request):
+        # Лічильник клієнта й слот звільняються ДО закриття сокета: клієнт, що побачив кінець відповіді (EOF) і одразу
+        # відкрив нове з'єднання, не повинен натрапити на ще не звільнене місце під стелею. До 15.12 звільнення йшло у
+        # finally потоку ПІСЛЯ закриття — вікно, у яке N-те з'єднання в межах стелі хибно відкидалось (реєстр Т6:
+        # CI 2/100, завжди останнє з утриманих, 0,0 с, EOF). Для відкинутих при прийомі (запису в _who немає) — no-op.
+        self._release(request)
+        super().shutdown_request(request)
 
     def _release(self, request):
+        """Рівно один раз на прийняте з'єднання: запис у _who — квиток; хто перший його забрав, той і звільняє."""
+        who = self._who.pop(request, _NO_TICKET)
+        if who is _NO_TICKET:
+            return
         self._slots.release()
-        who = self._who.pop(request, None)
         if who is not None:
             _conns.release(who)
 
