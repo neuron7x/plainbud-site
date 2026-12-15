@@ -7,6 +7,7 @@ CI). Першопринцип: фальсифікуй локально за се
   * перейменований/прибраний test_* у tests/**  ⇒ стара назва НЕ лишилась у assurance/threat-model.json
     і прописана в config/test-removals.json (інакше храповик JUnit і модель загроз червоніють у CI);
   * каталог мутантів канонічний і кожен find застосовний (tools/mutant_new.py check);
+  * інвентар DOM-стоків не застарів (tools/dom_sinks.py) і docs/MAP.md називає кожен файл перелічених тек;
   * версії ресурсів за вмістом (tools/asset_version.py --check);
   * bandit (tools/sast_gate.py).
 
@@ -52,6 +53,24 @@ def test_funcs(src):
             for m in n.body:
                 if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name.startswith('test'):
                     out.add(m.name)
+    return out
+
+
+MAP_LISTED = ('server/*.py', 'web/*.html', 'web/karta/*.html', 'web/js/*', 'ops/*.py', 'ops/*.sh', 'ops/*.md', 'ops/deploy/*',
+              'ops/geo/*', 'tools/*.py', 'tools/ci/*', 'docs/*.md', 'docs/geo/*.md', 'docs/design/*.md', 'docs/drafts/*.md')
+
+
+def map_unnamed():
+    """Файли перелічених тек, яких немає в docs/MAP.md (той самий двобічний інваріант, що tests/test_agent_map.py)."""
+    mp = ROOT / 'docs' / 'MAP.md'
+    if not mp.is_file():
+        return []
+    doc = mp.read_text(encoding='utf-8')
+    files = sorted({p.relative_to(ROOT).as_posix() for glob in MAP_LISTED for p in ROOT.glob(glob) if p.is_file()})
+    out = [f for f in files if f'`{f}`' not in doc]
+    for wf in sorted((ROOT / '.github' / 'workflows').glob('*.yml')):
+        if f'`{wf.name}`' not in doc:
+            out.append(f'.github/workflows/{wf.name}')
     return out
 
 
@@ -106,9 +125,15 @@ def main():
 
     for cmd, label in (([sys.executable, 'tools/mutant_new.py', 'check'], 'каталог мутантів'),
                        ([sys.executable, 'tools/asset_version.py', '--check'], 'версії ресурсів'),
+                       ([sys.executable, 'tools/dom_sinks.py', '--root', '.'], 'інвентар DOM-стоків'),
                        ([sys.executable, 'tools/sast_gate.py', '--out', '/dev/null'], 'bandit')):
         ok, lab, tail = run(cmd, label)
         checks.append((ok, lab)); faults += [] if ok else [f'{label}: {tail}']
+
+    # Повнота docs/MAP.md: кожен файл перелічених тек названий у карті (той самий інваріант, що tests/test_agent_map.py).
+    unnamed = map_unnamed()
+    checks.append((not unnamed, 'повнота docs/MAP.md'))
+    faults += [f'docs/MAP.md не називає {f} — test_agent_map почервоніє в CI' for f in unnamed]
 
     for ok, lab in checks:
         print(f"  {'OK ' if ok else 'ВАДА'} {lab}")
