@@ -89,12 +89,13 @@
 ## Розділ V. Гейти
 
 1. **Локальний гейт** — `make gate`: `js` → `sky` → `crane` → `data` → `contacts` → `assets` → `fallback` → `test` → `bundle` → `media-audit`, після чого дерево мусить бути чистим.
-2. **Незалежний CI** — десять робочих процесів у `.github/workflows/`: якість PR (`pr-quality.yml`), транспорт
+2. **Незалежний CI** — одинадцять робочих процесів у `.github/workflows/`: якість PR (`pr-quality.yml`), транспорт
    (`runtime-hardening.yml`), 30-хвилинний прогін (`runtime-soak.yml`), вразливості (`security-assurance.yml`), візуальні докази
    (`visual-evidence.yml`), відповідність медіа (`artifact-fit-trial.yml`), закриття доказів (`evidence-closure.yml`),
    процедура розгортання на чистому Ubuntu 24.04 (`deploy-e2e.yml`), геодані з числовою перевіркою
    маршрутів (`geo-build.yml`, не гейт PR: запуск вручну, щомісяця й на зміну `ops/geo/`), зовнішня проба доступності
-   (`uptime.yml`, не гейт PR: кожні 15 хв, збій → issue `uptime`).
+   (`uptime.yml`, не гейт PR: кожні 15 хв, збій → issue `uptime`), проба Overture Maps для України
+   (`overture-probe.yml`, не гейт PR: лише читання публічного S3, вручну й на зміну проби; `docs/geo/SPEC.md`).
 3. CI перевіряє те, чого локальний гейт не бачить: зокрема `git diff --check`. Локально зелений гейт на `ca8541b` не завадив
    восьми процесам упасти на зайвому порожньому рядку в кінці файлу (виправлено в `b8689b8`).
 4. У `main` — лише через PR після зеленого локального гейту й зеленого CI. Прямий пуш у `main` заборонено (`AGENTS.md`).
