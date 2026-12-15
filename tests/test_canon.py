@@ -48,7 +48,7 @@ def test_counts_stated_in_the_canon_match_the_assurance_files():
     claims = len(json.loads((ROOT / 'assurance' / 'case.json').read_text(encoding='utf-8'))['claims'])
     assert f'{obligations} зобов\'язань, {claims} тверджень' in CANON
     workflows = sorted(p.name for p in (ROOT / '.github' / 'workflows').glob('*.yml'))
-    assert len(workflows) == 11 and all(f'`{w}`' in CANON for w in workflows), workflows
+    assert len(workflows) == 12 and all(f'`{w}`' in CANON for w in workflows), workflows
 
 
 def test_bibliography_status_counts_are_the_ones_it_states():
