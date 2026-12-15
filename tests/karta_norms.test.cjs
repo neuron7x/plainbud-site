@@ -57,30 +57,19 @@ test('введення габаритів: порожнє — типове, де
   assert.deepEqual(refusal([]), []);
 });
 
-test('межі введення одні на трьох рівнях: чиста функція, поля сторінки й сервер; крок поля не обмежує число', async () => {
+test('межі введення: чиста функція = сервер, а поля габаритів логіста прибрано з публічної сторінки (переїхали в картку CRM)', async () => {
   const { RANGE } = await load();
-  const { SPEED } = await import('../web/js/karta-travel.mjs');
   assert.ok(RANGE, 'RANGE відсутній');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'karta', 'index.html'), 'utf8');
   const geo = fs.readFileSync(path.join(__dirname, '..', 'server', 'geo.py'), 'utf8');
-  const attr = (tag, name) => { const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag); assert.ok(m, `${name} у ${tag}`); return m[1]; };
-  const inputs = html.match(/<input name="[hwlt]"[^>]*>/g) || [];
-  assert.equal(inputs.length, 4);
-  const page = Object.fromEntries(inputs.map(tag => [attr(tag, 'name'), [Number(attr(tag, 'min')), Number(attr(tag, 'max'))]]));
-  assert.deepEqual(page, Object.fromEntries(Object.entries(RANGE).map(([k, v]) => [k, [...v]])));
-  for (const tag of inputs) assert.equal(attr(tag, 'step'), 'any', tag);
   const limits = /^TRUCK_LIMITS = \{(.+)\}$/m.exec(geo);
   assert.ok(limits, 'TRUCK_LIMITS у server/geo.py');
   const server = Object.fromEntries([...limits[1].matchAll(/'(\w+)': \(([\d.]+), ([\d.]+)\)/g)].map(m => [m[1], [Number(m[2]), Number(m[3])]]));
-  const dims = (({ height, width, length, weight }) => ({ height, width, length, weight }))(server);   // axle_load — серверна межа (рушій), не поле сторінки
-  assert.deepEqual(dims, { height: [...RANGE.h], width: [...RANGE.w], length: [...RANGE.l], weight: [...RANGE.t] });
-  const speedTag = (html.match(/<input id="ktSpeed"[^>]*>/) || [''])[0];
-  assert.deepEqual([attr(speedTag, 'min'), attr(speedTag, 'max'), attr(speedTag, 'step')], [String(SPEED.min), String(SPEED.max), 'any']);
-  for (const tag of [...inputs, speedTag]) assert.equal(attr(tag, 'inputmode'), 'decimal', tag);    // дробове число — клавіатура з десятковим роздільником
-  const longest = Math.max(...[...html.matchAll(/<option value="(\d+)">/g)].map(m => Number(m[1])));
-  const reach = /^REACH_KM = \(([\d.]+), ([\d.]+)\)/m.exec(geo);
-  assert.ok(reach, 'REACH_KM у server/geo.py');
-  assert.equal(Number(reach[2]), SPEED.max * longest / 60);                                      // найбільша зона сторінки ще проходить сервер
+  // межі габаритів рушія = пороги чистої функції; axle_load — лише рушій (вісь не задається габаритами), тож звіряємо чотири спільні
+  assert.deepEqual({ height: server.height, width: server.width, length: server.length, weight: server.weight },
+    { height: [...RANGE.h], width: [...RANGE.w], length: [...RANGE.l], weight: [...RANGE.t] });
+  // Регресія рішення 15.12: публічна /karta/ — воронка, полів габаритів h/w/l/t на ній бути не має (вони в картці CRM).
+  const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'karta', 'index.html'), 'utf8');
+  assert.equal((html.match(/<input name="[hwlt]"[^>]*>/g) || []).length, 0, 'поля габаритів логіста лишились на публічній сторінці');
 });
 
 test('довжина тягача з напівпричепом (трала) без дозволу — 18,75 м, а не 22 м автопоїзда з причепом (ПДР п. 22.5а)', async () => {
