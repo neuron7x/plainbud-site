@@ -838,6 +838,21 @@
    "note": "Одне місце з телефоном жорстко прописане: зміна номера в джерелі його не досягає."
   },
   {
+   "id": "M-CONTRAST-chip-highlight",
+   "task": "CONTRAST-1215",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 52%),linear-gradient(135deg,#1B58D2,#1446AE)",
+     "replace": "linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 52%),linear-gradient(135deg,#2366E9,#154FC3)"
+    }
+   ],
+   "oracle": [
+    "tests/test_text_contrast_pixels.py::test_label_chips_are_at_least_4_5_even_at_their_lightest_point"
+   ],
+   "note": "Плашки повертаються до 3,83:1 у найсвітлішій точці. Вирок у CI."
+  },
+  {
    "id": "M-CONTRAST-heading-accent",
    "task": "CONTRAST-1215",
    "edits": [
