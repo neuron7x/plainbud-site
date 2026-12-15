@@ -212,6 +212,14 @@ def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understa
     assert loc['sheet']['kinds']['state'] == 0 and loc['sheet']['noData'] == 0        # шар є, державних немає
     assert loc['fee']['state_km'] == 0 and loc['fee']['uah'] == 0                      # 0 грн державними — відомо, не null
     assert loc['route']['truck'].get('min_model') == round(50 / 40 * 60) and loc['route']['truck'].get('speed_kmh') == 40   # Д1 (.get: на базі ключа нема → assert-збій, не KeyError)
+    # Мутант M-LOGISTICS-API-unknown-km-in-fee-silent: повний лист із тегами, але частина км — дороги без номера в OSM.
+    # has_tags True (noData<km), kinds.unknown>0 → примітка мусить назвати ці км як не включені в плату (інакше занижено мовчки).
+    mixed = [{'from_km': 0, 'km': 30.0, 'osm': {'ref': 'М-03', 'class': 'primary'}}, {'from_km': 30.0, 'km': 20.0, 'osm': {'class': 'tertiary'}}]
+    g2 = fake(True); g2.route = lambda a, b, routing: {'geodesic_km': 40, 'auto': {'km': 50, 'min': 40},
+        'truck': {'km': 50, 'min': 50, 'shape': 's', 'sheet': {'km': 50, 'runs': mixed, 'complete': True}}}
+    mix = api.assess(BODY, g2)
+    assert mix['sheet']['kinds']['unknown'] == 20 and mix['sheet']['noData'] == 0 and mix['fee']['state_km'] == 30   # теги є, 20 км без номера
+    assert 'км доріг без номера в OSM у плату не включено' in mix['fee']['note']                 # не мовчазне заниження
     assert 'лист маршруту обрізано' in cut['fee']['note']
 
 

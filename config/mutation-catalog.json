@@ -2334,7 +2334,8 @@
     }
    ],
    "oracle": [
-    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1",
+    "tests/test_logistics_api.py::test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it"
    ],
    "note": "Км без номера дороги мовчки випадають з плати: логіст бачить занижені гривні без пояснення."
   },
