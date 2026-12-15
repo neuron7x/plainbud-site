@@ -27,8 +27,9 @@ BUILD_H = """SELECT count(*) FILTER (WHERE height IS NOT NULL) AS with_height, c
 PLACES_SRC = """SELECT sources[1].dataset AS src, count(*) AS n, round(avg(confidence), 3) AS mean_conf,
   count(*) FILTER (WHERE confidence >= 0.7) AS n_conf_07 FROM read_parquet(?, hive_partitioning=1)
   WHERE bbox.xmin < ? AND bbox.xmax > ? AND bbox.ymin < ? AND bbox.ymax > ? AND addresses[1].country = 'UA' GROUP BY 1 ORDER BY 2 DESC"""
-PLACES_CAT = """SELECT categories.primary AS cat, count(*) AS n FROM read_parquet(?, hive_partitioning=1)
-  WHERE bbox.xmin < ? AND bbox.xmax > ? AND bbox.ymin < ? AND bbox.ymax > ? AND addresses[1].country = 'UA' AND confidence >= 0.7 GROUP BY 1 ORDER BY 2 DESC LIMIT 40"""
+PLACES_COLS = "SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM read_parquet(?, hive_partitioning=1))"
+PLACES_CAT = """SELECT basic_category AS cat, count(*) AS n FROM read_parquet(?, hive_partitioning=1)
+  WHERE bbox.xmin < ? AND bbox.xmax > ? AND bbox.ymin < ? AND bbox.ymax > ? AND addresses[1].country = 'UA' AND confidence >= 0.7 GROUP BY 1 ORDER BY 2 DESC LIMIT 60"""
 ADDR = "SELECT count(*) AS n FROM read_parquet(?, hive_partitioning=1) WHERE country = 'UA'"
 
 
@@ -49,6 +50,7 @@ def main():
         'buildings_by_first_source': (BUILD_SRC, [src['buildings'], *box]),
         'buildings_with_height': (BUILD_H, [src['buildings'], *box]),
         'places_ua_by_source': (PLACES_SRC, [src['places'], *box]),
+        'places_columns': (PLACES_COLS, [src['places']]),                 # схема v2 змінила категорії — фіксуємо фактичну
         'places_ua_top_categories': (PLACES_CAT, [src['places'], *box]),
         'addresses_ua': (ADDR, [src['addresses']]),
     }
