@@ -2224,13 +2224,13 @@
     {
      "file": "tools/media.py",
      "find": "[tail][head]xfade=transition=fade:duration={d}:offset=0[seam];[seam][rest]concat=n=2:v=1:a=0",
-     "replace": "[tail][head]xfade=transition=fade:duration={d}:offset=0[seam];[head2][rest]concat=n=2:v=1:a=0"
+     "replace": "[tail]nullsink;[head][rest]concat=n=2:v=1:a=0"
     }
    ],
    "oracle": [
     "tests/test_loop_seams.py::test_seam_stage_keeps_the_loop_length_and_closes_it"
    ],
-   "note": "Стадія стику ламається/не застосовується: цикл знову стрибає. Вирок у CI."
+   "note": "Хвіст відкинуто, стик без переходу (звичайна петля): цикл знову стрибає. Вирок у CI."
   },
   {
    "id": "M-MOTION-222-css-keeps-running",
