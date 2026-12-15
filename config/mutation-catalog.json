@@ -663,8 +663,8 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "who = self._who.pop(request, None)\n        if who is not None:\n            _conns.release(who)",
-     "replace": "who = self._who.pop(request, None)"
+     "find": "        self._slots.release()\n        if who is not None:\n            _conns.release(who)",
+     "replace": "        self._slots.release()"
     }
    ],
    "oracle": [
@@ -701,6 +701,21 @@
     "tests/test_hardening.py::test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client"
    ],
    "note": "Запит за проксі не звільняє лічильник клієнта (обрив чи виняток): клієнт за проксі відрізаний назавжди."
+  },
+  {
+   "id": "M-CONN-release-after-close",
+   "task": "CONN-T6",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        self._release(request)\n        super().shutdown_request(request)",
+     "replace": "        super().shutdown_request(request)\n        self._release(request)"
+    }
+   ],
+   "oracle": [
+    "tests/test_conn_release_order.py::test_client_slot_is_free_when_the_client_sees_eof"
+   ],
+   "note": "Місце клієнта звільняється після закриття сокета: хибна відмова N-му з'єднанню в межах стелі (Т6)."
   },
   {
    "id": "M-CONTACTS-browser-drops-email-channel",
