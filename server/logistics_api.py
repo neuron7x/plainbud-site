@@ -95,12 +95,34 @@ def _vehicle(v):
     return out
 
 
+def _data(geo):
+    """Походження: на яких даних OSM пораховано (для запису в CRM); рушій мовчить — null."""
+    try:
+        m = geo.meta()
+        return {'osm_timestamp': m['osm_timestamp'], 'tiles_sha256': m['tiles_sha256']}
+    except geo.Unavailable:
+        return None
+
+
 def assess(body, geo):
-    """Тіло запиту (уже розібраний JSON) → тіло відповіді 200. Refused — відмова з кодом; geo.Unavailable — назовні (503)."""
-    if not isinstance(body, dict) or not set(body) <= {'from', 'to', 'vehicle', 'eur_rate'} or not {'from', 'to', 'vehicle'} <= set(body):
-        raise Refused(422, 'body', 'потрібні from, to, vehicle; дозволено ще eur_rate')
+    """Тіло запиту (уже розібраний JSON) → тіло відповіді 200. Refused — відмова з кодом; geo.Unavailable — назовні (503).
+    Без vehicle (15.12, CRM T10: довідка «відстань дорогами · не ціна») — лише легковий маршрут: scope='route', а
+    route.truck, sheet, axles, fee — null (не рахували; вигаданого трала немає). З vehicle — повна оцінка, scope='truck'."""
+    if not isinstance(body, dict) or not set(body) <= {'from', 'to', 'vehicle', 'eur_rate'} or not {'from', 'to'} <= set(body):
+        raise Refused(422, 'body', 'потрібні from і to; дозволено ще vehicle і eur_rate')
     a, a_used = _point(body['from'], 'from', geo)
     b, b_used = _point(body['to'], 'to', geo)
+    if 'vehicle' not in body:
+        if 'eur_rate' in body:                            # курс без автопоїзда нічого не рахує — не ковтаємо мовчки
+            raise Refused(422, 'eur_rate', 'eur_rate має сенс лише разом з vehicle (плата за проїзд автопоїзда)')
+        try:
+            route = geo.route(a, b, truck=False)
+        except geo.BadRequest:
+            raise Refused(422, 'no_route', 'між точками немає шляху дорогами') from None
+        return {'ok': True, 'contract': CONTRACT, 'scope': 'route', 'data': _data(geo), 'from': a_used, 'to': b_used,
+                'route': {'geodesic_km': route.get('geodesic_km'),
+                          'auto': route.get('auto') and {k: route['auto'][k] for k in ('km', 'min')}, 'truck': None},
+                'sheet': None, 'axles': None, 'fee': None, 'sources': L.SOURCE}
     truck = _vehicle(body['vehicle'])
     rate = body.get('eur_rate')
     if rate is not None and not (_num(rate) and EUR_RATE[0] <= rate <= EUR_RATE[1]):
@@ -131,13 +153,8 @@ def assess(body, geo):
     elif sheet['kinds']['unknown'] > 0:
         fee_note = (f"{L._c(sheet['kinds']['unknown'])} км доріг без номера в OSM у плату не включено — "
                     'звірте з органом; ' + fee_note)
-    try:                                                  # походження: на яких даних OSM пораховано (для запису в CRM)
-        m = geo.meta()
-        data = {'osm_timestamp': m['osm_timestamp'], 'tiles_sha256': m['tiles_sha256']}
-    except geo.Unavailable:
-        data = None
     return {
-        'ok': True, 'contract': CONTRACT, 'data': data,
+        'ok': True, 'contract': CONTRACT, 'scope': 'truck', 'data': _data(geo),
         'from': a_used, 'to': b_used,
         'route': {'geodesic_km': route.get('geodesic_km'), 'auto': route.get('auto') and {k: route['auto'][k] for k in ('km', 'min')},
                   'truck': truck_route and {k: truck_route[k] for k in ('km', 'min', 'shape')}},

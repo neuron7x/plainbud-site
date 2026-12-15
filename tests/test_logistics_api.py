@@ -57,7 +57,7 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
     try:
         s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
         code, out = call(s.base, BODY)
-        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1'
+        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out['scope'] == 'truck'
         assert out['from'] == {'lat': 49.5883, 'lon': 34.5514}
         assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}     # походження відповіді
         assert out['route']['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'} and out['route']['auto']['km'] == 145.0
@@ -71,6 +71,24 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
         assert out['fee']['state_km'] == 0 and out['fee']['uah'] == 0 and 'без номера в OSM у плату не включено' in out['fee']['note']
         (_, truck_req), = [(a, r) for a, r in eng.seen if a == 'route' and r['costing'] == 'truck']
         assert truck_req['costing_options']['truck'] | {} == {'height': 4.3, 'width': 3.2, 'length': 20.0, 'weight': 51.2, 'axle_load': 10.0}
+    finally:
+        eng.close()
+
+
+def test_without_vehicle_only_the_road_distance_and_no_truck_is_invented(srv, geo_dir):  # noqa: F811
+    """15.12 (CRM T10): у CRM немає осей і габаритів — довідка «Полтава → Лубни · км дорогами · не ціна». Без vehicle:
+    лише легковий маршрут, рушій автопоїзда не викликається; трал, лист, осі й плата — null, scope каже чому."""
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to']})
+        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out['scope'] == 'route', out
+        assert out['route']['auto'] == {'km': 145.0, 'min': out['route']['auto']['min']} and out['route']['truck'] is None
+        assert out['sheet'] is None and out['axles'] is None and out['fee'] is None
+        assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}
+        assert [r['costing'] for a, r in eng.seen if a == 'route'] == ['auto']          # трал не рахували зовсім
+        code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to'], 'eur_rate': 44.5})
+        assert code == 422 and out['error'] == 'eur_rate', out                          # курс без автопоїзда — не мовчки
     finally:
         eng.close()
 

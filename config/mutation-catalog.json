@@ -2008,6 +2008,51 @@
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
+   "id": "M-LOG-rate-without-vehicle-swallowed",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        if 'eur_rate' in body:                            # курс без автопоїзда нічого не рахує — не ковтаємо мовчки",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "eur_rate без vehicle мовчки ігнорується — CRM думає, що плата порахована."
+  },
+  {
+   "id": "M-LOG-route-only-computes-truck",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "            route = geo.route(a, b, truck=False)",
+     "replace": "            route = geo.route(a, b)"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "Без vehicle рушій усе одно рахує типовий трал — вигадана оцінка й зайве навантаження."
+  },
+  {
+   "id": "M-LOG-vehicle-required-again",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "or not {'from', 'to'} <= set(body):",
+     "replace": "or not {'from', 'to', 'vehicle'} <= set(body):"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "vehicle знову обов'язковий: CRM без осей не отримає навіть відстані дорогами."
+  },
+  {
    "id": "M-LOGISTICS-API-no-shared-deadline",
    "task": "LOGISTICS",
    "edits": [
