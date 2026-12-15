@@ -1,0 +1,12 @@
+# ПЛЕЙНБУД: строк зберігання заявок (політика конфіденційності, 12 місяців — рішення власника 15.12.2026).
+# ops/retention.py --apply видаляє лише ДОСТАВЛЕНІ в CRM заявки, старші за строк; недоставлені не чіпає.
+[Unit]
+Description=ПЛЕЙНБУД lead retention (delivered leads older than 365 days)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
+Environment=LEAD_RETENTION_DAYS=365
+ExecStart=/usr/bin/python3 ops/retention.py --apply
+UMask=0077
