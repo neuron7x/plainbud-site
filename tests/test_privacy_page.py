@@ -5,17 +5,26 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = (ROOT / 'web' / 'privacy' / 'index.html').read_text(encoding='utf-8')
+
+
+def page():
+    path = ROOT / 'web' / 'privacy' / 'index.html'
+    assert path.is_file(), 'сторінки політики конфіденційності немає'
+    return path.read_text(encoding='utf-8')
 
 
 def test_policy_has_no_placeholders_and_names_the_legal_basis_and_terms():
+    PAGE = page()
     assert not re.search(r'\[__\]|\[дата|\[назва', PAGE), 'плейсхолдер у публічній політиці'
     for part in ('ЄДРПОУ 45318076', 'ст. 11 ч. 1 п. 3', '12 місяців', '30 календарних днів', 'Редакція від'):
         assert part in PAGE, part
 
 
 def test_the_stated_retention_term_is_the_one_the_deletion_unit_enforces():
-    unit = (ROOT / 'ops' / 'systemd' / 'plainbud-site-retention.service').read_text(encoding='utf-8')
+    PAGE = page()
+    unit_path = ROOT / 'ops' / 'systemd' / 'plainbud-site-retention.service'
+    assert unit_path.is_file(), 'юніта автовидалення немає — політика обіцяла б неправду'
+    unit = unit_path.read_text(encoding='utf-8')
     days = int(re.search(r'LEAD_RETENTION_DAYS=(\d+)', unit).group(1))
     months = int(re.search(r'зберігаємо (\d+) місяц', PAGE).group(1))
     assert days == 365 and months == 12 and 'retention.py --apply' in unit           # обіцянка = поведінка
