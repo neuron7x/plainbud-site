@@ -1,0 +1,13 @@
+{
+ "_": "ЧЕРНЕТКА leads/v1 + attribution (15.12.2026), перемикач LEADS_ATTRIBUTION — окремо від LEADS_V1. Умови: опис у політиці конфіденційності (рішення власника) і сигнал CRM «прийняла атрибуцію». attribution після source, site — останнім. Секрет тестовий.",
+ "path": "/api/v1/site/leads",
+ "method": "POST",
+ "content_type": "application/json",
+ "signature_header": "X-PBT-Signature",
+ "secret": "test-secret",
+ "lead_id": 1,
+ "body": "{\"id\": 1, \"type\": \"transport\", \"subject\": \"Перевезти техніку\", \"hours\": null, \"km\": null, \"place\": \"Кременчук, Полтавська область\", \"date\": \"\", \"name\": \"\", \"method\": \"phone\", \"contact\": \"+380671234567\", \"comment\": \"Послуга: Перевезти техніку. Обсяг: 1 рейс. Заявка з карти\", \"service\": \"haul\", \"quantity\": 1, \"unit\": \"trip\", \"points\": [{\"role\": \"to\", \"lat\": 49.068, \"lon\": 33.42, \"place\": \"Кременчук\", \"region\": \"Полтавська область\"}, {\"role\": \"pickup\", \"lat\": 49.5883, \"lon\": 34.5514, \"place\": \"Полтава\", \"region\": \"Полтавська область\"}], \"source\": \"map\", \"attribution\": {\"utm_source\": \"google\", \"utm_medium\": \"cpc\", \"utm_campaign\": \"tral-ukraine\", \"utm_term\": \"перевезення екскаватора\", \"utm_content\": \"ad-a\", \"gclid\": \"EAIaIQobChMI-test_gclid\", \"landing\": \"/karta/\", \"first_seen\": \"2026-12-15T20:05:00Z\"}, \"site\": \"plainbud\"}",
+ "body_bytes": 986,
+ "body_sha256": "cc362bbcd07d018301533be159dc056f40b5343b75c4930e5e6287555ddb5ce4",
+ "signature": "f3036bcb0a0cc8982a889fa697979ed29bb1392acb8acbe8a2b6d688762011aa"
+}
