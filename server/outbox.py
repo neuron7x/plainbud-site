@@ -115,6 +115,8 @@ for _url in (ENV('LEAD_WEBHOOK_URL'), ENV('TELEGRAM_API_BASE')):
 # Ключ фірми в довіднику живої CRM (потяг 0154, слово PI 09.12: «позначка джерела для заявок із сайту Плейнбуд»;
 # ADR-0030 CRM, розділ «Сайт заявки»). Стала сайту, не з форми; невідомий ключ CRM відхиляє 422 — тому рівно 'plainbud'.
 CRM_SITE_KEY = 'plainbud'
+# Координати й атрибуція — лише підписаним вебхуком у CRM, не в службовий месенджер (docs/geo/CRM_LEADS_API.md).
+TG_PRIVATE = frozenset({'points', 'attribution'})
 
 
 def send(channel, lead_id, data):
@@ -127,7 +129,7 @@ def send(channel, lead_id, data):
     """
     if channel == 'telegram':
         brand = public_brand_name()
-        text = f"{brand} · заявка №{lead_id:06d}\n" + '\n'.join(f"{k}: {_tg_value(v)}" for k, v in data.items() if v not in (None, ''))
+        text = f"{brand} · заявка №{lead_id:06d}\n" + '\n'.join(f"{k}: {_tg_value(v)}" for k, v in data.items() if v not in (None, '') and k not in TG_PRIVATE)
         # Telegram Bot API accepts application/json. UTF-8 avoids 12-byte
         # percent-encoding per astral emoji and remains below the child 16-KiB
         # body limit for a 4000-character message (<=16000 UTF-8 bytes).

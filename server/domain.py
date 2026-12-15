@@ -35,8 +35,8 @@ def clean(v, maxlen, multiline=False):
     return s
 
 
-def validate(d):
-    """Повертає (дані, помилки{поле: повідомлення})."""
+def validate(d, v1=False):
+    """Повертає (дані, помилки{поле: повідомлення}). v1=True — ще поля leads/v1 (docs/geo/CRM_LEADS_API.md, перемикач LEADS_V1)."""
     if not isinstance(d, dict):
         return None, {'_': 'Невірний формат запиту.'}
     err, out = {}, {}
@@ -72,6 +72,8 @@ def validate(d):
     out['method'] = m
     put('contact', lambda: _contact(m, clean(d.get('contact'), 40)))
     put('comment', lambda: clean(d.get('comment'), 1000, multiline=True))
+    if v1:
+        _leads_v1(d, out, err, t)
 
     # семантика за типом запиту
     if t in ('rent', 'material', 'transport') and len(out.get('subject', '')) < 2:
@@ -155,3 +157,85 @@ def _contact(method, s):
     if not re.fullmatch(r'\+\d{10,15}', digits):
         raise ValueError
     return digits
+
+
+# ─── leads/v1 (docs/geo/CRM_LEADS_API.md): лише додавання, після comment, порядок фіксований (байти вебхука) ───
+V1_SERVICE = {'equipment': 'rent', 'bulk': 'material', 'earthworks': 'other', 'haul': 'transport', 'other': 'other'}
+V1_UNITS = {'t', 'm3', 'trip', 'hour', 'shift'}
+V1_SOURCES = {'map', 'form'}
+V1_BBOX = (44.0, 52.4, 22.0, 40.3)          # lat min/max, lon min/max — материкова Україна, одне число з CRM (15.12)
+
+
+def _num(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ValueError
+    f = float(v)
+    if f != f or f in (float('inf'), float('-inf')):
+        raise ValueError
+    return f
+
+
+def _leads_v1(d, out, err, t):
+    """Структурні поля v1 невалідні → 422 (заявку не приймаємо з брехливою точкою); порожні необов'язкові — пропускаємо."""
+    svc = d.get('service')
+    if svc is None:
+        return                                                          # заявка старої форми — v1-полів немає
+    if svc not in V1_SERVICE:
+        err['service'] = 'Оберіть послугу.'
+        return
+    if V1_SERVICE[svc] != t:
+        err['service'] = 'Послуга не відповідає виду заявки.'
+        return
+    out['service'] = svc
+    q, unit = d.get('quantity'), d.get('unit')
+    if q is not None:
+        try:
+            qf = _num(q)
+            if not 0 < qf <= 100000:
+                raise ValueError
+            out['quantity'] = int(qf) if qf == int(qf) else qf
+        except ValueError:
+            err['quantity'] = 'Обсяг — число від 0 до 100 000.'
+        if unit not in V1_UNITS:
+            err['unit'] = 'Оберіть одиницю обсягу.'
+        else:
+            out['unit'] = unit
+    elif unit is not None:
+        err['quantity'] = 'Вкажіть обсяг для одиниці.'
+    pts = d.get('points')
+    if pts is not None:
+        clean_pts = []
+        if not isinstance(pts, list) or not 1 <= len(pts) <= 2:
+            err['points'] = 'Точок на карті — одна або дві.'
+        else:
+            lat0, lat1, lon0, lon1 = V1_BBOX
+            for p in pts:
+                try:
+                    if not isinstance(p, dict) or p.get('role') not in ('to', 'pickup'):
+                        raise ValueError
+                    lat, lon = _num(p.get('lat')), _num(p.get('lon'))
+                    if not (lat0 <= lat <= lat1 and lon0 <= lon <= lon1):
+                        raise ValueError
+                    cp = {'role': p['role'], 'lat': round(lat, 6), 'lon': round(lon, 6)}
+                    for k in ('place', 'region', 'katottg'):
+                        v = clean(p.get(k), 160)
+                        if v:
+                            cp[k] = v                                   # порожнє не шлемо (katottg з places.py буває '')
+                    clean_pts.append(cp)
+                except ValueError:
+                    err['points'] = 'Точка поза межами України або невалідна.'
+                    break
+            roles = [p['role'] for p in clean_pts]
+            if 'points' not in err:
+                if roles.count('to') != 1 or len(set(roles)) != len(roles):
+                    err['points'] = 'Потрібна одна точка «куди».'
+                elif 'pickup' in roles and svc != 'haul':
+                    err['points'] = 'Точка «звідки забрати» — лише для перевезення техніки.'
+                else:
+                    out['points'] = clean_pts
+    src = d.get('source')
+    if src is not None:
+        if src in V1_SOURCES:
+            out['source'] = src
+        else:
+            err['source'] = 'Невідоме джерело заявки.'
