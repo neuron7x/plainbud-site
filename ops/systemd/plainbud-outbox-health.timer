@@ -1,0 +1,11 @@
+[Unit]
+Description=ПЛЕЙНБУД outbox health every 15 minutes
+
+[Timer]
+# OnCalendar + Persistent: після сну/простою ноутбука пропущений такт наздоганяється (не монотонний OnUnitActiveSec)
+OnCalendar=*:0/15:00
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
