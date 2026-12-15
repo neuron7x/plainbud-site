@@ -33,8 +33,11 @@ class Srv:
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline and self.p.poll() is None:
                 try:
-                    urllib.request.urlopen(self.base + '/api/health', timeout=.5); return
-                except urllib.error.HTTPError:      # сервер відповів (напр. 503 здоров'я) — піднявся
+                    with urllib.request.urlopen(self.base + '/api/health', timeout=.5) as r:
+                        r.read()          # до EOF: сервер закрив з'єднання проби, її місце під стелею вже вільне (Т6)
+                    return
+                except urllib.error.HTTPError as e:  # сервер відповів (напр. 503 здоров'я) — піднявся; теж до EOF
+                    e.read(); e.close()
                     return
                 except Exception:  # noqa: BLE001
                     time.sleep(.05)
