@@ -16,7 +16,7 @@ VECTOR = json.loads((Path(__file__).resolve().parent / 'contracts' / 'crm_lead_v
 # рівно ці байти отримує CRM: порядок ключів, пробіли після «,» і «:», кирилиця без \u-екранування, km: null, телефон у E.164
 SECRET, PATH, FULL = VECTOR['secret'], VECTOR['path'], VECTOR['form']
 WIRE, SIGNATURE = VECTOR['body'].encode('utf-8'), VECTOR['signature']
-KEYS = ('id', 'type', 'subject', 'hours', 'km', 'place', 'date', 'name', 'method', 'contact', 'comment')
+KEYS = ('id', 'type', 'subject', 'hours', 'km', 'place', 'date', 'name', 'method', 'contact', 'comment', 'site')
 
 
 def _deliver(srv, lead, script=(), hits=1):
@@ -33,7 +33,9 @@ def test_the_golden_vector_is_self_consistent_and_pinned():
     assert (len(WIRE), hashlib.sha256(WIRE).hexdigest()) == (VECTOR['body_bytes'], VECTOR['body_sha256'])
     assert json.loads(WIRE)['id'] == VECTOR['lead_id'] and (VECTOR['signature_header'], VECTOR['method']) == ('X-PBT-Signature', 'POST')
     # закріплено тут, а не лише у файлі: правка вектора без правки тесту — червона (зміна контракту = зміна CRM)
-    assert (len(WIRE), SIGNATURE) == (317, 'ffad891e5290945a8ec4ab29ba39131b9daff09eda55c02b5266276e77808fc9')
+    # 15.12.2026: + "site": "plainbud" наприкінці (фірма в довіднику CRM, потяг 0154) — 317 → 337 байтів
+    assert (len(WIRE), SIGNATURE) == (337, 'e8a4b6d64f84b98574d37adfee9ce52fddd239a2b084949dfaa86bc0f7720a0a')
+    assert json.loads(WIRE)['site'] == 'plainbud' and tuple(json.loads(WIRE))[-1] == 'site'
 
 
 def test_a_fixed_lead_reaches_the_crm_as_exactly_these_bytes(srv):
@@ -64,3 +66,12 @@ def test_a_minimal_lead_keeps_the_same_fields_and_order(srv):
     assert sent['id'] == 1 and sent['type'] == 'material' and sent['method'] == 'telegram' and sent['contact'] == '@olena_pb'
     assert headers['x-pbt-signature'] == hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
     assert body == json.dumps(sent, ensure_ascii=False).encode('utf-8')     # формат серіалізації той самий, що у WIRE
+
+
+def test_the_site_key_cannot_be_spoofed_from_the_form(srv):
+    """site — стала сайту: поле site у формі або відкидається перевіркою, або перекривається; у CRM завжди plainbud."""
+    _, answer, hits = _deliver(srv, {**FULL, 'site': 'competitor'})
+    if answer[0] == 201:
+        assert len(hits) == 1 and json.loads(hits[0][1])['site'] == 'plainbud'
+    else:
+        assert hits == []                                                   # форма з чужим полем не прийнята зовсім

@@ -883,6 +883,36 @@
    "note": "Підпис рахується іншою геш-функцією."
   },
   {
+   "id": "M-CRM-site-missing",
+   "task": "K0-SITE-1215",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "**data, 'site': CRM_SITE_KEY}",
+     "replace": "**data}"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_contract_bytes.py::test_a_fixed_lead_reaches_the_crm_as_exactly_these_bytes"
+   ],
+   "note": "Тіло вебхука без site: CRM кладе заявку без фірми, «Взяти в роботу» дає заявку без фірми. Вирок у CI."
+  },
+  {
+   "id": "M-CRM-site-wrong-key",
+   "task": "K0-SITE-1215",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "CRM_SITE_KEY = 'plainbud'",
+     "replace": "CRM_SITE_KEY = 'plainbud-site'"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_contract_bytes.py::test_a_fixed_lead_reaches_the_crm_as_exactly_these_bytes"
+   ],
+   "note": "Ключ фірми не той, що в довіднику CRM: CRM відхилить 422 — остаточна відмова доставки. Вирок у CI."
+  },
+  {
    "id": "M-DATA-catalog-carries-price",
    "task": "WEB-07.T",
    "edits": [

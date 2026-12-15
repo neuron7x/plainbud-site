@@ -112,6 +112,11 @@ for _url in (ENV('LEAD_WEBHOOK_URL'), ENV('TELEGRAM_API_BASE')):
         raise ValueError('insecure outbound delivery URL: remote HTTPS required')
 
 
+# Ключ фірми в довіднику живої CRM (потяг 0154, слово PI 09.12: «позначка джерела для заявок із сайту Плейнбуд»;
+# ADR-0030 CRM, розділ «Сайт заявки»). Стала сайту, не з форми; невідомий ключ CRM відхиляє 422 — тому рівно 'plainbud'.
+CRM_SITE_KEY = 'plainbud'
+
+
 def send(channel, lead_id, data):
     """One *absolute-deadline* outbound attempt; no unkillable socket threads.
 
@@ -131,7 +136,7 @@ def send(channel, lead_id, data):
         url = f"{TELEGRAM_API}/bot{ENV('TELEGRAM_BOT_TOKEN')}/sendMessage"
         headers = {'Content-Type': 'application/json'}
     elif channel == 'webhook':
-        body = json.dumps({'id': lead_id, **data}, ensure_ascii=False).encode()
+        body = json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False).encode()   # site — останнім, форма не перекриє
         signature = hmac.new(ENV('LEAD_WEBHOOK_SECRET').encode(), body, hashlib.sha256).hexdigest()
         url = ENV('LEAD_WEBHOOK_URL')
         headers = {'Content-Type': 'application/json', 'X-PBT-Signature': signature}
