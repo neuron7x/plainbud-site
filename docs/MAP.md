@@ -73,6 +73,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | `ops/quote_pilot.py`, `ops/quote_pilot_review.py` | Тіньовий пілот оцінки вартості |
 | `ops/deploy/deploy.py`, `ops/deploy/smoke.py`, `ops/deploy/Caddyfile.template`, `ops/deploy/journald-pbt-site.conf`, `ops/deploy/logrotate.pbt-site` | Розгортання на чистий Ubuntu: релізи за SHA, атомарне перемикання, відкат, Caddy (`docs/DEPLOY_RUNBOOK.md`) |
 | `ops/geo/graph.sh`, `ops/geo/places.py`, `ops/geo/overlays.py`, `ops/geo/roads.py`, `ops/geo/coverage.py`, `ops/geo/manifest.py`, `ops/geo/verify_routes.py` | Збірка геоданих у `geo-build.yml`: граф, поселення, шари, теги доріг, маніфест, числова звірка |
+| `ops/geo/overture_probe.py`, `ops/geo/requirements-overture.txt` | Проба Overture Maps (`overture-probe.yml`): обсяг, джерела й ліцензії даних по Україні — до рішення PI; на хості не запускається |
 | `ops/geo/install.py`, `ops/geo/engine.py`, `ops/geo/notify.py`, `ops/geo/requirements.txt`, `ops/geo/__init__.py` | Встановлення релізу `geo-*` на хост; рушій маршрутів; sd_notify |
 | `ops/geo/reference_routes.json`, `ops/geo/reference_preflight.json` | Еталонні маршрути для звірки графа |
 
@@ -144,7 +145,7 @@ Telegram. Заявка збережена до доставки; збій кан
 
 Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, храповик), `runtime-hardening.yml`,
 `runtime-soak.yml` (30 хв на main і на PR, що чіпає вимірюване — `tools/soak_scope.py`; інакше 8 с), `security-assurance.yml`, `visual-evidence.yml`, `evidence-closure.yml` — на кожен PR і
-`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `uptime.yml` — кожні 15 хв за розкладом
+`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `overture-probe.yml` — вручну й за шляхами проби; `uptime.yml` — кожні 15 хв за розкладом
 збирає реліз `geo-*`.
 
 ## 10. Де шукати за темою
