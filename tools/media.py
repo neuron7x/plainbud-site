@@ -73,7 +73,7 @@ def build(name, parts, scale, cap):
     with tempfile.TemporaryDirectory(prefix='plainbud-site-media-') as td:
         lst = Path(td) / 'list.txt'
         lines = []
-        for i, (s, a, b, crop) in enumerate(parts):
+        for i, (s, a, b, crop) in enumerate(loop_parts(parts)):
             f = Path(td) / f'{i:02d}.mp4'
             _, factor = src(s)
             resize = f'scale={scale}:flags=lanczos'
@@ -82,7 +82,13 @@ def build(name, parts, scale, cap):
             seg(s, a, b, f'crop={k_crop(crop, factor)},{resize},setsar=1', f)
             lines.append(f"file '{f}'")
         lst.write_text('\n'.join(lines))
-        base = ['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-f', 'concat', '-safe', '0', '-i', str(lst)]
+        # стик циклу — без втрат (qp 0), тож фінальне кодування лишається єдиним поколінням втрат
+        total = sum(b - a for _, a, b, _ in parts)
+        looped = Path(td) / 'looped.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-f', 'concat', '-safe', '0', '-i', str(lst),
+                        '-filter_complex', seam_filter(total), '-map', '[v]', '-c:v', 'libx264', '-preset', 'ultrafast',
+                        '-qp', '0', '-pix_fmt', 'yuv420p', '-an', '-r', '30', str(looped)], check=True)
+        base = ['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-i', str(looped)]
         color = FIELD_COLOR if all(s in FIELD_SOURCES for s, *_ in parts) else []
         kh, kv = TARGET_KBPS.get(name, (round(cap * 970), round(cap * 740)))
         h264 = base + X264 + color + ['-b:v', f'{kh}k', '-maxrate', f'{round(kh * 1.65)}k', '-bufsize', f'{kh * 3}k', '-passlogfile', str(Path(td) / 'x264')]
@@ -129,6 +135,25 @@ BUILDS = {
 
 
 POSTERS = True
+# Стик циклу (15.12): кліпи на сайті крутяться (loop), а останній кадр не схожий на перший — SSIM стику на main
+# 0,34 (перший екран), 0,34–0,73 (картки): стрибок кадру кожні 4–17 с. Лік — хвіст самого джерела: кадри одразу
+# ПІСЛЯ кінця циклу плавно перетікають у перші кадри (fade LOOP_TAIL с). Тоді після останнього кадру йде кадр, що
+# в джерелі й був наступним, — стик безперервний, як у «Масштабі» (0,89–0,99). Тривалість циклу та сама.
+LOOP_TAIL = 0.8
+
+
+def loop_parts(parts):
+    """Частини з хвостом: останню розтягнуто на LOOP_TAIL с джерела (для переходу стику), решта як є."""
+    *head, (source, a, b, crop) = parts
+    return [*head, (source, a, round(b + LOOP_TAIL, 3), crop)]
+
+
+def seam_filter(total):
+    """[0:v] довжиною total + LOOP_TAIL → [v] довжиною total: перші LOOP_TAIL с — перехід хвіст → початок."""
+    t, d = round(total, 3), LOOP_TAIL
+    return (f'[0:v]split=3[a][b][c];[a]trim=start={t}:end={t + d},setpts=PTS-STARTPTS[tail];'
+            f'[b]trim=start=0:end={d},setpts=PTS-STARTPTS[head];[c]trim=start={d}:end={t},setpts=PTS-STARTPTS[rest];'
+            f'[tail][head]xfade=transition=fade:duration={d}:offset=0[seam];[seam][rest]concat=n=2:v=1:a=0,format=yuv420p[v]')
 # цільовий бітрейт (кбіт/с) = розмір попереднього файлу: якість порівнюється на тому самому бюджеті ваги
 TARGET_KBPS = {'hero-wide': (4180, 3480), 'hero-tall': (2750, 2440),
                'job-zemlia': (1750, 1470), 'job-trans': (1750, 1470),
@@ -176,7 +201,7 @@ def main():
     POSTERS = not args.no_posters
     names = args.only or BUILDS
     if not args.posters_only:
-        cuts = {(source, start, end) for name in names for source, start, end, _ in BUILDS[name][0] if source in FIELD_SOURCES}
+        cuts = {(source, start, end) for name in names for source, start, end, _ in loop_parts(BUILDS[name][0]) if source in FIELD_SOURCES}
         if cuts:
             try:
                 RESTORED_SCALE = check_restored(cuts)

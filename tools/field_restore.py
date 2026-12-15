@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from media import BUILDS, FIELD_COLOR, FIELD_SOURCES, digest
+from media import BUILDS, FIELD_COLOR, FIELD_SOURCES, digest, loop_parts
 from sr import WEIGHTS, load
 
 WEAK_WEIGHT = 0.38
@@ -19,7 +19,7 @@ PREFILTER = ('colorspace=all=bt709:range=tv:format=yuv420p,'
 PRESET = {'field-water-wide': 0.72, 'field-water-tall': 0.72,
           'field-earth': 0.85, 'field-trailer': 0.78}
 SLOTS = ('hero-wide', 'hero-tall', 'job-zemlia', 'job-trans')
-CUTS = {BUILDS[slot][0][0][0]: BUILDS[slot][0][0][1:3] for slot in SLOTS}
+CUTS = {loop_parts(BUILDS[slot][0])[0][0]: loop_parts(BUILDS[slot][0])[0][1:3] for slot in SLOTS}   # з хвостом стику (LOOP_TAIL)
 FFMPEG = ['ffmpeg', '-nostdin', '-v', 'error', '-threads', '2']
 
 
