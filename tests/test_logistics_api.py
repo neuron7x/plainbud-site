@@ -57,8 +57,8 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
     try:
         s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
         code, out = call(s.base, BODY)
-        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1'
-        assert out['from'] == {'lat': 49.5883, 'lon': 34.5514}
+        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out.get('scope') == 'truck'
+        assert out['from'] == {'lat': 49.5883, 'lon': 34.5514, 'region': None}     # шару меж у фікстурі немає — null, не вгадане
         assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}     # походження відповіді
         assert out['route']['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'} and out['route']['auto']['km'] == 145.0
         st = out['axles']['state']
@@ -71,6 +71,40 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
         assert out['fee']['state_km'] == 0 and out['fee']['uah'] == 0 and 'без номера в OSM у плату не включено' in out['fee']['note']
         (_, truck_req), = [(a, r) for a, r in eng.seen if a == 'route' and r['costing'] == 'truck']
         assert truck_req['costing_options']['truck'] | {} == {'height': 4.3, 'width': 3.2, 'length': 20.0, 'weight': 51.2, 'axle_load': 10.0}
+    finally:
+        eng.close()
+
+
+def test_without_vehicle_only_the_road_distance_and_no_truck_is_invented(srv, geo_dir):  # noqa: F811
+    """15.12 (CRM T10): у CRM немає осей і габаритів — довідка «Полтава → Лубни · км дорогами · не ціна». Без vehicle:
+    лише легковий маршрут, рушій автопоїзда не викликається; трал, лист, осі й плата — null, scope каже чому."""
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to']})
+        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out.get('scope') == 'route', out
+        assert out['route']['auto'] == {'km': 145.0, 'min': out['route']['auto']['min']} and out['route']['truck'] is None
+        assert out['sheet'] is None and out['axles'] is None and out['fee'] is None
+        assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}
+        assert [r['costing'] for a, r in eng.seen if a == 'route'] == ['auto']          # трал не рахували зовсім
+        code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to'], 'eur_rate': 44.5})
+        assert code == 422 and out['error'] == 'eur_rate', out                          # курс без автопоїзда — не мовчки
+    finally:
+        eng.close()
+
+
+def test_from_and_to_name_their_oblast_to_tell_homonyms_apart(srv, geo_dir):  # noqa: F811
+    """15.12 (CRM T10): «с. Миколаївка» є в багатьох областях — from/to несуть region за межами OSM; поза межами — null."""
+    sq = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]   # noqa: E731
+    levels = {'4': [{'name': 'Полтавська область', 'katottg': '', 'bbox': [33, 48, 36, 51], 'polygons': [[sq(33, 48, 36, 51)]]}], '6': [], '7': []}
+    (geo_dir / 'admin.json').write_text(json.dumps({'levels': levels}, ensure_ascii=False), encoding='utf-8')
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to']})
+        assert code == 200, out
+        assert out['from'].get('region') == 'Полтавська область', out['from']                  # 49.59 N 34.55 E — у межах
+        assert 'region' in out['to'] and out['to']['region'] is None, out['to']                # Харків — поза підставними межами
     finally:
         eng.close()
 
@@ -161,6 +195,7 @@ def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understa
         g.route = lambda a, b, routing: {'geodesic_km': 40, 'auto': {'km': 50, 'min': 40},
                                          'truck': {'km': 50, 'min': 50, 'shape': 's', 'sheet': {'km': 50, 'runs': runs, 'complete': complete}}}
         g.meta = lambda: {'osm_timestamp': 't', 'tiles_sha256': 'h'}
+        g.admin_at = lambda p: None                                       # шару меж немає — region: null (інтерфейс geo)
         return g
     whole = api.assess(BODY, fake(True))
     assert whole['fee']['state_km'] == 50 and whole['fee']['uah'] is not None

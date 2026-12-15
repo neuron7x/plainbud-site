@@ -209,7 +209,12 @@ def test_page_and_headings_use_the_reference_roles_and_onest(page_factory):
     # світлість, контраст на найсвітлішій поверхні 4,5 → 4,7); контур бере саме чинну роль, а не сирий зразок
     hi = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r-accent-hi').trim()")
     assert hi.upper() == '#6DACF9' and ref.contrast(hi, max((r[k] for k in ref.SURFACES), key=lambda h: ref.contrast('#000000', h))) >= 4.5
-    assert span[1] == rgb(hi) and span[2] == 0, span                     # суцільна заливка акцентом, без контуру
+    # 15.12.2026 наказ PI (через А): контраст ≥ 4,5 для БУДЬ-ЯКОГО тексту за пікселями (tools/text_contrast.py). Роль
+    # accent-hi на сяйві секцій давала 3,3:1 (телефон «Кадри», «Ціна») — рядок заголовка бере світлішу роль accent-head
+    # #A9D0FF (той самий синій сектор, вища світлість); accent-hi лишається для решти акцентів. Суцільна заливка — як 11.12.
+    head = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r-accent-head').trim()")
+    assert head.upper() == '#A9D0FF' and ref.contrast(head, max((r[k] for k in ref.SURFACES), key=lambda h: ref.contrast('#000000', h))) >= 4.5
+    assert span[1] == rgb(head) and span[2] == 0, span                   # суцільна заливка акцентом заголовка, без контуру
     assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Onest')
     assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('Onest')
     assert page.evaluate("document.fonts.check('800 40px Onest') && document.fonts.check('400 16px Onest')")

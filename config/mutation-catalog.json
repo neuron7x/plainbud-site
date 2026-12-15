@@ -234,6 +234,21 @@
    "note": "Перевірка версій ресурсів зелена при відсталих ?v=: браузер тримає старі медіа рік (immutable)."
   },
   {
+   "id": "M-ASSET-css-unversioned",
+   "task": "ASSET-1215",
+   "edits": [
+    {
+     "file": "tools/asset_version.py",
+     "find": "REF = re.compile(r'(/?(?:media|fonts|css|js)/",
+     "replace": "REF = re.compile(r'(/?(?:media|fonts|js)/"
+    }
+   ],
+   "oracle": [
+    "tests/test_asset_version.py::test_stylesheet_change_changes_its_fingerprint"
+   ],
+   "note": "Посилання на css/ не версіонуються: змінений стиль кешується в браузері з поточною версією (падіння #216)."
+  },
+  {
    "id": "M-ASSIST-budget-before-slot",
    "task": "ASSISTANT",
    "edits": [
@@ -663,8 +678,8 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "who = self._who.pop(request, None)\n        if who is not None:\n            _conns.release(who)",
-     "replace": "who = self._who.pop(request, None)"
+     "find": "        self._slots.release()\n        if who is not None:\n            _conns.release(who)",
+     "replace": "        self._slots.release()"
     }
    ],
    "oracle": [
@@ -701,6 +716,21 @@
     "tests/test_hardening.py::test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client"
    ],
    "note": "Запит за проксі не звільняє лічильник клієнта (обрив чи виняток): клієнт за проксі відрізаний назавжди."
+  },
+  {
+   "id": "M-CONN-release-after-close",
+   "task": "CONN-T6",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        self._release(request)\n        super().shutdown_request(request)",
+     "replace": "        super().shutdown_request(request)\n        self._release(request)"
+    }
+   ],
+   "oracle": [
+    "tests/test_conn_release_order.py::test_client_slot_is_free_when_the_client_sees_eof"
+   ],
+   "note": "Місце клієнта звільняється після закриття сокета: хибна відмова N-му з'єднанню в межах стелі (Т6)."
   },
   {
    "id": "M-CONTACTS-browser-drops-email-channel",
@@ -808,6 +838,21 @@
    "note": "Одне місце з телефоном жорстко прописане: зміна номера в джерелі його не досягає."
   },
   {
+   "id": "M-CONTRAST-heading-accent",
+   "task": "CONTRAST-1215",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ":is(:root[data-theme=\"sky\"],:root:not([data-theme])){--r-accent-head:#A9D0FF}",
+     "replace": ":is(:root[data-theme=\"sky\"],:root:not([data-theme])){--r-accent-head:#6DACF9}"
+    }
+   ],
+   "oracle": [
+    "tests/test_text_contrast_pixels.py::test_every_visible_text_is_at_least_4_5_to_1"
+   ],
+   "note": "Другий рядок заголовка повертається до #6DACF9: 3,3:1 за пікселями на сяйві секції (поріг 4,5)."
+  },
+  {
    "id": "M-CRM-body-ascii-escaped",
    "task": "NET-03.T",
    "edits": [
@@ -881,6 +926,36 @@
     "tests/test_crm_contract_bytes.py::test_a_retry_repeats_the_same_id_body_and_signature"
    ],
    "note": "Підпис рахується іншою геш-функцією."
+  },
+  {
+   "id": "M-CSP-bypass-in-server",
+   "task": "CSP-1215",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "GEO_TILES_PATH = '/geo/ukraine.pmtiles'",
+     "replace": "GEO_TILES_PATH = '/geo/ukraine.pmtiles'  # bypass_csp"
+    }
+   ],
+   "oracle": [
+    "tests/test_bypass_csp_sentinel.py::test_bypass_csp_outside_tests_only_in_the_contrast_meter"
+   ],
+   "note": "bypass_csp з'являється поза вимірювальним інструментом."
+  },
+  {
+   "id": "M-CSP-bypass-in-tt-test",
+   "task": "CSP-1215",
+   "edits": [
+    {
+     "file": "tests/test_trusted_types.py",
+     "find": "    pg = page_factory(1440, 900)\n    res = pg.evaluate",
+     "replace": "    pg = page_factory(1440, 900, bypass_csp=True)\n    res = pg.evaluate"
+    }
+   ],
+   "oracle": [
+    "tests/test_bypass_csp_sentinel.py::test_no_csp_judging_test_runs_with_csp_bypassed"
+   ],
+   "note": "Тест Trusted Types з вимкненим CSP проходить завжди — вироджений доказ; сторож мусить це побачити."
   },
   {
    "id": "M-DATA-catalog-carries-price",
@@ -2006,6 +2081,66 @@
     "tests/test_contact_ascii_digits.py"
    ],
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
+  },
+  {
+   "id": "M-LOG-rate-without-vehicle-swallowed",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        if 'eur_rate' in body:                            # курс без автопоїзда нічого не рахує — не ковтаємо мовчки",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "eur_rate без vehicle мовчки ігнорується — CRM думає, що плата порахована."
+  },
+  {
+   "id": "M-LOG-region-dropped",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        return p, {'lat': p[0], 'lon': p[1], 'region': _region(p, geo)}",
+     "replace": "        return p, {'lat': p[0], 'lon': p[1]}"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_from_and_to_name_their_oblast_to_tell_homonyms_apart"
+   ],
+   "note": "Точка за координатами без області: CRM не розрізнить омоніми (с. Миколаївка). Додано без локального прогону — вирок у CI (важке сайту лише в Actions)."
+  },
+  {
+   "id": "M-LOG-route-only-computes-truck",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "            route = geo.route(a, b, truck=False)",
+     "replace": "            route = geo.route(a, b)"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "Без vehicle рушій усе одно рахує типовий трал — вигадана оцінка й зайве навантаження."
+  },
+  {
+   "id": "M-LOG-vehicle-required-again",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "or not {'from', 'to'} <= set(body):",
+     "replace": "or not {'from', 'to', 'vehicle'} <= set(body):"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "vehicle знову обов'язковий: CRM без осей не отримає навіть відстані дорогами."
   },
   {
    "id": "M-LOGISTICS-API-no-shared-deadline",

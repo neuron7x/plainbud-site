@@ -10,6 +10,12 @@ on:
       - '.github/workflows/geo-build.yml'
       - 'ops/geo/**'
       - 'server/geodesy.py'
+      # потяг Overture має власні хмарні процеси — 170-хвилинну геозбірку на них не запускати
+      - '!ops/geo/overture_probe.py'
+      - '!ops/geo/buildings.py'
+      - '!ops/geo/buildings_selftest.py'
+      - '!ops/geo/buildings_policy.json'
+      - '!ops/geo/requirements-overture.txt'
 
 permissions:
   contents: read
