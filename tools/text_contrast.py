@@ -92,25 +92,34 @@ def measure_view(pg, dpr):
     return res
 
 
-def run(base, sections, views, threshold):
+def run(base, sections, views, threshold, browser=None):
+    """browser — уже відкритий браузер Playwright (фікстура тестів); без нього запускається власний."""
+    if browser is not None:
+        return _run(browser, base, sections, views, threshold)
     from playwright.sync_api import sync_playwright
-    report = []
     with sync_playwright() as p:
         br = p.chromium.launch()
-        for name, (w, hgt, dpr, mob) in views.items():
-            c = br.new_context(viewport={'width': w, 'height': hgt}, device_scale_factor=dpr, is_mobile=mob, has_touch=mob,
-                               reduced_motion='reduce', bypass_csp=True)   # лише для вимірювального шару стилю
-            pg = c.new_page()
-            pg.goto(base + '/', wait_until='networkidle')
-            for s in sections:
-                if not pg.locator('#' + s).count():
-                    continue
-                pg.evaluate(f"document.getElementById('{s}').scrollIntoView({{behavior:'instant'}})")
-                pg.wait_for_timeout(500)
-                for r in measure_view(pg, dpr):
-                    report.append({'view': name, 'section': s, **r})
-            c.close()
-        br.close()
+        try:
+            return _run(br, base, sections, views, threshold)
+        finally:
+            br.close()
+
+
+def _run(br, base, sections, views, threshold):
+    report = []
+    for name, (w, hgt, dpr, mob) in views.items():
+        c = br.new_context(viewport={'width': w, 'height': hgt}, device_scale_factor=dpr, is_mobile=mob, has_touch=mob,
+                           reduced_motion='reduce', bypass_csp=True)   # лише для вимірювального шару стилю
+        pg = c.new_page()
+        pg.goto(base + '/', wait_until='networkidle')
+        for s in sections:
+            if not pg.locator('#' + s).count():
+                continue
+            pg.evaluate(f"document.getElementById('{s}').scrollIntoView({{behavior:'instant'}})")
+            pg.wait_for_timeout(500)
+            for r in measure_view(pg, dpr):
+                report.append({'view': name, 'section': s, **r})
+        c.close()
     bad = [r for r in report if r['p10'] < threshold]
     return report, bad
 

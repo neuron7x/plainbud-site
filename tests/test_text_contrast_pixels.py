@@ -7,7 +7,7 @@ axe-core на синій темі вирішує 15 вузлів і лишає 6
 import tools.text_contrast as text_contrast
 
 
-def test_every_visible_text_is_at_least_4_5_to_1(server):
-    report, bad = text_contrast.run(server['base'], text_contrast.SECTIONS, text_contrast.VIEWS, 4.5)
+def test_every_visible_text_is_at_least_4_5_to_1(server, browser):
+    report, bad = text_contrast.run(server['base'], text_contrast.SECTIONS, text_contrast.VIEWS, 4.5, browser=browser)
     assert len(report) >= 150, len(report)                                 # вимір не вироджений
     assert not bad, sorted(((r['p10'], r['view'], r['section'], r['text']) for r in bad))[:20]
