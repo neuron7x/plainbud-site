@@ -2218,6 +2218,21 @@
    "note": "Відео першого екрана стартує з 0 с, а постер — кадр 7,2 с: стрибок кадру в мить старту. Вирок у CI."
   },
   {
+   "id": "M-MEDIA-join-hard-cut",
+   "task": "MEDIA-1215",
+   "edits": [
+    {
+     "file": "tools/media.py",
+     "find": "        chain.append(f'{prev}[{i + 1}:v]xfade=transition=fade:duration={JOIN}:offset={round(at, 3)}{out}')",
+     "replace": "        chain.append(f'{prev}[{i + 1}:v]xfade=transition=fade:duration=0.04:offset={round(at + JOIN - 0.04, 3)}{out}')"
+    }
+   ],
+   "oracle": [
+    "tests/test_loop_seams.py::test_parts_inside_a_clip_flow_into_each_other"
+   ],
+   "note": "Склейка частин без переходу (один кадр): стрибок посеред циклу. Вирок у CI."
+  },
+  {
    "id": "M-MEDIA-seam-not-blended",
    "task": "MEDIA-1215",
    "edits": [

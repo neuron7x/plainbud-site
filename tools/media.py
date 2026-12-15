@@ -71,8 +71,6 @@ def poster(name):
 def build(name, parts, scale, cap):
     """parts: [(джерело, від, до, crop у пікселях оригіналу)] → склейка → mp4 + webm + постер; cap — стеля бітрейту, Мбіт/с."""
     with tempfile.TemporaryDirectory(prefix='plainbud-site-media-') as td:
-        lst = Path(td) / 'list.txt'
-        lines = []
         for i, (s, a, b, crop) in enumerate(loop_parts(parts)):
             f = Path(td) / f'{i:02d}.mp4'
             _, factor = src(s)
@@ -80,13 +78,15 @@ def build(name, parts, scale, cap):
             if s in FIELD_SOURCES and factor == 3:
                 resize = f'zscale={scale}:filter=lanczos:dither=error_diffusion,format=yuv420p'
             seg(s, a, b, f'crop={k_crop(crop, factor)},{resize},setsar=1', f)
-            lines.append(f"file '{f}'")
-        lst.write_text('\n'.join(lines))
-        # стик циклу — без втрат (qp 0), тож фінальне кодування лишається єдиним поколінням втрат
+        segs = [Path(td) / f'{i:02d}.mp4' for i in range(len(parts))]
+        lengths = [b - a for _, a, b, _ in loop_parts(parts)]
+        # склейка частин і стик циклу — без втрат (qp 0), тож фінальне кодування лишається єдиним поколінням втрат
         total = sum(b - a for _, a, b, _ in parts)
         looped = Path(td) / 'looped.mp4'
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-f', 'concat', '-safe', '0', '-i', str(lst),
-                        '-filter_complex', seam_filter(total), '-map', '[v]', '-c:v', 'libx264', '-preset', 'ultrafast',
+        inputs = [arg for p in segs for arg in ('-i', str(p))]
+        graph = join_filter(lengths) + ';' + seam_filter(total).replace('[0:v]', '[j]', 1)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '2', *inputs,
+                        '-filter_complex', graph, '-map', '[v]', '-c:v', 'libx264', '-preset', 'ultrafast',
                         '-qp', '0', '-pix_fmt', 'yuv420p', '-an', '-r', '30', str(looped)], check=True)
         base = ['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-i', str(looped)]
         color = FIELD_COLOR if all(s in FIELD_SOURCES for s, *_ in parts) else []
@@ -142,10 +142,27 @@ POSTERS = True
 LOOP_TAIL = 0.8
 
 
+JOIN = 0.3   # склейка частин усередині кліпу (job-lis: два шматки компіляції) — перехід, не стрибок посеред циклу
+
+
 def loop_parts(parts):
-    """Частини з хвостом: останню розтягнуто на LOOP_TAIL с джерела (для переходу стику), решта як є."""
+    """Частини з запасом джерела: кожна, крім останньої, довша на JOIN (перехід до наступної), остання — на LOOP_TAIL
+    (перехід стику циклу). Видима тривалість кожної частини та сама, що в BUILDS."""
     *head, (source, a, b, crop) = parts
-    return [*head, (source, a, round(b + LOOP_TAIL, 3), crop)]
+    return [*((s_, a_, round(b_ + JOIN, 3), c_) for s_, a_, b_, c_ in head), (source, a, round(b + LOOP_TAIL, 3), crop)]
+
+
+def join_filter(lengths):
+    """Частини довжин lengths (с, з запасами) → [j]: сусідні перетікають за JOIN с; одна частина — як є."""
+    if len(lengths) == 1:
+        return '[0:v]null[j]'
+    chain, prev, at = [], '[0:v]', 0.0
+    for i, n in enumerate(lengths[:-1]):
+        at += n - JOIN                                        # кінець видимої частини i на спільній шкалі
+        out = '[j]' if i == len(lengths) - 2 else f'[x{i}]'
+        chain.append(f'{prev}[{i + 1}:v]xfade=transition=fade:duration={JOIN}:offset={round(at, 3)}{out}')
+        prev = out
+    return ';'.join(chain)
 
 
 def seam_filter(total):
