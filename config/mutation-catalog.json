@@ -1978,6 +1978,36 @@
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
+   "id": "M-LEADSV1-bbox-ignored",
+   "task": "LEADS-V1",
+   "edits": [
+    {
+     "file": "server/domain.py",
+     "find": "                    if not (lat0 <= lat <= lat1 and lon0 <= lon <= lon1):\n                        raise ValueError\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_leads_v1.py::test_invalid_v1_structure_is_422_and_nothing_is_stored"
+   ],
+   "note": "Точка поза Україною приймається — CRM отримує брехливу геометрію."
+  },
+  {
+   "id": "M-LEADSV1-telegram-gets-points",
+   "task": "LEADS-V1",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "TG_PRIVATE = frozenset({'points', 'attribution'})",
+     "replace": "TG_PRIVATE = frozenset()"
+    }
+   ],
+   "oracle": [
+    "tests/test_leads_v1.py::test_telegram_notice_never_carries_point_coordinates"
+   ],
+   "note": "Координати клієнта йдуть у службовий месенджер."
+  },
+  {
    "id": "M-LOG-ambiguous-first-match",
    "task": "LOGAUDIT-Д6",
    "edits": [
