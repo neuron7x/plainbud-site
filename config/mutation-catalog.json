@@ -843,8 +843,8 @@
    "edits": [
     {
      "file": "server/outbox.py",
-     "find": "        body = json.dumps({'id': lead_id, **data}, ensure_ascii=False).encode()\n",
-     "replace": "        body = json.dumps({**data, 'id': lead_id}, ensure_ascii=False).encode()\n"
+     "find": "json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False)",
+     "replace": "json.dumps({**data, 'site': CRM_SITE_KEY, 'id': lead_id}, ensure_ascii=False)"
     }
    ],
    "oracle": [
