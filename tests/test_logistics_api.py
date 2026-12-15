@@ -254,7 +254,7 @@ def test_homonym_place_without_oblast_is_422_ambiguous_with_candidates(srv, geo_
 def test_same_request_on_same_release_gives_identical_km(srv, geo_dir):  # noqa: F811
     """Детермінізм (аудит А 15.12): CRM зберігає км + tiles_sha256 і перераховує лише при зміні релізу. Тож той самий
     запит на тих самих геоданих мусить давати побайтно ті самі route.auto/truck і той самий data.tiles_sha256."""
-    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE[::2])))
+    eng = Engine()
     try:
         s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
         first = call(s.base, BODY)[1]
