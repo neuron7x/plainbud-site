@@ -21,28 +21,27 @@ def fixture(root):
     con.execute('LOAD spatial')
     (root / 'theme=divisions' / 'type=division_area').mkdir(parents=True)
     (root / 'theme=buildings' / 'type=building').mkdir(parents=True)
-    rows = []
-    for i, code in enumerate(pol['regions_iso_3166_2']):
-        x = 23.0 + (i % 9) * 1.5
-        y = 45.0 + (i // 9) * 1.5
-        rows.append(f"('{code}', ST_MakeEnvelope({x}, {y}, {x + 1}, {y + 1}))")
     con.execute('CREATE TABLE d(region VARCHAR, geometry GEOMETRY)')
-    con.execute('INSERT INTO d VALUES ' + ', '.join(rows))
-    con.execute("COPY (SELECT 'UA' AS country, 'region' AS subtype, 'land' AS class, region, geometry FROM d) TO '"
-                + str(root / 'theme=divisions/type=division_area/d.parquet') + "' (FORMAT PARQUET)")
+    for i, code in enumerate(pol['regions_iso_3166_2']):
+        x, y = 23.0 + (i % 9) * 1.5, 45.0 + (i // 9) * 1.5
+        con.execute('INSERT INTO d VALUES (?, ST_MakeEnvelope(?, ?, ?, ?))', [code, x, y, x + 1, y + 1])
+    con.execute("CREATE VIEW dv AS SELECT 'UA' AS country, 'region' AS subtype, 'land' AS class, region, geometry FROM d")
+    con.execute("COPY dv TO '" + str(root / 'theme=divisions/type=division_area/d.parquet') + "' (FORMAT PARQUET)")
     allowed = sorted(set(pol['regions_iso_3166_2']) - set(pol['exclude']))
     a_code, x_code = allowed[0], sorted(pol['exclude'])[0]
     idx = {c: i for i, c in enumerate(pol['regions_iso_3166_2'])}
+
     def centre(code):
         i = idx[code]
         return 23.0 + (i % 9) * 1.5 + .5, 45.0 + (i // 9) * 1.5 + .5
     pts = [('a1', *centre(a_code)), ('a2', centre(a_code)[0] + .1, centre(a_code)[1]), ('x1', *centre(x_code)), ('out', 22.5, 44.6)]
-    vals = ', '.join(f"('{n}', ST_Buffer(ST_Point({x}, {y}), 0.001))" for n, x, y in pts)
     con.execute('CREATE TABLE b(id VARCHAR, geometry GEOMETRY)')
-    con.execute('INSERT INTO b VALUES ' + vals)
-    con.execute("COPY (SELECT id, NULL::DOUBLE AS height, NULL::INTEGER AS num_floors, [{'dataset': 'fixture'}] AS sources, "
+    for n, x, y in pts:
+        con.execute('INSERT INTO b VALUES (?, ST_Buffer(ST_Point(?, ?), 0.001))', [n, x, y])
+    con.execute("CREATE VIEW bv AS SELECT id, NULL::DOUBLE AS height, NULL::INTEGER AS num_floors, [{'dataset': 'fixture'}] AS sources, "
                 "{'xmin': ST_XMin(geometry), 'xmax': ST_XMax(geometry), 'ymin': ST_YMin(geometry), 'ymax': ST_YMax(geometry)} AS bbox, "
-                "geometry FROM b) TO '" + str(root / 'theme=buildings/type=building/b.parquet') + "' (FORMAT PARQUET)")
+                "geometry FROM b")
+    con.execute("COPY bv TO '" + str(root / 'theme=buildings/type=building/b.parquet') + "' (FORMAT PARQUET)")
 
 
 def run(root, out, rep, script):
