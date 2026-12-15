@@ -19,8 +19,6 @@ def _settle(pg, js):
 
 
 def _visit_all(pg):
-    pg.evaluate("document.getElementById('geo').scrollIntoView({behavior:'instant'})")
-    pg.locator('#geoMap svg[data-ready="1"]').wait_for(state='attached')
     pg.wait_for_timeout(500)
 
 

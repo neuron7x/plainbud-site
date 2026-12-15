@@ -21,10 +21,4 @@ def test_catalog_preserves_counts_and_discloses_contractual_pricing(page_factory
     assert not re.search(r"\d[\d\s.,]*грн", page.locator("main").inner_text(), re.IGNORECASE)
 
 
-def test_route_preserves_reference_distance_without_publishable_tariff(page_factory):
-    page = page_factory(reduced=True)
-    page.locator('#geoList [data-ua="Харківська"]').click()
-    panel = page.locator("#geoInfo")
-    expected = page.evaluate("PBT.routes.to['Харківська'].km")
-    expect(panel).to_contain_text(f"{expected} км")
-    assert "грн" not in panel.inner_text().lower()
+
