@@ -1788,8 +1788,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go),:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):is(:hover,:focus-visible){
   background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 44%),linear-gradient(180deg,#3D7EFC 0%,#2366E9 52%,#154FC3 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -2px 0 rgba(6,16,72,.4)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{
-  /* 15.12: білий на #2366E9 + 16 % відблиску вгорі = 3,83:1 (тест контрасту за пікселями ловив «Екскаватори» 3,53); тепер
-     найсвітліше місце плашки (#1B58D2 + 10 %) — 5,1:1, низ (#1446AE) — 8,3:1 */
   background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 52%),linear-gradient(135deg,#1B58D2,#1446AE);box-shadow:inset 0 1px 0 rgba(255,255,255,.38);color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 30%,#A7D2FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{color:#BFE0FF;background:linear-gradient(180deg,#BFE0FF,#4E9BFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
