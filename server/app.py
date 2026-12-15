@@ -95,6 +95,7 @@ def load_env():
 
 load_env()
 ENV = os.environ.get
+LEADS_V1 = ENV('LEADS_V1') == '1'    # leads/v1 (docs/geo/CRM_LEADS_API.md): вмикати лише після сигналу CRM «готова»
 GEO_DIR = Path(ENV('GEO_DIR') or DATA / 'geo')        # ukraine.pmtiles, places.json, manifest.json — реліз geo-* (ops/geo)
 GEO_TILES_PATH = '/geo/ukraine.pmtiles'
 GEO_RANGE_MAX = 8 * 1024 * 1024
@@ -893,7 +894,7 @@ class Handler(SimpleHTTPRequestHandler):
         except (UnicodeDecodeError, ValueError):
             return self.send_json(400, {'ok': False, 'error': 'json'})
         try:
-            data, err = validate(body)
+            data, err = validate(body, v1=LEADS_V1)
         except Exception as e:  # noqa: BLE001 — запобіжник: жоден вхід не валить обробник (S12)
             log.error('lead validation crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
             return self.send_json(400, {'ok': False, 'error': 'validation'})
