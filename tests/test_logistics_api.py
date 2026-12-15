@@ -57,7 +57,7 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
     try:
         s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
         code, out = call(s.base, BODY)
-        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out['scope'] == 'truck'
+        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out.get('scope') == 'truck'
         assert out['from'] == {'lat': 49.5883, 'lon': 34.5514}
         assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}     # походження відповіді
         assert out['route']['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'} and out['route']['auto']['km'] == 145.0
@@ -82,7 +82,7 @@ def test_without_vehicle_only_the_road_distance_and_no_truck_is_invented(srv, ge
     try:
         s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
         code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to']})
-        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out['scope'] == 'route', out
+        assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out.get('scope') == 'route', out
         assert out['route']['auto'] == {'km': 145.0, 'min': out['route']['auto']['min']} and out['route']['truck'] is None
         assert out['sheet'] is None and out['axles'] is None and out['fee'] is None
         assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}
