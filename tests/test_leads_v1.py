@@ -73,11 +73,11 @@ def test_empty_optional_point_names_are_omitted_not_sent_empty(srv):
     answer, hits = _deliver(srv, {**FORM, 'service': 'equipment', 'type': 'rent', 'subject': 'Екскаватор', 'unit': 'shift',
                                   'points': pts}, LEADS_V1='1')
     assert answer[0] == 201, answer
-    assert json.loads(hits[0][1])['points'] == [{'role': 'to', 'lat': 49.068, 'lon': 33.42, 'region': 'Полтавська область'}]
+    assert json.loads(hits[0][1]).get('points') == [{'role': 'to', 'lat': 49.068, 'lon': 33.42, 'region': 'Полтавська область'}]
 
 
 def test_telegram_notice_never_carries_point_coordinates():
     from server import outbox
-    assert {'points', 'attribution'} <= outbox.TG_PRIVATE
+    assert {'points', 'attribution'} <= getattr(outbox, 'TG_PRIVATE', frozenset())
     src = (ROOT.parent / 'server' / 'outbox.py').read_text(encoding='utf-8')
     assert 'k not in TG_PRIVATE' in src                                      # фільтр стоїть саме у складанні тексту Telegram
