@@ -134,3 +134,6 @@ body{display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:va
 .kt-attr a{color:var(--sky);text-decoration:underline}
 .kt-attr a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (max-width:820px){.kt-attr{bottom:calc(var(--peek,76px) + 8px)}}
+.kt-consent{margin:0;font:400 12px/1.45 var(--f-b);color:var(--ink-2)}
+.kt-consent a{color:var(--sky);text-decoration:underline}
+.kt-consent a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
