@@ -2203,6 +2203,56 @@
    "note": "Вибір джерела ігнорує powerEfficient: телефон знову декодує VP9 4:4:4 програмно."
   },
   {
+   "id": "M-MOTION-222-css-keeps-running",
+   "task": "WCAG-222",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "[data-motion=paused] *,[data-motion=paused] *::before,[data-motion=paused] *::after{animation-play-state:paused!important;",
+     "replace": "[data-motion=paused] *,[data-motion=paused] *::before,[data-motion=paused] *::after{"
+    }
+   ],
+   "oracle": [
+    "tests/test_motion_pause_wcag222.py::test_pause_control_stops_every_long_motion"
+   ],
+   "note": "Пауза не зупиняє CSS-анімації довші за 5 с (WCAG 2.2.2)."
+  },
+  {
+   "id": "M-MOTION-222-reduced-ignored",
+   "task": "WCAG-222",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  let reduced = reduceQuery.matches, manualPaused = false;",
+     "replace": "  let reduced = false, manualPaused = false;"
+    },
+    {
+     "file": "web/index.html",
+     "find": "d.dataset.quality=m('(prefers-reduced-motion: reduce)')?'static':",
+     "replace": "d.dataset.quality=false?'static':"
+    }
+   ],
+   "oracle": [
+    "tests/test_motion_pause_wcag222.py::test_reduced_motion_never_starts_long_motion"
+   ],
+   "note": "prefers-reduced-motion ігнорується в обох шарах (ранній скрипт і site.js): відео й довгі цикли стартують самі (WCAG 2.2.2)."
+  },
+  {
+   "id": "M-MOTION-222-video-ignores-pause",
+   "task": "WCAG-222",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  const videoAllowed = () => videoCapable() && !manualPaused && !document.hidden;",
+     "replace": "  const videoAllowed = () => videoCapable() && !document.hidden;"
+    }
+   ],
+   "oracle": [
+    "tests/test_motion_pause_wcag222.py::test_pause_control_stops_every_long_motion"
+   ],
+   "note": "Відео не зважає на кнопку паузи: рух > 5 с без засобу паузи (WCAG 2.2.2)."
+  },
+  {
    "id": "M-MOTION-beacon-infinite",
    "task": "MOTION-50",
    "edits": [
