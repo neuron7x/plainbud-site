@@ -3,6 +3,7 @@
 CI). Першопринцип: фальсифікуй локально за секунди, не довіряй наосліп. Fail-closed: будь-яка вада → вихід 1.
 
 Класи дрейфу зі змін 15.12, кожен коштував окремого циклу CI:
+  * git diff --check (пробіли в кінці рядків, порожні рядки в кінці файлу — ворота negative control у CI);
   * синтаксис: py_compile змінених .py, node --check змінених .js/.mjs/.cjs, YAML робочих процесів, JSON config/*;
   * перейменований/прибраний test_* у tests/**  ⇒ стара назва НЕ лишилась у assurance/threat-model.json
     і прописана в config/test-removals.json (інакше храповик JUnit і модель загроз червоніють у CI);
@@ -87,6 +88,10 @@ def main():
     base = git('merge-base', a.base, 'HEAD').strip() or a.base
     files = changed(base)
     faults, checks = [], []
+
+    # git diff --check: кінцеві пробіли й зайві порожні рядки в кінці — ворота negative control у CI (двічі 15.12)
+    ok, lab, tail = run(['git', 'diff', '--check', f'{base}...HEAD'], 'git diff --check')
+    checks.append((ok, lab)); faults += [] if ok else [f'git diff --check: {tail}']
 
     py = [f for f in files if f.endswith('.py')]
     if py:
