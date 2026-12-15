@@ -2128,6 +2128,66 @@
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
   },
   {
+   "id": "M-LOG-ambiguous-first-match",
+   "task": "LOGAUDIT-Д6",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        elif len({c['region'] for c in cand}) > 1:          # тезки в різних областях і область не задано → не вгадуємо",
+     "replace": "        elif False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_homonym_place_without_oblast_is_422_ambiguous_with_candidates"
+   ],
+   "note": "Тезки без області беруть перший збіг мовчки — чужа область (Д6)."
+  },
+  {
+   "id": "M-LOG-axle-not-passed",
+   "task": "LOGAUDIT-Д2",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight'), ('a', 'axle_load')):",
+     "replace": "    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight')):"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+   ],
+   "note": "Осі з запиту не доходять до рушія — вісь завжди типові 10 т (Д2)."
+  },
+  {
+   "id": "M-LOG-fee-zero-not-null",
+   "task": "LOGAUDIT-Д4",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    has_tags = bool(sheet) and sheet['complete'] and sheet['noData'] < sheet['km']",
+     "replace": "    has_tags = bool(sheet) and sheet['complete']"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it"
+   ],
+   "note": "Без шару доріг state_km=0 (безкоштовно) замість null (невідомо) — Д4."
+  },
+  {
+   "id": "M-LOG-min-model-dropped",
+   "task": "LOGAUDIT-Д1",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "'min_model': round(truck_route['km'] / MODEL_SPEED_KMH * 60), 'speed_kmh': MODEL_SPEED_KMH}},",
+     "replace": "}},"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+   ],
+   "note": "Немає min_model — CRM не має відтворюваного часу моделі (Д1)."
+  },
+  {
    "id": "M-LOG-rate-without-vehicle-swallowed",
    "task": "K2-1215",
    "edits": [
@@ -2238,8 +2298,8 @@
    "edits": [
     {
      "file": "server/logistics_api.py",
-     "find": "    state_km = sheet['kinds']['state'] if sheet and sheet['complete'] else None\n",
-     "replace": "    state_km = sheet['kinds']['state'] if sheet else None\n"
+     "find": "    has_tags = bool(sheet) and sheet['complete'] and sheet['noData'] < sheet['km']",
+     "replace": "    has_tags = bool(sheet) and sheet['noData'] < sheet['km']"
     }
    ],
    "oracle": [

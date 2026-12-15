@@ -60,7 +60,8 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
         assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out.get('scope') == 'truck'
         assert out['from'] == {'lat': 49.5883, 'lon': 34.5514, 'region': None}     # шару меж у фікстурі немає — null, не вгадане
         assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}     # походження відповіді
-        assert out['route']['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'} and out['route']['auto']['km'] == 145.0
+        assert out['route']['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck', 'min_model': 227, 'speed_kmh': 40} and out['route']['auto']['km'] == 145.0
+        assert out['route']['truck']['min_model'] == round(151.2 / 40 * 60)   # Д1: час моделі власника км÷40, min рушія лишається довідково
         st = out['axles']['state']
         assert st['mass'] == 51.2 and st['grossLimit'] == 40 and st['permit'] is True
         assert st['overDims'] == ['висота', 'ширина', 'довжина']
@@ -68,9 +69,10 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
         assert out['axles']['local']['grossLimit'] == 24
         # лист: 4 ділянки підставного рушія без шару доріг → усе «без номера», плата за маршрут — 0 грн з поясненням
         assert out['sheet']['kinds'] == {'state': 0, 'local': 0, 'unknown': 19.8} and out['sheet']['noData'] == 19.8
-        assert out['fee']['state_km'] == 0 and out['fee']['uah'] == 0 and 'без номера в OSM у плату не включено' in out['fee']['note']
+        assert out['fee']['state_km'] is None and out['fee']['uah'] is None   # Д4: 0 ≠ null — без шару доріг км державними НЕВІДОМІ
+        assert 'шару дорожніх ознак немає' in out['fee']['note']
         (_, truck_req), = [(a, r) for a, r in eng.seen if a == 'route' and r['costing'] == 'truck']
-        assert truck_req['costing_options']['truck'] | {} == {'height': 4.3, 'width': 3.2, 'length': 20.0, 'weight': 51.2, 'axle_load': 10.0}
+        assert truck_req['costing_options']['truck'] | {} == {'height': 4.3, 'width': 3.2, 'length': 20.0, 'weight': 51.2, 'axle_load': 9.5}   # Д2: найважча вісь зі схеми, не типові 10
     finally:
         eng.close()
 
@@ -201,6 +203,15 @@ def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understa
     assert whole['fee']['state_km'] == 50 and whole['fee']['uah'] is not None
     cut = api.assess(BODY, fake(False))
     assert cut['fee']['state_km'] is None and cut['fee']['uah'] is None
+    # Д4 (аудит 15.12): 0 ≠ null. Маршрут суто місцевими дорогами (шар є, державних 0) → state_km 0, uah 0 («безкоштовно»),
+    # а НЕ null: відрізняти «проїзд державними безкоштовний» від «невідомо».
+    local = [{'from_km': 0, 'km': 50.0, 'osm': {'ref': 'О-1801', 'class': 'secondary'}}]
+    g = fake(True); g.route = lambda a, b, routing: {'geodesic_km': 40, 'auto': {'km': 50, 'min': 40},
+        'truck': {'km': 50, 'min': 50, 'shape': 's', 'sheet': {'km': 50, 'runs': local, 'complete': True}}}
+    loc = api.assess(BODY, g)
+    assert loc['sheet']['kinds']['state'] == 0 and loc['sheet']['noData'] == 0        # шар є, державних немає
+    assert loc['fee']['state_km'] == 0 and loc['fee']['uah'] == 0                      # 0 грн державними — відомо, не null
+    assert loc['route']['truck']['min_model'] == round(50 / 40 * 60) and loc['route']['truck']['speed_kmh'] == 40   # Д1
     assert 'лист маршруту обрізано' in cut['fee']['note']
 
 
@@ -213,3 +224,28 @@ def test_the_endpoint_runs_under_the_shared_map_deadline():
     body = src[src.index('def logistics_assess'):]
     body = body[:body.index('\n    def ', 1)]
     assert body.index('_geo.begin(GEO_DEADLINE_S)') < body.index('_logistics_api.assess(body, _geo)')
+
+
+def test_homonym_place_without_oblast_is_422_ambiguous_with_candidates(srv, geo_dir):  # noqa: F811
+    """Д6 (аудит 15.12): «Миколаївка» є в багатьох областях — мовчазний перший збіг давав чужу. Без region у запиті
+    і кількох областях → 422 ambiguous_place зі списком кандидатів {place, kind, region}; region у запиті розв'язує."""
+    import json as _json
+    sq = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]   # noqa: E731
+    places = [['Миколаївка', 'village', 49.50, 34.50, 1200, ''], ['Миколаївка', 'village', 48.00, 37.50, 900, ''], ['Полтава', 'city', 49.5883, 34.5514, 279593, '']]
+    (geo_dir / 'places.json').write_text(_json.dumps({'places': places}, ensure_ascii=False), encoding='utf-8')
+    levels = {'4': [{'name': 'Полтавська область', 'katottg': '', 'bbox': [33, 48.5, 36, 51], 'polygons': [[sq(33, 48.5, 36, 51)]]},
+                    {'name': 'Донецька область', 'katottg': '', 'bbox': [36.5, 47, 39, 49], 'polygons': [[sq(36.5, 47, 39, 49)]]}], '6': [], '7': []}
+    (geo_dir / 'admin.json').write_text(_json.dumps({'levels': levels}, ensure_ascii=False), encoding='utf-8')
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, {'from': {'place': 'Миколаївка'}, 'to': BODY['to'], 'vehicle': TRAWL})
+        assert code == 422 and out['error'] == 'ambiguous_place', out
+        regions = sorted(c['region'] for c in out['candidates'])
+        assert regions == ['Донецька область', 'Полтавська область'] and all(c['place'] == 'Миколаївка' for c in out['candidates'])
+        assert [a for a, _ in eng.seen if a == 'route'] == []                 # неоднозначність — рушій не викликали
+        # з областю — розв'язано саме на полтавську
+        code, out = call(s.base, {'from': {'place': 'Миколаївка', 'region': 'Полтавська'}, 'to': BODY['to'], 'vehicle': TRAWL})
+        assert code == 200 and out['from']['region'] == 'Полтавська область' and abs(out['from']['lat'] - 49.50) < .01, out
+    finally:
+        eng.close()
