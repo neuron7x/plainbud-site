@@ -28,6 +28,7 @@ PATH = '/api/v1/logistics/assess'
 SIGNATURE_HEADER = 'X-PBT-Signature'
 MAX_BODY = 16 * 1024
 PLACE_MAX = 160
+REGION_MAX = 80
 EUR_RATE = (1.0, 1000.0)
 DIMS = {'h': (2.0, 6.0), 'w': (2.0, 6.0), 'l': (6.0, 30.0)}       # ті самі межі, що server/geo.py: TRUCK_LIMITS
 MAX_AXLES = 16
@@ -53,6 +54,17 @@ def _num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _region(p, geo):
+    """Область точки за межами OSM (admin.json) — розрізняє омоніми («с. Миколаївка», 15.12, CRM T10); без шару меж
+    або поза межами — null, ніколи не вгадане. Рядок ≤ REGION_MAX."""
+    try:
+        unit = (geo.admin_at(p) or {}).get('oblast')
+    except (OSError, ValueError, KeyError):
+        return None
+    name = unit and unit.get('name')
+    return name[:REGION_MAX] if isinstance(name, str) and name else None
+
+
 def _point(v, name, geo):
     """{'lat', 'lon'} або {'place': 'назва'} → ((lat, lon), як зрозуміли). Назва — перший збіг довідника населених пунктів;
     у відповіді сказано, який саме, щоб людина в CRM бачила, що порахували."""
@@ -63,7 +75,7 @@ def _point(v, name, geo):
             p = geo.point(f"{v['lat']},{v['lon']}")
         except geo.BadRequest:
             raise Refused(422, name, f'{name}: точка поза Україною') from None
-        return p, {'lat': p[0], 'lon': p[1]}
+        return p, {'lat': p[0], 'lon': p[1], 'region': _region(p, geo)}
     if set(v) == {'place'} and isinstance(v['place'], str) and v['place'].strip():
         if len(v['place']) > PLACE_MAX:
             raise Refused(422, name, f'{name}: назва довша за {PLACE_MAX} символів')
@@ -74,7 +86,9 @@ def _point(v, name, geo):
         if not hits:
             raise Refused(422, f'{name}_not_found', f"{name}: населений пункт «{v['place'].strip()}» не знайдено")
         h = hits[0]
-        return (h['lat'], h['lon']), {'lat': h['lat'], 'lon': h['lon'], 'place': h['name'], 'kind': h['kind'], 'katottg': h['katottg']}
+        p = (h['lat'], h['lon'])
+        return p, {'lat': h['lat'], 'lon': h['lon'], 'place': h['name'], 'kind': h['kind'], 'katottg': h['katottg'],
+                   'region': _region(p, geo)}
     raise Refused(422, name, f'{name}: потрібні lat і lon або place')
 
 

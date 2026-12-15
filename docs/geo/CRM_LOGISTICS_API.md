@@ -64,7 +64,9 @@ ok: true, contract: "logistics/v1"
 scope:  "truck" | "route"                       — "route": запит без vehicle; тоді route.truck, sheet, axles, fee — null
                                                   (НЕ рахували), а не «шляху немає»
 data:   {osm_timestamp, tiles_sha256}           — на яких даних OSM пораховано; зберегти разом з оцінкою
-from, to: {lat, lon[, place, kind, katottg]}    — що саме взято за точки
+from, to: {lat, lon, region[, place, kind, katottg]} — що саме взято за точки; region — область за межами OSM
+                                                  («Полтавська область», ≤ 80 символів) або null, якщо шару меж немає
+                                                  чи точка поза ним — розрізняє омоніми (додано 15.12)
 route:  {geodesic_km, auto: {km, min}, truck: {km, min, shape} | null}   shape — polyline6 рушія; truck null — автопоїздом шляху немає
 sheet:  {km, complete, kinds: {state, local, unknown}, noData, issues: [{at, key, text}]} | null
 axles:  {state: Check, local: Check}            — перевірка для доріг державного й місцевого значення

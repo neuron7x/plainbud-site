@@ -2023,6 +2023,21 @@
    "note": "eur_rate без vehicle мовчки ігнорується — CRM думає, що плата порахована."
   },
   {
+   "id": "M-LOG-region-dropped",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        return p, {'lat': p[0], 'lon': p[1], 'region': _region(p, geo)}",
+     "replace": "        return p, {'lat': p[0], 'lon': p[1]}"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_from_and_to_name_their_oblast_to_tell_homonyms_apart"
+   ],
+   "note": "Точка за координатами без області: CRM не розрізнить омоніми (с. Миколаївка). Додано без локального прогону — вирок у CI (важке сайту лише в Actions)."
+  },
+  {
    "id": "M-LOG-route-only-computes-truck",
    "task": "K2-1215",
    "edits": [

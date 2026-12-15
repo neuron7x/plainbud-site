@@ -58,7 +58,7 @@ def test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1(srv, ge
         s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
         code, out = call(s.base, BODY)
         assert code == 200 and out['ok'] is True and out['contract'] == 'logistics/v1' and out.get('scope') == 'truck'
-        assert out['from'] == {'lat': 49.5883, 'lon': 34.5514}
+        assert out['from'] == {'lat': 49.5883, 'lon': 34.5514, 'region': None}     # шару меж у фікстурі немає — null, не вгадане
         assert out['data'] == {'osm_timestamp': '2026-12-10T21:20:00Z', 'tiles_sha256': 'ab' * 8}     # походження відповіді
         assert out['route']['truck'] == {'km': 151.2, 'min': 152, 'shape': 'shape-truck'} and out['route']['auto']['km'] == 145.0
         st = out['axles']['state']
@@ -89,6 +89,22 @@ def test_without_vehicle_only_the_road_distance_and_no_truck_is_invented(srv, ge
         assert [r['costing'] for a, r in eng.seen if a == 'route'] == ['auto']          # трал не рахували зовсім
         code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to'], 'eur_rate': 44.5})
         assert code == 422 and out['error'] == 'eur_rate', out                          # курс без автопоїзда — не мовчки
+    finally:
+        eng.close()
+
+
+def test_from_and_to_name_their_oblast_to_tell_homonyms_apart(srv, geo_dir):  # noqa: F811
+    """15.12 (CRM T10): «с. Миколаївка» є в багатьох областях — from/to несуть region за межами OSM; поза межами — null."""
+    sq = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]   # noqa: E731
+    levels = {'4': [{'name': 'Полтавська область', 'katottg': '', 'bbox': [33, 48, 36, 51], 'polygons': [[sq(33, 48, 36, 51)]]}], '6': [], '7': []}
+    (geo_dir / 'admin.json').write_text(json.dumps({'levels': levels}, ensure_ascii=False), encoding='utf-8')
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, LOGISTICS_SECRET=SECRET)
+        code, out = call(s.base, {'from': BODY['from'], 'to': BODY['to']})
+        assert code == 200, out
+        assert out['from'].get('region') == 'Полтавська область', out['from']                  # 49.59 N 34.55 E — у межах
+        assert 'region' in out['to'] and out['to']['region'] is None, out['to']                # Харків — поза підставними межами
     finally:
         eng.close()
 
