@@ -211,7 +211,7 @@ def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understa
     loc = api.assess(BODY, g)
     assert loc['sheet']['kinds']['state'] == 0 and loc['sheet']['noData'] == 0        # шар є, державних немає
     assert loc['fee']['state_km'] == 0 and loc['fee']['uah'] == 0                      # 0 грн державними — відомо, не null
-    assert loc['route']['truck']['min_model'] == round(50 / 40 * 60) and loc['route']['truck']['speed_kmh'] == 40   # Д1
+    assert loc['route']['truck'].get('min_model') == round(50 / 40 * 60) and loc['route']['truck'].get('speed_kmh') == 40   # Д1 (.get: на базі ключа нема → assert-збій, не KeyError)
     assert 'лист маршруту обрізано' in cut['fee']['note']
 
 
