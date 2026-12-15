@@ -1,0 +1,103 @@
+name: PBT / Overture buildings — allowed oblasts only → PMTiles layer (cloud only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Overture release (docs.overturemaps.org/release-calendar)'
+        default: '2026-11-18.0'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/overture-buildings.yml'
+      - 'ops/geo/buildings.py'
+      - 'ops/geo/buildings_selftest.py'
+      - 'ops/geo/buildings_policy.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pbt-overture-buildings-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OVERTURE_RELEASE: ${{ github.event.inputs.release || '2026-11-18.0' }}
+  TIPPECANOE_TAG: '2.79.0'
+  TIPPECANOE_SHA256: b0fd9df49b6efc988288ea48774822c6de19eb48428017f27ee0b3b01d44f05d
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Диск, DuckDB за SHA-256, tippecanoe з закріпленого джерела
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          python -m pip install --disable-pip-version-check --require-hashes -r ops/geo/requirements-overture.txt
+          bash tools/ci/provision.sh apt:build-essential apt:libsqlite3-dev apt:zlib1g-dev
+          curl -fL --retry 3 -o tip.tgz "https://github.com/felt/tippecanoe/archive/refs/tags/$TIPPECANOE_TAG.tar.gz"
+          echo "$TIPPECANOE_SHA256  tip.tgz" | sha256sum -c -
+          mkdir tip && tar -xzf tip.tgz -C tip --strip-components=1 && make -C tip -j"$(nproc)" tippecanoe >/dev/null
+          ./tip/tippecanoe --version
+          df -h / | tail -1
+      - name: Самоперевірка політики на фікстурі (до важкого кроку)
+        run: python ops/geo/buildings_selftest.py
+      - name: Будівлі лише з дозволених областей (центроїд у білому списку; витік у виключені = 0)
+        run: |
+          mkdir -p work out
+          python ops/geo/buildings.py --release "$OVERTURE_RELEASE" --out work/buildings.fgb --report out/buildings-report.json
+          ls -l work/buildings.fgb
+      - name: PMTiles (z13–15, шар buildings)
+        run: |
+          ./tip/tippecanoe -o out/buildings.pmtiles -l buildings -Z13 -z15 --drop-densest-as-needed \
+            --extend-zooms-if-still-dropping -y height -y num_floors -y src --force work/buildings.fgb
+          rm -f work/buildings.fgb
+          sha256sum out/buildings.pmtiles | tee out/buildings.sha256
+          ls -l out
+      - name: Ліцензія поряд із даними
+        run: |
+          cat > out/ATTRIBUTION.txt <<'TXT'
+          Контури будівель: © учасники OpenStreetMap, Overture Maps Foundation; Microsoft (ODbL); Esri Community Maps (CC BY 4.0).
+          База даних — ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Реліз Overture: див. buildings-report.json.
+          TXT
+      - name: Звіт у підсумок
+        if: always()
+        run: test -s out/buildings-report.json && { echo '```json'; cat out/buildings-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: pbt-buildings-${{ github.run_id }}
+          path: out/
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: warn
+
+  publish:
+    name: Publish as a release (never from a pull request)
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pbt-buildings-${{ github.run_id }}
+          path: out
+      - name: Release bld-*
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="bld-${OVERTURE_RELEASE}-${{ github.run_number }}"
+          gh release create "$tag" -R "${{ github.repository }}" --title "Будівлі Overture $OVERTURE_RELEASE (дозволені області)" \
+            --notes-file out/ATTRIBUTION.txt out/buildings.pmtiles out/buildings-report.json out/buildings.sha256 out/ATTRIBUTION.txt
