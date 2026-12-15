@@ -12,12 +12,24 @@
 """
 import argparse
 import json
+import re
 import sys
 import time
 
 import duckdb
 
 BBOX = (22.08, 44.38, 40.23, 52.38)
+RELEASE = re.compile(r'\d{4}-\d{2}-\d{2}\.\d{1,3}')
+BUILD_SRC = """SELECT sources[1].dataset AS src, count(*) AS n FROM read_parquet(?, hive_partitioning=1)
+  WHERE bbox.xmin < ? AND bbox.xmax > ? AND bbox.ymin < ? AND bbox.ymax > ? GROUP BY 1 ORDER BY 2 DESC"""
+BUILD_H = """SELECT count(*) FILTER (WHERE height IS NOT NULL) AS with_height, count(*) AS total
+  FROM read_parquet(?, hive_partitioning=1) WHERE bbox.xmin < ? AND bbox.xmax > ? AND bbox.ymin < ? AND bbox.ymax > ?"""
+PLACES_SRC = """SELECT sources[1].dataset AS src, count(*) AS n, round(avg(confidence), 3) AS mean_conf,
+  count(*) FILTER (WHERE confidence >= 0.7) AS n_conf_07 FROM read_parquet(?, hive_partitioning=1)
+  WHERE bbox.xmin < ? AND bbox.xmax > ? AND bbox.ymin < ? AND bbox.ymax > ? AND addresses[1].country = 'UA' GROUP BY 1 ORDER BY 2 DESC"""
+PLACES_CAT = """SELECT categories.primary AS cat, count(*) AS n FROM read_parquet(?, hive_partitioning=1)
+  WHERE bbox.xmin < ? AND bbox.xmax > ? AND bbox.ymin < ? AND bbox.ymax > ? AND addresses[1].country = 'UA' AND confidence >= 0.7 GROUP BY 1 ORDER BY 2 DESC LIMIT 40"""
+ADDR = "SELECT count(*) AS n FROM read_parquet(?, hive_partitioning=1) WHERE country = 'UA'"
 
 
 def main():
@@ -25,32 +37,26 @@ def main():
     ap.add_argument('--release', required=True)
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
-    base = f's3://overturemaps-us-west-2/release/{a.release}'
     con = duckdb.connect()
     for sql in ("INSTALL httpfs", "LOAD httpfs", "SET s3_region='us-west-2'", "SET s3_url_style='path'"):
         con.execute(sql)
-    x0, y0, x1, y1 = BBOX
-    inbox = f"bbox.xmin < {x1} AND bbox.xmax > {x0} AND bbox.ymin < {y1} AND bbox.ymax > {y0}"
-    q = {
-        'buildings_by_first_source': f"""SELECT sources[1].dataset AS src, count(*) AS n
-            FROM read_parquet('{base}/theme=buildings/type=building/*', hive_partitioning=1) WHERE {inbox} GROUP BY 1 ORDER BY 2 DESC""",
-        'buildings_with_height': f"""SELECT count(*) FILTER (WHERE height IS NOT NULL) AS with_height, count(*) AS total
-            FROM read_parquet('{base}/theme=buildings/type=building/*', hive_partitioning=1) WHERE {inbox}""",
-        'places_ua_by_source': f"""SELECT sources[1].dataset AS src, count(*) AS n, round(avg(confidence), 3) AS mean_conf,
-            count(*) FILTER (WHERE confidence >= 0.7) AS n_conf_07
-            FROM read_parquet('{base}/theme=places/type=place/*', hive_partitioning=1)
-            WHERE {inbox} AND addresses[1].country = 'UA' GROUP BY 1 ORDER BY 2 DESC""",
-        'places_ua_top_categories': f"""SELECT categories.primary AS cat, count(*) AS n
-            FROM read_parquet('{base}/theme=places/type=place/*', hive_partitioning=1)
-            WHERE {inbox} AND addresses[1].country = 'UA' AND confidence >= 0.7 GROUP BY 1 ORDER BY 2 DESC LIMIT 40""",
-        'addresses_ua': f"""SELECT count(*) AS n
-            FROM read_parquet('{base}/theme=addresses/type=address/*', hive_partitioning=1) WHERE country = 'UA'""",
+    if not RELEASE.fullmatch(a.release):
+        ap.error('release: формат YYYY-MM-DD.N (docs.overturemaps.org/release-calendar)')
+    src = {t: f's3://overturemaps-us-west-2/release/{a.release}/theme={t}/type={t[:-1]}/*' for t in ('buildings', 'places')}
+    src['addresses'] = f's3://overturemaps-us-west-2/release/{a.release}/theme=addresses/type=address/*'
+    box = [BBOX[2], BBOX[0], BBOX[3], BBOX[1]]                     # xmin < x1, xmax > x0, ymin < y1, ymax > y0
+    q = {   # SQL — сталі рядки з параметрами (шлях і bbox), жодної підстановки тексту в запит
+        'buildings_by_first_source': (BUILD_SRC, [src['buildings'], *box]),
+        'buildings_with_height': (BUILD_H, [src['buildings'], *box]),
+        'places_ua_by_source': (PLACES_SRC, [src['places'], *box]),
+        'places_ua_top_categories': (PLACES_CAT, [src['places'], *box]),
+        'addresses_ua': (ADDR, [src['addresses']]),
     }
     report = {'schema': 'pbt-overture-probe-v1', 'release': a.release, 'bbox': BBOX, 'results': {}}
-    for k, sql in q.items():
+    for k, (sql, params) in q.items():
         t = time.monotonic()
         try:
-            cur = con.execute(sql)
+            cur = con.execute(sql, params)
             cols = [d[0] for d in cur.description]
             report['results'][k] = {'rows': [dict(zip(cols, r)) for r in cur.fetchall()], 'seconds': round(time.monotonic() - t, 1)}
         except Exception as e:                                     # зміна схеми — дані для рішення, не тихий нуль
