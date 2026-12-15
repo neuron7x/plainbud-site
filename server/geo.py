@@ -105,15 +105,18 @@ def _engine(action, body):
         raise Unavailable(type(e).__name__) from None
 
 
-def route(a, b, dims=None):
+def route(a, b, dims=None, truck=True):
     """Маршрут дорогами a → b двома профілями + геодезична пряма. Форма лінії — polyline6 рушія.
+    truck=False — лише легковий профіль (довідка «відстань дорогами» без автопоїзда, logistics/v1 без vehicle):
+    рушій автопоїзда не викликається, а ключа 'truck' у відповіді немає — «не рахували», а не «шляху немає».
     Профілі незалежні: точка буває досяжна легковим і недосяжна автопоїздом (обмеження для вантажних — виміряно
     11.12.2026 у центрі Харкова). Тоді truck = None: це відомість, а не помилка. Немає й легкового → BadRequest."""
     geo = _geodesy.inverse(*a, *b)
     out = {'geodesic_km': None if geo is None else round(geo / 1000, 2)}
     loc = [{'lat': a[0], 'lon': a[1]}, {'lat': b[0], 'lon': b[1]}]
-    for name, extra in (('auto', {'costing': 'auto'}),
-                        ('truck', {'costing': 'truck', 'costing_options': {'truck': dims or TRUCK}})):
+    profiles = (('auto', {'costing': 'auto'}),
+                ('truck', {'costing': 'truck', 'costing_options': {'truck': dims or TRUCK}}))
+    for name, extra in profiles[:2 if truck else 1]:
         try:
             trip = _engine('route', {'locations': loc, 'units': 'kilometers', **extra})['trip']
         except BadRequest:

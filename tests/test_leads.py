@@ -16,6 +16,23 @@ def _port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
 
 
+PROBE_SOURCE = '127.0.0.2'
+
+
+def _health_probe(port):
+    """Готовність сервера — з ОКРЕМОЇ адреси (Т6, 15.12): проба з 127.0.0.1 займала місце під стелею з'єднань того
+    самого клієнта, що його потім міряє тест; r.read() повертається за Content-Length, ще до того, як сервер звільнить
+    місце, — тож навіть «до EOF» лишало вікно (CI: 1/100 після #218). Проба з 127.0.0.2 — інша ідентичність, стелю
+    тестованого клієнта не чіпає взагалі. Читає до справжнього EOF; будь-яка відповідь HTTP = сервер піднявся."""
+    with socket.create_connection(('127.0.0.1', port), timeout=.5, source_address=(PROBE_SOURCE, 0)) as c:
+        c.sendall(b'GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n')
+        data = b''
+        while chunk := c.recv(4096):
+            data += chunk
+    if not data.startswith(b'HTTP/1.'):
+        raise OSError('не HTTP-відповідь')
+
+
 class Srv:
     def __init__(self, db, **env):
         self.port = _port(); self.base = f'http://127.0.0.1:{self.port}'; self.db = db
@@ -35,11 +52,8 @@ class Srv:
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline and self.p.poll() is None:
                 try:
-                    with urllib.request.urlopen(self.base + '/api/health', timeout=.5) as r:
-                        r.read()          # до EOF: сервер закрив з'єднання проби, її місце під стелею вже вільне (Т6)
-                except urllib.error.HTTPError as e:  # сервер відповів (напр. 503 здоров'я) — піднявся; теж до EOF
-                    e.read(); e.close()
-                except Exception:  # noqa: BLE001
+                    _health_probe(self.port)
+                except OSError:
                     time.sleep(.05)
                     continue
                 if owns_port(self.p.pid, self.port):                    # відповів саме наш процес, не сусід на порту
