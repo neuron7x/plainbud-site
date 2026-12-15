@@ -4,11 +4,7 @@ axe-core на синій темі вирішує 15 вузлів і лишає 6
 тут не доказ. Цей тест міряє колір тексту проти справжніх пікселів фону під гліфами (10-й перцентиль), поріг 4,5
 для будь-якого розміру (наказ PI 15.12; WCAG дозволяє 3:1 для великого — ми ні). Не порожній: ≥ 150 вимірів.
 """
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
-import text_contrast  # noqa: E402
+import tools.text_contrast as text_contrast
 
 
 def test_every_visible_text_is_at_least_4_5_to_1(server):
