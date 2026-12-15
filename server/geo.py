@@ -30,7 +30,7 @@ def _left():
     deadline = getattr(_req, 'deadline', None)
     return TIMEOUT_S if deadline is None else min(TIMEOUT_S, deadline - time.monotonic())
 TRUCK = {'height': 4.0, 'width': 2.55, 'length': 16.5, 'weight': 40.0, 'axle_load': 10.0}   # типовий автопоїзд із тралом
-TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0)}
+TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0), 'axle_load': (1.0, 30.0)}
 REACH_KM = (1.0, 180.0)                    # радіус зони дорогами: швидкість ≤ 90 км/год × час ≤ 2 год
 KINDS = {'city': 0, 'town': 1, 'village': 2, 'hamlet': 3}
 CELL = 4                                    # клітинок сітки на градус (0,25° ≈ 18–28 км)
@@ -73,7 +73,7 @@ def point(text):
 def truck(params):
     """Габарити на запит (h, w, l, t — метри й тонни) поверх типових; поза межами здорового глузду → BadRequest."""
     out = dict(TRUCK)
-    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight')):
+    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight'), ('a', 'axle_load')):
         if params.get(key) in (None, ''):
             continue
         try:
