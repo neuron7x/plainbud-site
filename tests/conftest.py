@@ -3,6 +3,7 @@ import os, re, socket, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 import pytest
 from playwright.sync_api import sync_playwright
+from portown import owns_port
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -52,11 +53,20 @@ def server(tmp_path_factory):
            'TELEGRAM_BOT_TOKEN': '', 'LEAD_WEBHOOK_URL': '', 'TRUST_PROXY': '1'}   # як у розгортанні (ops/systemd)
     proc = subprocess.Popen([sys.executable, str(ROOT / 'server' / 'app.py')], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     base = f'http://127.0.0.1:{port}'
-    for _ in range(50):
+    for _ in range(100):
         try:
-            urllib.request.urlopen(base + '/api/health', timeout=.5); break
+            with urllib.request.urlopen(base + '/api/health', timeout=.5) as r:
+                r.read()                                 # до EOF (Т6)
+            if owns_port(proc.pid, port):                # відповів наш процес, не сусід на тому самому порту (Т7)
+                break
         except Exception:
-            time.sleep(.1)
+            pass
+        if proc.poll() is not None:
+            raise RuntimeError(f'тестовий сервер не стартував (rc={proc.returncode}): порт {port} зайнято?')
+        time.sleep(.1)
+    else:
+        proc.kill(); proc.wait(5)
+        raise RuntimeError(f'тестовий сервер не відповів із власного порту {port} за 10 с')
     yield {'base': base, 'db': db, 'data': data_dir}
     proc.terminate(); proc.wait(5)
 

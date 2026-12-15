@@ -6,6 +6,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import pytest
 
+from portown import owns_port
+
 ROOT = Path(__file__).resolve().parent.parent
 LEAD = {'type': 'rent', 'subject': 'Екскаватор JCB JS220LC', 'method': 'phone', 'contact': '067 123 45 67', 'hours': '16'}
 
@@ -35,12 +37,14 @@ class Srv:
                 try:
                     with urllib.request.urlopen(self.base + '/api/health', timeout=.5) as r:
                         r.read()          # до EOF: сервер закрив з'єднання проби, її місце під стелею вже вільне (Т6)
-                    return
                 except urllib.error.HTTPError as e:  # сервер відповів (напр. 503 здоров'я) — піднявся; теж до EOF
                     e.read(); e.close()
-                    return
                 except Exception:  # noqa: BLE001
                     time.sleep(.05)
+                    continue
+                if owns_port(self.p.pid, self.port):                    # відповів саме наш процес, не сусід на порту
+                    return
+                time.sleep(.05)
             tail = Path(self.stderr_path).read_text(encoding='utf-8', errors='replace')[-1500:]
             if self.p.poll() is not None and 'Address already in use' in tail and attempt == 1:
                 self.port = _port(); self.base = f'http://127.0.0.1:{self.port}'; e['PORT'] = str(self.port)
