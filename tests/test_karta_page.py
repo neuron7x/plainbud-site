@@ -74,7 +74,7 @@ def open_map(browser, srv, tmp_path, engine_url, **ctx):
     return c, pg
 
 
-def test_map_runs_under_strict_csp_and_a_click_gives_place_road_and_both_routes(browser, srv, tmp_path):
+def test_map_runs_under_strict_csp_and_a_click_gives_place_road_and_the_truck_route(browser, srv, tmp_path):
     eng = Engine(shapes=(polyline6(LINE), polyline6(LINE[::2])))
     c, pg = open_map(browser, srv, tmp_path, eng.url)
     try:
@@ -86,12 +86,13 @@ def test_map_runs_under_strict_csp_and_a_click_gives_place_road_and_both_routes(
         # шару дорожніх ознак тут немає: панель каже це прямо, категорія рушія — оцінка, обмеження — невідомі (вада 12.12)
         for part in ('М-03 · Харківське шосе', 'магістральна', 'в OSM не записано; оцінка рушія: тверде, рівне', 'міст',
                      'обмеження маси й габаритів невідомі', 'не означає, що його немає на дорозі', 'По прямій (WGS84)',
-                     '145 км · 1 год 54 хв', '151,2 км · 3 год 47 хв', 'за середньої швидкості 40 км/год'):       # автопоїзд: 151,2 ÷ 40 = 3,78 год
+                     '151,2 км · 3 год 47 хв', 'за середньої швидкості 40 км/год'):       # автопоїзд: 151,2 ÷ 40 = 3,78 год
             assert part in text, (part, text)
+        assert 'Легковий' not in text                                                            # інструмент важкого транспорту — легкового немає
         route = pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.map(f => [f.properties.profile, f.geometry.coordinates]))")
-        assert route == [['auto', [[lon, lat] for lat, lon in LINE]], ['truck', [[lon, lat] for lat, lon in LINE[::2]]]]   # polyline6 → [lon, lat]
+        assert route == [['truck', [[lon, lat] for lat, lon in LINE[::2]]]]                       # на карті — лише лінія тралу (легковий не малюється)
         sent = [req for action, req in eng.seen if action == 'route']
-        assert [r['locations'][0] for r in sent] == [{'lat': 49.5883, 'lon': 34.5514}] * 2      # маршрут — від бази
+        assert [r['locations'][0] for r in sent] == [{'lat': 49.5883, 'lon': 34.5514}] * 2      # обидва профілі рахуються від бази, але малюємо тільки трал
         assert pg.evaluate("location.hash").startswith('#9/')                                     # посилання зберігає вигляд
         assert pg.errors == [], pg.errors                                                         # жодного порушення CSP/TT, жодного 4xx
     finally:
@@ -116,7 +117,7 @@ def test_flag_card_comes_from_the_data_file_and_search_flies_to_the_place(browse
         c.close(); eng.close()
 
 
-def test_truck_unreachable_point_is_said_plainly_and_only_the_car_line_is_drawn(browser, srv, tmp_path):
+def test_truck_unreachable_point_is_said_plainly_and_no_route_line_is_drawn(browser, srv, tmp_path):
     eng = Engine(shapes=(polyline6(LINE), polyline6(LINE)), truck_fail=True)
     c, pg = open_map(browser, srv, tmp_path, eng.url)
     try:
@@ -124,8 +125,9 @@ def test_truck_unreachable_point_is_said_plainly_and_only_the_car_line_is_drawn(
         pg.wait_for_function("() => document.querySelector('#ktPanel .is-truck')")
         text = pg.locator('#ktPanel').inner_text()
         assert geo.TRUCK['weight'] == 40.0                                   # текст панелі називає ті самі 40 т, що й фасад
-        assert '145 км · 1 год 54 хв' in text and 'проїзду немає' in text and 'автопоїзд 4 × 2,55 × 16,5 м, 40 т за даними карти не доїде' in text
-        assert pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.map(f => f.properties.profile))") == ['auto']
+        assert 'проїзду немає' in text and 'автопоїзд 4 × 2,55 × 16,5 м, 40 т за даними карти не доїде' in text
+        assert 'Легковий' not in text                                        # легкового профілю на карті немає
+        assert pg.evaluate("window.pbtMap.getSource('route').getData().then(d => d.features.map(f => f.properties.profile))") == []   # трал не доїде → жодної лінії
         assert not [e for e in pg.errors if '/api/geo/route' not in e], pg.errors
     finally:
         c.close(); eng.close()
@@ -512,5 +514,33 @@ def test_a_point_the_engine_cannot_reach_by_any_road_is_named_as_such_not_as_an_
         assert settled(pg, "document.querySelector('#ktPanel .kt-err') !== null"), pg.locator('#ktPanel').inner_text()
         text = pg.locator('#ktPanel').inner_text()
         assert 'Дорогою сюди не доїхати' in text and 'тимчасово недоступні' not in text, text
+    finally:
+        c.close(); eng.close()
+
+
+def test_premium_map_style_is_distinct_and_crisp(browser, srv, tmp_path):
+    """Стиль «Денна сталь» (15.12): світла основа (не похмура), вода відрізняється від доріг, дороги світлішають за
+    класом (ієрархія), маршрут тралу — золото зі сяйвом і білим кантом; легкового шару немає. Перевірка на зібраному
+    стилі, тож регресія кольору чи порядку шарів — червона."""
+    eng = Engine(shapes=(polyline6(LINE), polyline6(LINE[::2])))
+    c, pg = open_map(browser, srv, tmp_path, eng.url)
+    try:
+        st = pg.evaluate("""() => { const m = window.pbtMap, L = m.getStyle().layers, idx = id => L.findIndex(x => x.id === id);
+          const col = (id, p) => { try { return m.getPaintProperty(id, p); } catch (e) { return null; } };
+          return { ids: L.map(x => x.id), bg: col('bg','background-color'), water: col('water','fill-color'),
+            service: col('service','line-color'), trunk: col('trunk','line-color'),
+            route: col('route-truck','line-color'), routeCase: col('route-truck-case','line-color'),
+            order: { farmland: idx('lc-farmland'), water: idx('water'), trunk: idx('trunk'),
+                     glow: idx('route-glow'), case: idx('route-truck-case'), route: idx('route-truck') } }; }""")
+        lum = lambda h: (lambda r, g, b: .2126 * r + .7152 * g + .0722 * b)(*(int(h[i:i+2], 16) for i in (1, 3, 5)))
+        assert lum(st['bg']) > 40, ('основа надто темна', st['bg'])                               # не похмура
+        assert st['water'] not in (st['service'], st['trunk']), ('вода зливається з дорогою', st)  # вода ≠ дорога
+        assert lum(st['trunk']) > lum(st['service']) + 40, ('немає ієрархії доріг', st)            # магістраль світліша
+        assert st['route'].lower() == '#fdc501' and st['routeCase'].lower() == '#ffffff'           # золото + білий кант
+        assert 'route-auto' not in st['ids'], 'легковий шар має бути прибраний'
+        o = st['order']
+        assert o['farmland'] < o['water'] < o['trunk'], ('порядок: ландшафт під водою під дорогами', o)
+        assert o['glow'] < o['case'] < o['route'], ('маршрут: сяйво під кантом під золотом', o)
+        assert pg.errors == [], pg.errors
     finally:
         c.close(); eng.close()

@@ -1,5 +1,16 @@
 {
   "schema": "pbt-test-removals-v1",
   "note": "Свідомо прибрані або звужені тести. Без запису тут JUnit гілки не може мати менше, ніж JUnit незмінного main (tools/junit_ratchet.py). kind=removed: ідентичності в гілці бути не може. kind=reduced: потрібен min_cases.",
-  "entries": []
+  "entries": [
+    {
+      "id": "tests.test_karta_page::test_map_runs_under_strict_csp_and_a_click_gives_place_road_and_both_routes",
+      "kind": "removed",
+      "reason": "Перейменовано на ...the_truck_route: інструмент важкого транспорту більше не малює легковий маршрут (PR #225); нова назва виконується в гілці."
+    },
+    {
+      "id": "tests.test_karta_page::test_truck_unreachable_point_is_said_plainly_and_only_the_car_line_is_drawn",
+      "kind": "removed",
+      "reason": "Перейменовано на ...no_route_line_is_drawn: коли трал не доїде, тепер жодної лінії (легкового немає) — нова назва виконується в гілці (PR #225)."
+    }
+  ]
 }
