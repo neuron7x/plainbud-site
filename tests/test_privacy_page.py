@@ -35,8 +35,8 @@ def test_the_stated_retention_term_is_the_one_the_deletion_unit_enforces():
 def test_every_lead_form_carries_the_notice_with_a_working_link():
     home = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
     karta = (ROOT / 'web' / 'karta' / 'index.html').read_text(encoding='utf-8')
-    assert 'використовуємо лише для відповіді на' in home and '<a href="privacy/">Політика конфіденційності</a>' in home
-    assert 'використовуємо лише для відповіді на' in karta and '<a href="../privacy/">Політика конфіденційності</a>' in karta
+    assert '<a href="privacy/">Дані — лише для відповіді на заявку</a>' in home       # бюджет критичного шляху 110 КБ: посилання саме несе мету
+    assert 'лише для відповіді на заявку' in karta and '<a href="../privacy/">Політика конфіденційності</a>' in karta
     assert 'погоджуєтесь' not in home + karta              # підстава — ст. 11 ч. 1 п. 3, не згода; ст. 12 ч. 2 — повідомлення
 
 
