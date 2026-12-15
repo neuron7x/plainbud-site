@@ -85,17 +85,16 @@ def test_video_and_cinema_are_never_veiled_blue(page_factory):
 
 def test_no_violet_anywhere_in_the_interface_roles(page_factory):
     """Власник 10.12 (вечір): «фіолетовий не хочу, взагалі ні — синє, синьо-блакитне». Ролі дії й акценту, градієнт
-    тла секцій і пояси карти мають тон OKLab ≤ 265° (синій/блакитний; фіолетове — від ≈ 275°, запас 10° на 8-бітне округлення), а білий на плитках дії
+    тла секцій (пояси карти областей прибрано 15.12) мають тон OKLab ≤ 265° (синій/блакитний; фіолетове — від ≈ 275°, запас 10° на 8-бітне округлення), а білий на плитках дії
     тримає ≥ 4,5:1. Контроль: справжній фіолетовий #885ED0 оцінка відкидає."""
     page = page_factory(reduced=True)
-    got = page.evaluate("""() => { const r = getComputedStyle(document.documentElement), g = getComputedStyle(document.querySelector('.geo'));
+    got = page.evaluate("""() => { const r = getComputedStyle(document.documentElement);
       const v = (s, k) => s.getPropertyValue(k).trim();
       return {roles: ['--r-icon-a', '--r-cobalt', '--r-accent', '--r-accent-hi'].map(k => v(r, k)),
-              floor: v(getComputedStyle(document.getElementById('tekhnika')), '--a-night'),
-              bands: ['--d1', '--d2', '--d3', '--d4', '--km'].map(k => v(g, k))}; }""")
+              floor: v(getComputedStyle(document.getElementById('tekhnika')), '--a-night')}; }""")
     hexes = lambda s: [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in re.findall(r'#([0-9A-Fa-f]{6})', s)]
-    cs = hexes(' '.join(got['roles'] + got['bands'] + [got['floor']]))
-    assert len(cs) >= 14, got
+    cs = hexes(' '.join(got['roles'] + [got['floor']]))                    # пояси карти областей прибрано разом із секцією (15.12)
+    assert len(cs) >= 9, got                                                            # 4 ролі + 5 стопів тла (без 5 поясів карти, 15.12)
     hue = lambda c: oklab(*c)[1]
     assert all(hue(c) <= 265 for c in cs if oklab(*c)[0] >= .03), [(c, round(hue(c))) for c in cs]
     lum = lambda c: sum(w * ((v / 255) / 12.92 if v / 255 <= .04045 else ((v / 255 + .055) / 1.055) ** 2.4) for w, v in zip((.2126, .7152, .0722), c))

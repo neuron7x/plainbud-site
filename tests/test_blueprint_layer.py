@@ -53,7 +53,7 @@ def test_blueprint_layer_in_the_page(page_factory, width, height, mobile):
     got = page.evaluate(PROBE)
     assert 'media/deco/reach.svg?v=' in got['arc'], got['arc']                          # (1)
     nums = [re.search(r'"арк\. " counter\(sec, decimal-leading-zero\) / ""', m) for m in got['marks']]
-    assert len(nums) >= 7 and all(nums), got['marks']                                   # (2) приховано від AT
+    assert len(nums) >= 6 and all(nums), got['marks']                                   # 6 секцій: «Де працюємо» прибрано 15.12                                   # (2) приховано від AT
     for b in got['band']:                                                               # (3)
         assert b['content'] == '""' and b['h'] >= 4, b
         cs = [tuple(int(v) for v in m) for m in re.findall(r'rgba?\((\d+), (\d+), (\d+)', b['bg'])]
@@ -70,7 +70,7 @@ def test_sheet_numbers_run_in_order(page_factory):
       return {reset: getComputedStyle(m).counterReset, inc: hs.map(h => getComputedStyle(h).counterIncrement),
               inside: hs.every(h => m.contains(h) && !h.parentElement.closest('.sec-head'))}; }""")
     assert got['reset'] == 'sec 0' and got['inside'], got
-    assert len(got['inc']) >= 7 and set(got['inc']) == {'sec 1'}, got
+    assert len(got['inc']) >= 6 and set(got['inc']) == {'sec 1'}, got                   # 6 секцій після 15.12
 
 
 def test_fleet_ui_promises_no_machine_passport():
