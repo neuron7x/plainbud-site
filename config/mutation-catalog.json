@@ -1795,6 +1795,21 @@
    "note": "Межа trace лишається типовою: лист маршруту понад 1000 км не будується."
   },
   {
+   "id": "M-HEALTH-units-drift-silent",
+   "task": "OPS-UNITS-DRIFT",
+   "edits": [
+    {
+     "file": "ops/health.py",
+     "find": "            if alarm:\n                print(f'health OK, але {alarm}', file=sys.stderr)\n                return 3\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_health_watchdog.py::test_a_plainbud_unit_left_uninstalled_past_the_grace_raises_a_human_alarm_not_a_restart"
+   ],
+   "note": "Злитий, але не встановлений юніт plainbud-* мовчить — нагляд/видалення «є» лише в репо."
+  },
+  {
    "id": "M-KARTA-SHEET-unknown-roads-silent",
    "task": "KARTA-SHEET",
    "edits": [
