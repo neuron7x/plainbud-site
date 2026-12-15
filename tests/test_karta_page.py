@@ -3,6 +3,9 @@
 прибрано — він живе в картці CRM. Рушій і тайли — підставні (порожній PMTiles). MapLibre під суворою CSP і Trusted
 Types; жодного порушення й жодного 4xx у сценарії. Стиль «Денна сталь» перевіряється на зібраному стилі."""
 import json
+from pathlib import Path
+
+import pytest
 import struct
 
 from test_geo_api import PLACES, Engine
@@ -46,7 +49,7 @@ def open_map(browser, srv, tmp_path, **ctx):
     (d / 'manifest.json').write_text(json.dumps({'osm': {'timestamp': '2026-12-10T21:20:00Z', 'license': 'ODbL'}, 'tools': {},
                                                  'files': {'ukraine.pmtiles': {'sha256': 'cd' * 32}}}), encoding='utf-8')
     s = srv(GEO_DIR=d, GEO_ENGINE_URL='http://127.0.0.1:9')
-    c = browser.new_context(viewport={'width': 1280, 'height': 800}, **ctx)
+    c = browser.new_context(viewport=ctx.pop('viewport', {'width': 1280, 'height': 800}), **ctx)
     pg = c.new_page(); pg.errors = []; pg.srv = s
     pg.on('pageerror', lambda e: pg.errors.append(f'pageerror: {e}'))
     # 'Failed to load resource' дублює response-хендлер (який уже виключає /api/geo/, де рушій у тесті вимкнено); решта console.error — справжня
@@ -153,3 +156,36 @@ def test_premium_map_style_is_distinct_and_crisp(browser, srv, tmp_path):
         assert pg.errors == [], pg.errors
     finally:
         c.close()
+
+
+@pytest.mark.parametrize('w,h,mobile', [(1280, 800, False), (820, 1180, True), (390, 844, True)], ids=['desktop', 'tablet', 'phone'])
+def test_funnel_axe_wcag22aa_zero_violations(browser, srv, tmp_path, w, h, mobile):
+    """AGENTS.md §4: WCAG 2.2 AA, 0 порушень axe — і на воронці /karta/ (нова публічна сторінка заявки 15.12).
+    Перевіряємо стан, у якому клієнт заповнює форму: послугу «Перевезти техніку» обрано (видно обидві точки)."""
+    c, pg = open_map(browser, srv, tmp_path, viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile, bypass_csp=True)
+    try:
+        pg.locator('.kt-svc[data-k="haul"]').click()
+        pg.add_script_tag(path=str(Path(__file__).resolve().parent / 'vendor' / 'axe.min.js'))
+        pg.add_style_tag(content='*,*::before,*::after{transition:none!important;animation:none!important}')
+        pg.wait_for_timeout(50)
+        res = pg.evaluate('axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})')
+        bad = [(v['id'], v['impact'], [n['target'] for n in v['nodes']][:3]) for v in res['violations']]
+        assert not bad, bad
+    finally:
+        c.close()
+
+
+def test_service_buttons_and_first_hint_are_in_the_served_html_not_injected_by_js(srv, tmp_path):
+    """CWV 15.12: кнопки послуг і перша підказка рендерились JS-ом на ~3-й секунді (мобільний 4G, CPU×4) — блок ріс,
+    нижня панель стрибала (CLS 0,316), LCP був пізнім текстом підказки (3,3 с). Тепер вони в розмітці, яку віддає сервер:
+    CLS 0,0003, LCP 0,6 с. Регресія назад до JS-рендера тут червоніє."""
+    import re
+    import urllib.request
+    d = tmp_path / 'geo'; d.mkdir()
+    (d / 'ukraine.pmtiles').write_bytes(empty_pmtiles())
+    s = srv(GEO_DIR=d)
+    html = urllib.request.urlopen(s.base + '/karta/', timeout=10).read().decode('utf-8')
+    labels = re.findall(r'<button class="kt-svc"[^>]*data-k="(\w+)">([^<]+)</button>', html)
+    assert labels == [('equipment', 'Техніка з оператором'), ('bulk', 'Пісок, щебінь, ЩПС'), ('earthworks', 'Котлован і вивіз ґрунту'),
+                      ('haul', 'Перевезти техніку'), ('other', 'Інше')], labels
+    assert 'id="ktFunnelNote">Лишилось: оберіть послугу' in html

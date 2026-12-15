@@ -26,14 +26,20 @@
     <div class="kt-scale" id="ktScale" aria-hidden="true"><span></span><b></b></div>
     <p class="kt-attr" id="ktAttr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">учасники OpenStreetMap</a>, ODbL</p></div>
   <aside class="kt-side is-open" id="ktSide">
-    <button class="kt-grip" id="ktGrip" type="button" aria-expanded="true" aria-controls="ktPanel">
+    <button class="kt-grip" id="ktGrip" type="button" aria-expanded="true" aria-controls="ktFunnel">
       <span id="ktGripLabel">Заявка за 4 кроки</span><i aria-hidden="true">▲</i></button>
     <form class="kt-funnel" id="ktFunnel" novalidate autocomplete="on" aria-live="polite">
       <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="kt-vh" value="">
 
       <fieldset class="kt-step" id="ktStepService">
         <legend><b>1</b> Що потрібно?</legend>
-        <div class="kt-services" id="ktServices" role="radiogroup" aria-label="Послуга"></div>
+        <div class="kt-services" id="ktServices" role="radiogroup" aria-label="Послуга">
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="equipment">Техніка з оператором</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="bulk">Пісок, щебінь, ЩПС</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="earthworks">Котлован і вивіз ґрунту</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="haul">Перевезти техніку</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="other">Інше</button>
+        </div>
       </fieldset>
 
       <fieldset class="kt-step" id="ktStepWhere">
@@ -60,8 +66,8 @@
         <input id="ktPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0XX XXX XX XX" maxlength="40">
       </fieldset>
 
-      <p class="kt-fnote" id="ktFunnelNote"></p>
-      <button class="kt-submit" id="ktSubmit" type="submit">Залишити заявку</button>
+      <p class="kt-fnote" id="ktFunnelNote">Лишилось: оберіть послугу, вкажіть місце на карті, залиште телефон.</p>
+      <button class="kt-submit" id="ktSubmit" type="submit" disabled>Залишити заявку</button>
     </form>
     <div class="kt-done" id="ktDone" tabindex="-1" role="status" hidden>
       <svg class="kt-check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33"/><path d="M22 37l10 10 18-22"/></svg>
