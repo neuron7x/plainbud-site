@@ -195,6 +195,7 @@ def test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understa
         g.route = lambda a, b, routing: {'geodesic_km': 40, 'auto': {'km': 50, 'min': 40},
                                          'truck': {'km': 50, 'min': 50, 'shape': 's', 'sheet': {'km': 50, 'runs': runs, 'complete': complete}}}
         g.meta = lambda: {'osm_timestamp': 't', 'tiles_sha256': 'h'}
+        g.admin_at = lambda p: None                                       # шару меж немає — region: null (інтерфейс geo)
         return g
     whole = api.assess(BODY, fake(True))
     assert whole['fee']['state_km'] == 50 and whole['fee']['uah'] is not None
