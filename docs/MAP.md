@@ -74,6 +74,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | `ops/deploy/deploy.py`, `ops/deploy/smoke.py`, `ops/deploy/Caddyfile.template`, `ops/deploy/journald-pbt-site.conf`, `ops/deploy/logrotate.pbt-site` | Розгортання на чистий Ubuntu: релізи за SHA, атомарне перемикання, відкат, Caddy (`docs/DEPLOY_RUNBOOK.md`) |
 | `ops/geo/graph.sh`, `ops/geo/places.py`, `ops/geo/overlays.py`, `ops/geo/roads.py`, `ops/geo/coverage.py`, `ops/geo/manifest.py`, `ops/geo/verify_routes.py` | Збірка геоданих у `geo-build.yml`: граф, поселення, шари, теги доріг, маніфест, числова звірка |
 | `ops/geo/overture_probe.py`, `ops/geo/requirements-overture.txt` | Проба Overture Maps (`overture-probe.yml`): обсяг, джерела й ліцензії даних по Україні — до рішення PI; на хості не запускається |
+| `ops/geo/buildings.py`, `ops/geo/buildings_selftest.py`, `ops/geo/buildings_policy.json` | Будівлі Overture (`overture-buildings.yml`): типово вимкнено (порожній білий список), лише OSM-джерело при вмиканні, прифронтові ніколи; лічильники для PI; самоперевірка на фікстурі |
 | `ops/geo/install.py`, `ops/geo/engine.py`, `ops/geo/notify.py`, `ops/geo/requirements.txt`, `ops/geo/__init__.py` | Встановлення релізу `geo-*` на хост; рушій маршрутів; sd_notify |
 | `ops/geo/reference_routes.json`, `ops/geo/reference_preflight.json` | Еталонні маршрути для звірки графа |
 
@@ -84,7 +85,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | Генератори з `--check` (розділ 7) | `tools/data_build.py`, `tools/contacts_build.py`, `tools/fallback_build.py`, `tools/asset_version.py`, `tools/sky.py`, `tools/crane.py`, `tools/inline.py` |
 | Графіка й палітра | `tools/logo.py`, `tools/lut.py`, `tools/reach.py`, `tools/sprocket.py`, `tools/track_tile.py`, `tools/reference_palette.py`, `tools/geo_map.py`, `tools/copyedit.py` |
 | Медіа сайту | `tools/media.py`, `tools/stock.py`, `tools/sr.py`, `tools/media_budget.py`, `tools/artifact_budget.py`, `tools/artifact_video_fit.py` |
-| Гейти зміни (розділ 9) | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/logistics_vectors.mjs`, `tools/dom_sinks.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
+| Гейти зміни (розділ 9) | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/logistics_vectors.mjs`, `tools/dom_sinks.py`, `tools/text_contrast.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
 | Докази й постачання | `tools/assurance_check.py`, `tools/meta_evidence_gate.py`, `tools/evidence_gate.py`, `tools/evidence_collect.py`, `tools/evidence_reconcile.py`, `tools/external_receipts.py`, `tools/supply_chain.py`, `tools/security_receipt.py` |
 | Виміри | `tools/shots.py`, `tools/compare_shots.py`, `tools/visual_contract.py`, `tools/perf_probe.py`, `tools/runtime_soak.py`, `tools/soak_scope.py`, `tools/verify_soak_evidence.py` |
 | Офлайн-відновлення відео (CUDA; у гейті не біжать, потрібні для `docs/PROVENANCE.md`) | `tools/cinema_checkpoint.py`, `tools/cinema_controls.py`, `tools/cinema_grade.py`, `tools/cinema_models.py`, `tools/cinema_pq.py`, `tools/cinema_splice.py`, `tools/cinema_verify.py`, `tools/field_cinema.py`, `tools/field_restore.py` |
@@ -145,7 +146,7 @@ Telegram. Заявка збережена до доставки; збій кан
 
 Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, храповик), `runtime-hardening.yml`,
 `runtime-soak.yml` (30 хв на main і на PR, що чіпає вимірюване — `tools/soak_scope.py`; інакше 8 с), `security-assurance.yml`, `visual-evidence.yml`, `evidence-closure.yml` — на кожен PR і
-`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `overture-probe.yml` — вручну й за шляхами проби; `uptime.yml` — кожні 15 хв за розкладом
+`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `overture-probe.yml` — вручну й за шляхами проби; `overture-buildings.yml` — вручну й за шляхами потягу; `uptime.yml` — кожні 15 хв за розкладом
 збирає реліз `geo-*`.
 
 ## 10. Де шукати за темою

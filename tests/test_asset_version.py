@@ -45,3 +45,17 @@ def test_versions_follow_content_and_fail_closed(tmp_path):
     assert hashlib.sha256(b'image-2').hexdigest()[:12] in (web / 'index.html').read_text(encoding='utf-8')
     (web / 'index.html').write_text('<img src="media/nemaye.webp">', encoding='utf-8')
     assert av.main(['--check'], web=web) == 1                     # посилання в нікуди — помилка
+
+
+def test_stylesheet_change_changes_its_fingerprint(tmp_path):
+    """Падіння PR #216 (15.12): site.css змінено, а site.css?v= у розмітці — ні; CI впав на test_hardening, не тут.
+    Тепер прямо: зміна байта стилю ⇒ --check червоний; --write ⇒ нова версія в index.html."""
+    web = _web(tmp_path)
+    (web / 'index.html').write_text('<link rel="stylesheet" href="css/site.css">', encoding='utf-8')
+    assert av.main(['--write'], web=web) == 0 and av.main(['--check'], web=web) == 0
+    before = (web / 'index.html').read_text(encoding='utf-8')
+    (web / 'css' / 'site.css').write_text('a{color:#A9D0FF}', encoding='utf-8')
+    assert av.main(['--check'], web=web) == 1                     # стиль змінено, відбиток ні — червоне
+    assert av.main(['--write'], web=web) == 0
+    after = (web / 'index.html').read_text(encoding='utf-8')
+    assert after != before and 'css/site.css?v=' in after
