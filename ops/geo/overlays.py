@@ -7,6 +7,10 @@
 restrictions — знаки обмежень з OSM: рядок [вид, значення, широта, довгота]; вид: h висота м, w ширина м, l довжина м,
   t маса т, a вісь т, x — вантажним заборонено (hgv=no; значення 0). Значення без одиниць — метри/тонни (вікі OSM);
   нерозібране (default, none, футы) не вгадується, а рахується у звіті.
+barriers — фізичні перешкоди з OSM: рядок [вид, жорстка, широта, довгота]; вид: block (масивний блок/плита, OSM
+  barrier=block), jersey (бетонний блок-роздільник, jersey_barrier), debris (завал). «жорстка» = 1, коли access=no/
+  private (непроїзно), інакше 0. Воєнні бетонні плити мапляться саме цими тегами. Дані крауд-джерельні (OSM) — шар
+  каже «звірте на місці»: відсутність перешкоди тут не доводить, що дорога вільна (fail-closed, docs/geo/OBSTACLES.md).
 admin — області (admin_level 4), райони (6), громади (7) як спрощені багатокутники з назвою й КАТОТТГ (тег katotth)
   для визначення «точка → громада, район, область». Спрощення Дугласа–Пекера, допуск ≈ 25 м: біля самої межі
   відповідь може бути сусідньою одиницею — це межа точності, не дефект."""
@@ -56,6 +60,33 @@ def restrictions(lines):
     return sorted(rows), skipped
 
 
+BARRIER = {'block': 'block', 'jersey_barrier': 'jersey', 'debris': 'debris'}
+HARD_ACCESS = {'no', 'private'}
+
+
+def _point(g):
+    """Репрезентативна точка: вузол → сам, лінія → середина; інакше None."""
+    t, c = g.get('type'), g.get('coordinates') or []
+    if t == 'Point' and c:
+        return c[0], c[1]
+    if t == 'LineString' and c:
+        return c[len(c) // 2][0], c[len(c) // 2][1]
+    return None
+
+
+def barriers(lines):
+    """Перешкоди barrier=block/jersey_barrier/debris → рядки [вид, жорстка, lat, lon]. Крауд-джерело: не доказ вільності."""
+    rows = set()
+    for f in features(lines):
+        p, g = f.get('properties') or {}, f.get('geometry') or {}
+        kind = BARRIER.get(p.get('barrier'))
+        pt = _point(g)
+        if kind and pt:
+            hard = 1 if p.get('access') in HARD_ACCESS else 0
+            rows.add((kind, hard, round(pt[1], 5), round(pt[0], 5)))
+    return sorted(rows)
+
+
 def simplify(ring, tol=TOL):
     """Дуглас–Пекер без рекурсії; кільце лишається замкненим і має ≥ 4 точки."""
     if len(ring) <= 5:
@@ -96,9 +127,10 @@ def admin(lines):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('kind', choices=['restrictions', 'admin'])
+    ap.add_argument('kind', choices=['restrictions', 'admin', 'barriers'])
     ap.add_argument('--out', required=True)
     ap.add_argument('--min', type=int, default=3000)                 # Україна на 10.12.2026: ≈ 9 тис. тегів обмежень (taginfo)
+    ap.add_argument('--min-barriers', type=int, default=200)         # block+jersey_barrier у UA — тисячі (taginfo)
     ap.add_argument('--min-oblast', type=int, default=24)
     ap.add_argument('--min-hromada', type=int, default=1300)         # 1469 громад із межами в OSM
     a = ap.parse_args(argv)
@@ -106,6 +138,10 @@ def main(argv=None):
         rows, skipped = restrictions(sys.stdin)
         data, report = {'fields': ['kind', 'value', 'lat', 'lon'], 'rows': rows}, {'restrictions': len(rows), 'unparsed': skipped}
         ok = len(rows) >= a.min
+    elif a.kind == 'barriers':
+        rows = barriers(sys.stdin)
+        data, report = {'fields': ['kind', 'hard', 'lat', 'lon'], 'rows': rows, 'source': 'OSM (ODbL); крауд — звірте на місці'}, {'barriers': len(rows)}
+        ok = len(rows) >= a.min_barriers
     else:
         levels = admin(sys.stdin)
         data, report = {'levels': levels}, {f'level_{k}': len(v) for k, v in levels.items()}

@@ -1645,6 +1645,21 @@
    "note": "Заявки «Передзвоніть мені» зараховуються як форма — гіпотезу про одне поле не спростувати."
   },
   {
+   "id": "M-GEO-barrier-access-ignored",
+   "task": "GEO-E1.T",
+   "edits": [
+    {
+     "file": "ops/geo/overlays.py",
+     "find": "hard = 1 if p.get('access') in HARD_ACCESS else 0",
+     "replace": "hard = 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_overlays.py::test_barriers_extract_concrete_blocks_and_mark_hard_access"
+   ],
+   "note": "Бетонний блок з access=no стає «проїзним» — маршрут через перекриту дорогу."
+  },
+  {
    "id": "M-GEO-engine-calls-queue-instead-of-refusal",
    "task": "GEO-CEILING",
    "edits": [

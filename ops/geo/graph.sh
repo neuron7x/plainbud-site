@@ -31,6 +31,10 @@ if [[ " $stages " == *" overlays "* ]]; then
   osmium tags-filter "$pbf" nw/maxheight nw/maxwidth nw/maxlength nw/maxweight nw/maxaxleload w/hgv=no -o "$work/restr.osm.pbf"
   osmium export "$work/restr.osm.pbf" -f geojsonseq -x print_record_separator=false --geometry-types=point,linestring \
     | python "$here/overlays.py" restrictions --out "$out/restrictions.json" --min "$min_restr"
+  # фізичні перешкоди: бетонні блоки/плити (воєнні), завали — barrier=block/jersey_barrier/debris
+  osmium tags-filter "$pbf" nw/barrier=block,jersey_barrier,debris -o "$work/barriers.osm.pbf"
+  osmium export "$work/barriers.osm.pbf" -f geojsonseq -x print_record_separator=false --geometry-types=point,linestring \
+    | python "$here/overlays.py" barriers --out "$out/barriers.json" --min-barriers "${BARRIERS_MIN:-200}"
   osmium tags-filter "$pbf" r/admin_level=4,6,7 -o "$work/admin.osm.pbf"
   osmium export "$work/admin.osm.pbf" -f geojsonseq -x print_record_separator=false --geometry-types=polygon \
     | python "$here/overlays.py" admin --out "$out/admin.json" --min-oblast "$min_oblast" --min-hromada "$min_hromada"
