@@ -41,6 +41,8 @@
 PBT_DOMAIN=            # B4, наприклад піддомен власника; порожнє → відмова
 PBT_AUTHORIZED_SHA=    # D1, 40 hex
 PBT_ACME_EMAIL=        # необов'язково
+PBT_AUTODEPLOY=        # green-main — постійний дозвіл D1: таймер pbt-site-autodeploy (5 хв) розгортає кожен SHA main
+                       # із зеленими обов'язковими перевірками (ті самі ворота, що на ноутбуці); порожньо — лише вручну
 ```
 
 `deploy.py check` повертає код 2 і називає кожен відсутній факт, доки файл не заповнено.
@@ -81,13 +83,27 @@ ufw default deny incoming && ufw allow <ssh-порт>/tcp && ufw allow 80/tcp &&
 
 Порт 4180 слухає лише loopback (`HOST=127.0.0.1` у шаблоні); у ufw його не відкривати.
 
+### 3а. Канали заявки на VPS (перевірено в коді 16.12)
+
+- **CRM.** Сайт шле вебхук лише на `https://…` або loopback (`server/outbox.py`, `_safe_outbound_url`; інакше — відмова
+  старту). CRM на іншій машині → HTTPS-адреса CRM у `LEAD_WEBHOOK_URL` + той самий `LEAD_WEBHOOK_SECRET`, що в CRM.
+  CRM на ноутбуці власника без публічної адреси → VPS і ноутбук в одному tailnet, на ноутбуці
+  `tailscale serve --bg --https=443 http://127.0.0.1:8030` → `LEAD_WEBHOOK_URL=https://<ноутбук>.<tailnet>.ts.net/api/v1/site/leads`
+  (HTTPS із сертифікатом Tailscale, доступ лише з tailnet; у tailnet мають бути ввімкнені MagicDNS і HTTPS). Недоступна CRM не губить заявку: outbox повторює до 20 разів
+  (30 с · 2ⁿ, стеля 6 год — ≈ 2,5 доби), заявка лежить у SQLite на VPS.
+- **Telegram.** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` у `/etc/pbt-site/env`. Типово — «нова заявка №, вид» без даних
+  клієнта (політика конфіденційності); повний текст (`TELEGRAM_DETAIL=full`) — лише після доповнення політики.
+- **Перевірка каналу (B3).** Одна контрольна заявка через форму сайту за погодженням із CRM; `outbox` → `delivered`.
+  Перший прохід — 16.12.2026 11:29 (ноутбук): site id=1 → CRM site_lead id=1, attempts=1, ≈100 мс.
+
 ## 4. Перевірки
 
 | Що | Команда | Очікування |
 |---|---|---|
 | Факти | `deploy.py check` | код 0 |
 | Сервіс | `systemctl is-active pbt-site.service` | `active` |
-| Таймери | `systemctl list-timers 'pbt-site-*'` | backup, retention, health |
+| Таймери | `systemctl list-timers 'pbt-site-*'` | backup, retention, health, autodeploy |
+| Автодеплой | `systemctl start pbt-site-autodeploy.service; journalctl -u pbt-site-autodeploy -n 5` | `follow: … уже активний` або `deploy OK` |
 | Здоров'я | `curl -fsS http://127.0.0.1:4180/api/health` | `{"ok": true, "db": true, "disk": true}` |
 | Smoke | `smoke.py` (+ `--public-url`) | `"smoke": "PASS"` |
 | Стан релізу | `deploy.py status` | current, previous_ok, журнал |

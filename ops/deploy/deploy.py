@@ -6,12 +6,16 @@
     deploy.py install --sha <40 hex>      отримати SHA, активувати, health, smoke; збій → автоматичний відкат
     deploy.py rollback [--to <40 hex>]    повернути попередній (або названий) успішний реліз, ціль ≤ 300 с
     deploy.py status                      поточний і попередній реліз з журналу
+    deploy.py follow                      автодеплой (таймер pbt-site-autodeploy, 5 хв): origin/main, лише коли ВСІ
+                                          обов'язкові перевірки CI зелені (ті самі ворота, що ops/local_autodeploy.py);
+                                          вмикає власник рядком PBT_AUTODEPLOY=green-main (постійний дозвіл D1)
 
 Факти власника — /etc/pbt-site/deploy.env (KEY=VALUE, без shell-розкриття; не в репозиторії):
     PBT_DOMAIN          домен сайту (B4). Порожній/зарезервований/IP → відмова.
     PBT_AUTHORIZED_SHA  SHA, який власник дозволив розгорнути (D1). install --sha мусить збігтися.
     PBT_ACME_EMAIL      необов'язково: адреса для ACME-акаунта.
     PBT_REPO_URL        необов'язково: джерело (типово канонічний репозиторій).
+    PBT_AUTODEPLOY      необов'язково: green-main — постійний дозвіл D1 на кожен SHA main із зеленим CI (follow).
 Секрети каналу доставки — /etc/pbt-site/env (шаблон config/env.template); цей інструмент їх лише створює
 порожніми, якщо файла немає, і ніколи не перезаписує.
 
@@ -41,8 +45,9 @@ RESERVED_SUFFIXES = ('localhost', 'test', 'example', 'invalid', 'local', 'intern
 PLACEHOLDER = re.compile(r'changeme|change-me|todo|tbd|your|domain|placeholder|xxx', re.I)
 UNITS = ['pbt-site.service', 'pbt-site-backup.service', 'pbt-site-backup.timer', 'pbt-site-retention.service',
          'pbt-site-retention.timer', 'pbt-site-health.service', 'pbt-site-health.timer', 'pbt-site-restart.service',
-         'plainbud-geo.service']
-TIMERS = ['pbt-site-backup.timer', 'pbt-site-retention.timer', 'pbt-site-health.timer']
+         'plainbud-geo.service', 'pbt-site-autodeploy.service', 'pbt-site-autodeploy.timer']
+TIMERS = ['pbt-site-backup.timer', 'pbt-site-retention.timer', 'pbt-site-health.timer', 'pbt-site-autodeploy.timer']
+GITHUB_API_PATH = '/repos/neuron7x/plainbud-site'
 STATE_PROPS = ['-p', 'DynamicUser=yes', '-p', 'User=pbt-site', '-p', 'Group=pbt-site', '-p', 'StateDirectory=pbt-site',
                '-p', 'EnvironmentFile=-/etc/pbt-site/env', '-p', 'Environment=PBT_DATA_DIR=/var/lib/pbt-site',
                '-p', 'Environment=LEAD_DB=/var/lib/pbt-site/leads.db', '-p', 'UMask=0077']
@@ -401,6 +406,54 @@ def cmd_install(host, facts, sha):
     return 1
 
 
+def origin_main_sha(facts):
+    """SHA гілки main джерела (git ls-remote — без клону)."""
+    out = subprocess.run(['git', 'ls-remote', facts.get('PBT_REPO_URL') or DEFAULT_REPO, 'refs/heads/main'],
+                         capture_output=True, text=True, timeout=60, check=True).stdout.split()
+    if not out or not SHA_RE.fullmatch(out[0]):
+        raise Refusal('git ls-remote не дав SHA main')
+    return out[0]
+
+
+def github_check_runs(sha):
+    """check-runs SHA з публічного API GitHub (без токена: 60 запитів/год на IP, таймер — 12/год). Хост фіксований,
+    TLS із перевіркою сертифіката (http.client типово), SHA — лише 40 hex."""
+    if not SHA_RE.fullmatch(sha):
+        raise Refusal('SHA для перевірки CI — не 40 hex')
+    conn = http.client.HTTPSConnection('api.github.com', timeout=30)
+    try:
+        conn.request('GET', f'{GITHUB_API_PATH}/commits/{sha}/check-runs?per_page=100',
+                     headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'plainbud-deploy'})
+        r = conn.getresponse()
+        if r.status != 200:
+            raise Refusal(f'GitHub API: HTTP {r.status}')
+        return [{k: run.get(k) for k in ('status', 'conclusion', 'name')} for run in json.load(r)['check_runs']]
+    finally:
+        conn.close()
+
+
+def cmd_follow(host, facts, resolve=origin_main_sha, runs_of=github_check_runs):
+    """Автодеплой: «злиття в main — це розгортання» і на VPS. Лише зелений CI; повтор — нуль дій; невдалий SHA
+    вдруге не пробуємо (його вже відкотили — чекаємо наступного коміту). Не ввімкнено — 0 без дій (таймер не червоніє)."""
+    if facts.get('PBT_AUTODEPLOY') != 'green-main':
+        print('follow: вимкнено (PBT_AUTODEPLOY≠green-main у deploy.env)')
+        return 0
+    sys.path.insert(0, str(HERE.parent))
+    from local_autodeploy import gate          # ті самі ворота й той самий перелік обов'язкових перевірок
+    sha = resolve(facts)
+    if sha == host.active_sha():
+        print(f'follow: {sha} уже активний')
+        return 0
+    if any(e.get('sha') == sha and e.get('result') == 'fail' for e in host.entries()):
+        print(f'follow: {sha} уже падав на цьому хості — чекаю наступного коміту main')
+        return 0
+    verdict = gate(runs_of(sha))
+    if verdict != 'green':
+        print(f'follow: {sha} — CI {verdict}, не розгортаю')
+        return 0
+    return cmd_install(host, {**facts, 'PBT_AUTHORIZED_SHA': sha}, sha)
+
+
 def cmd_rollback(host, facts, target=None):
     started = time.monotonic()
     if check_facts({**facts, 'PBT_AUTHORIZED_SHA': '0' * 40}):
@@ -472,6 +525,7 @@ def main(argv=None):
     sub.add_parser('check')
     sub.add_parser('bootstrap')
     sub.add_parser('status')
+    sub.add_parser('follow')
     install = sub.add_parser('install')
     install.add_argument('--sha', required=True)
     rollback = sub.add_parser('rollback')
@@ -488,6 +542,8 @@ def main(argv=None):
             return cmd_status(host)
         if args.cmd == 'install':
             return cmd_install(host, facts, args.sha)
+        if args.cmd == 'follow':
+            return cmd_follow(host, facts)
         return cmd_rollback(host, facts, args.to)
     except Refusal as exc:
         print(f'deploy REFUSED: {exc}', file=sys.stderr)

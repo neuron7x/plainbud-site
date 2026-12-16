@@ -1,0 +1,44 @@
+# Autodeploy (ops/deploy/deploy.py follow): origin/main only when every required CI check is green; health + smoke,
+# automatic rollback on failure. Opt-in by the owner: PBT_AUTODEPLOY=green-main in /etc/pbt-site/deploy.env (standing D1).
+# Root like a manual `deploy.py install`, but confined: writes only the deploy paths below, no capabilities
+# (root owns every target; DB snapshot runs under the service identity via systemd-run). Default umask 0022 — release
+# files must stay readable by the DynamicUser service, exactly as in a manual install. Installed by deploy.py.
+[Unit]
+Description=PBT autodeploy (green main)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pbt-site/current
+ExecStart=/usr/bin/python3 /opt/pbt-site/current/ops/deploy/deploy.py follow
+TimeoutStartSec=900
+ProtectSystem=strict
+ReadWritePaths=/opt/pbt-site /etc/systemd/system /etc/caddy /etc/logrotate.d /etc/systemd/journald.conf.d /etc/pbt-site /var/lib/pbt-site-deploy
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+KeyringMode=private
+RemoveIPC=yes
+PrivateIPC=yes
