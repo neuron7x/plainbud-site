@@ -3,6 +3,7 @@
 прибрано — він живе в картці CRM. Рушій і тайли — підставні (порожній PMTiles). MapLibre під суворою CSP і Trusted
 Types; жодного порушення й жодного 4xx у сценарії. Стиль «Денна сталь» перевіряється на зібраному стилі."""
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -227,5 +228,27 @@ def test_funnel_panel_has_no_horizontal_overflow_and_steps_align_with_cards(brow
         assert m['doc'][0] <= m['doc'][1], m
         assert m['badge'] == m['card'] == m['point'] == m['phone'], m          # одна вертикаль лівого краю
         assert abs(m['right'] - m['pad']) <= 1 and m['pad'] >= 12, m          # симетричні поля зліва й справа
+    finally:
+        c.close()
+
+
+def test_on_a_phone_picking_the_place_reveals_the_map_and_returns_to_the_form(browser, srv, tmp_path):
+    """16.12 (власник): на телефоні панель заявки перекривала карту — «Торкніться карти» нікуди не вело. Тепер дотик
+    «Місце робіт» ховає панель і показує підказку; дотик карти ставить точку й повертає панель."""
+    c, pg = open_map(browser, srv, tmp_path, viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    try:
+        hint = pg.locator('#ktMapHint')
+        expect(hint).to_be_attached()
+        pg.locator('.kt-svc[data-k="bulk"]').click()
+        pg.locator('#ktPointTo').click()
+        expect(pg.locator('#ktSide')).not_to_have_class(re.compile(r'\bis-open\b'))
+        expect(hint).to_be_visible()
+        pg.wait_for_function("() => document.getElementById('ktSide').getBoundingClientRect().top > 844 * 0.6", timeout=5000)   # анімація 0,28 с;
+        # карта відкрита щонайменше на 60 % екрана
+        pg.locator('#ktMap canvas').tap(position={'x': 195, 'y': 300})
+        expect(pg.locator('#ktSide')).to_have_class(re.compile(r'\bis-open\b'))
+        expect(hint).to_be_hidden()
+        expect(pg.locator('#ktToVal')).not_to_have_text('Торкніться карти або знайдіть місто')
+        assert not pg.errors, pg.errors
     finally:
         c.close()

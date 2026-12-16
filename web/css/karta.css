@@ -24,6 +24,7 @@ body{display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:va
 .kt-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);min-height:0}
 .kt-mapwrap{position:relative;min-height:0}
 .kt-map{position:absolute;inset:0;background:#071B33}
+.kt-maphint{position:absolute;left:50%;top:12px;transform:translateX(-50%);white-space:nowrap;z-index:5;margin:0;padding:10px 16px;border-radius:999px;background:rgba(4,18,42,.92);color:var(--ink);font:600 14px/1.2 var(--f-b);box-shadow:0 6px 20px rgba(0,0,0,.4);pointer-events:none}
 .kt-scale{position:absolute;left:12px;bottom:12px;display:grid;gap:3px;pointer-events:none;font:500 11px/1 var(--f-m);color:var(--ink)}
 .kt-scale span{display:block;height:6px;border:1.5px solid var(--ink);border-top:0;box-shadow:0 0 0 1px rgba(4,18,42,.6)}
 .kt-scale b{font-weight:500;text-shadow:0 0 3px #04122A,0 0 3px #04122A}

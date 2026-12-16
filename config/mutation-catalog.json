@@ -1981,6 +1981,21 @@
    "note": "Довжину трала (тягач з напівпричепом) міряють межею автопоїзда з причепом 22 м: трал 20 м «у межах норми» без дозволу."
   },
   {
+   "id": "M-KARTA-phone-map-hidden",
+   "task": "KARTA-PHONE.T",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "  sheet(false);\n  $('ktMapHint').hidden = false;",
+     "replace": "  $('ktMapHint').hidden = false;"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_on_a_phone_picking_the_place_reveals_the_map_and_returns_to_the_form"
+   ],
+   "note": "На телефоні панель знову перекриває карту — клієнт не може поставити точку."
+  },
+  {
    "id": "M-KARTA-road-engine-guess-as-fact",
    "task": "KARTA-ROAD",
    "edits": [
