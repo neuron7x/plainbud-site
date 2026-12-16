@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import expect
 import struct
 
 from test_geo_api import PLACES, Engine
@@ -189,3 +190,24 @@ def test_service_buttons_and_first_hint_are_in_the_served_html_not_injected_by_j
     assert labels == [('equipment', 'Техніка з оператором'), ('bulk', 'Пісок, щебінь, ЩПС'), ('earthworks', 'Котлован і вивіз ґрунту'),
                       ('haul', 'Перевезти техніку'), ('other', 'Інше')], labels
     assert 'id="ktFunnelNote">Лишилось: оберіть послугу' in html
+
+
+@pytest.mark.parametrize('lat,lon,inside', [(49.5883, 34.5514, True), (52.52, 13.40, False)], ids=['poltava', 'berlin'])
+def test_here_button_sets_the_point_from_the_device_only_inside_ukraine(browser, srv, tmp_path, lat, lon, inside):
+    """«Я тут»: точку дає сам пристрій; поза Україною точка не ставиться, клієнту — підказка."""
+    c, pg = open_map(browser, srv, tmp_path, geolocation={'latitude': lat, 'longitude': lon}, permissions=['geolocation'])
+    try:
+        assert pg.evaluate("document.featurePolicy ? document.featurePolicy.allowsFeature('geolocation') : true")
+        here = pg.locator('#ktHere')
+        expect(here).to_be_visible()
+        here.click()
+        if inside:
+            pg.wait_for_function("() => !document.getElementById('ktFunnelNote').textContent.includes('вкажіть місце')", timeout=15000)
+            pg.wait_for_function(f"() => {{ const c = window.pbtMap.getCenter(); return Math.abs(c.lat - {lat}) < .01 && Math.abs(c.lng - {lon}) < .01; }}", timeout=15000)
+        else:
+            pg.wait_for_function("() => document.getElementById('ktFunnelNote').textContent.includes('поза Україною')", timeout=15000)
+            assert pg.evaluate("document.querySelector('.maplibregl-marker') === null || getComputedStyle(document.querySelector('.maplibregl-marker')).display === 'none'")
+        expect(here).to_be_enabled()
+        assert not pg.errors, pg.errors
+    finally:
+        c.close()

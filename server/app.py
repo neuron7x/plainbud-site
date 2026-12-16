@@ -255,6 +255,7 @@ def in_web(path):
     return real == WEB_REAL or real.startswith(WEB_REAL + os.sep)
 
 
+KARTA_PERMISSIONS = 'camera=(), microphone=(), geolocation=(self)'
 SEC_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -534,8 +535,10 @@ class Handler(SimpleHTTPRequestHandler):
                  route_class(getattr(self, 'path', '') or ''), ttfb)
 
     def end_headers(self):
+        karta = self.url_path() in ('/karta', '/karta/', '/karta/index.html')
         for k, v in SEC_HEADERS.items():
-            self.send_header(k, v)
+            # Геолокація — лише сторінці заявки на карті (кнопка «Я тут»); решта сайту — заборонено.
+            self.send_header(k, KARTA_PERMISSIONS if karta and k == 'Permissions-Policy' else v)
         if getattr(self, '_vary_encoding', False):
             self.send_header('Vary', 'Accept-Encoding')
         if getattr(self, 'headers', None) and self.behind_trusted_proxy() and self.headers.get('X-Forwarded-Proto') == 'https':   # S6: HSTS лише коли запит прийшов по HTTPS; 2 роки — ASVS 5.0 V3.4.1 (≥ 1 рік), Mozilla hsts_min_age
