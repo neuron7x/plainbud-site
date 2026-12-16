@@ -28,6 +28,8 @@ def test_the_stated_retention_term_is_the_one_the_deletion_unit_enforces():
     days = int(re.search(r'LEAD_RETENTION_DAYS=(\d+)', unit).group(1))
     months = int(re.search(r'зберігаємо (\d+) місяц', PAGE).group(1))
     assert days == 365 and months == 12 and 'retention.py --apply' in unit           # обіцянка = поведінка
+    template = (ROOT / 'config' / 'env.template').read_text(encoding='utf-8')     # оточення VPS (system-юніти) — той самий строк
+    assert re.search(r'^LEAD_RETENTION_DAYS=(\d+)$', template, re.M).group(1) == str(days)
     install = (ROOT / 'ops' / 'install.sh').read_text(encoding='utf-8')
     assert 'plainbud-site-retention.timer' in install                                 # юніт справді ставиться наживо
 
