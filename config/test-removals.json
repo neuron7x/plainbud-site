@@ -176,6 +176,11 @@
    "id": "tests.test_site::test_geo_map_marks_home_and_served",
    "kind": "removed",
    "reason": "Гео-секцію «Де працюємо» (мапа областей, маршрути від бази) прибрано з публічної головної — рішення власника 15.12: клієнт не бачить географії покриття. Фіча й сценарії застаріли разом; воронка /karta/ лишається шляхом заявки."
+  },
+  {
+   "id": "tests.test_contacts_build::test_robots_is_served_and_sitemap_is_absent_without_a_domain",
+   "kind": "removed",
+   "reason": "Перейменовано на test_robots_and_sitemap_served_match_the_configured_domain: тест тепер залежить від стану url у config/business.json (без домену — sitemap 404, з доменом — 200 з <loc>), щоб перемикання на домен не вимагало правки тестів; перевірка «без домену» збережена в гілці url=null."
   }
  ]
 }
