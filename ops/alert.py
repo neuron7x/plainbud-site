@@ -4,6 +4,7 @@
 Не частіше ніж раз на ALERT_QUIET_S (типово 1800 с) на подію — щоб збій, що повторюється щохвилини, не засипав чат.
 
     alert.py restart     сторож здоров'я впав → перезапуск і цей сигнал
+    alert.py outbox      заявка чекає доставки > 1 год, є невдала доставка або стан невідомий (pbt-site-outbox-health)
 """
 import http.client
 import json
@@ -14,7 +15,8 @@ import sys
 import time
 import urllib.parse
 
-TEXT = {'restart': 'сайт не пройшов перевірку здоров’я — перезапущено автоматично'}
+TEXT = {'restart': 'сайт не пройшов перевірку здоров’я — перезапущено автоматично',
+        'outbox': 'заявки не доходять до CRM понад 1 год (або стан доставки невідомий) — перевірте, чи працює CRM'}
 
 
 def send(event, env=os.environ, state=None, now=None):
