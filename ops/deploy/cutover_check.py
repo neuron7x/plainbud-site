@@ -101,17 +101,21 @@ def main(argv=None):
     ap.add_argument('--ip', action='append', required=True, help='очікувана адреса VPS (можна кілька: IPv4, IPv6)')
     ap.add_argument('--www', action='store_true', help='перевірити переадресацію www.<домен> (PBT_WWW_REDIRECT=1)')
     ap.add_argument('--json', action='store_true')
+    ap.add_argument('--skip', action='append', default=[], choices=['canonical'],
+                    help='пропустити перевірку (лише canonical — до PR з url у business.json); пропуск видно у висновку')
     a = ap.parse_args(argv)
-    results = evaluate(observe(a.domain, a.www), a.domain, a.ip, a.www)
-    verdict = 'GO' if all(ok for _, ok, _ in results) else 'NO-GO'
+    results = [(c, None if c in a.skip else ok, d) for c, ok, d in evaluate(observe(a.domain, a.www), a.domain, a.ip, a.www)]
+    verdict = 'GO' if all(ok is not False for _, ok, _ in results) else 'NO-GO'
+    if a.skip and verdict == 'GO':
+        verdict = 'GO (крім: ' + ', '.join(a.skip) + ')'
     if a.json:
         print(json.dumps({'verdict': verdict, 'checks': [{'check': c, 'ok': ok, 'detail': d} for c, ok, d in results]},
                          ensure_ascii=False, indent=1))
     else:
         for c, ok, d in results:
-            print(f"{'OK ' if ok else 'ВАДА'} {c}: {d}")
+            print(f"{'ПРОПУЩЕНО' if ok is None else 'OK ' if ok else 'ВАДА'} {c}: {d}")
         print(verdict)
-    return 0 if verdict == 'GO' else 1
+    return 0 if verdict.startswith('GO') else 1
 
 
 if __name__ == '__main__':

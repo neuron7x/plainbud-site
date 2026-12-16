@@ -169,6 +169,23 @@ jobs:
           sudo rm /etc/systemd/system/caddy.service.d/ci-hang-reload.conf
           sudo systemctl daemon-reload
 
+      - name: harden.sh — fail-closed without a key, then PASS twice (idempotent), site still served
+        run: |
+          set -eu
+          sudo mv /root/.ssh/authorized_keys /root/.ssh/authorized_keys.ci-saved 2>/dev/null || true
+          rc=0; sudo bash ops/deploy/harden.sh || rc=$?
+          test "$rc" = 2
+          test ! -e /etc/ssh/sshd_config.d/10-plainbud-harden.conf
+          sudo install -d -m 0700 /root/.ssh
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/ci-harden-key
+          sudo install -m 0600 /tmp/ci-harden-key.pub /root/.ssh/authorized_keys
+          sudo bash ops/deploy/harden.sh | tee /tmp/harden1.log
+          grep -q 'harden PASS' /tmp/harden1.log
+          sudo bash ops/deploy/harden.sh | grep -q 'harden PASS'
+          sudo ufw status verbose
+          curl -fsS http://127.0.0.1:4180/api/health
+          bash -n ops/deploy/launch.sh
+
       - name: Diagnostics on failure
         if: failure()
         run: |
