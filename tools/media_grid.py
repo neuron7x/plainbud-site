@@ -51,7 +51,8 @@ def frames(path):
 def encode(src, codec, q, out):
     if codec == 'x264':
         run(FF + ['-i', str(src), '-vf', 'zscale=dither=error_diffusion,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow',
-                  '-tune', 'film', '-crf', str(q), '-x264-params', 'aq-mode=3', '-movflags', '+faststart', '-an', str(out)])
+                  '-tune', 'film', '-crf', str(q), '-x264-params', 'aq-mode=3', '-fps_mode', 'passthrough', '-movflags', '+faststart',
+                  '-an', str(out)])
     elif codec == 'av1':
         run(FF + ['-i', str(src), '-pix_fmt', 'yuv420p10le', '-c:v', 'libsvtav1', '-preset', '5', '-crf', str(q),
                   '-g', '240', '-an', str(out)])
@@ -63,7 +64,9 @@ def encode(src, codec, q, out):
 def vmaf(dist, ref, log):
     """VMAF v0.6.1 і NEG (без «виграшу» від підрізкості), float_ssim, CAMBI (смуги: 0 — немає, ≈5 — помітно) по кадрах."""
     models = 'version=vmaf_v0.6.1\\:name=vmaf|version=vmaf_v0.6.1neg\\:name=vmaf_neg'
-    graph = ('[0:v]format=yuv420p10le,setpts=PTS-STARTPTS[d];[1:v]format=yuv420p10le,setpts=PTS-STARTPTS[r];'
+    # Кадр до кадру за НОМЕРОМ, не за міткою часу: MKV/WebM (мс) і MP4 (точні) інакше розходяться — прогін 1 дав
+    # H.264 p1 ≈ 4 при 33 Мбіт/с (зсунуті пари), тоді як VP9/AV1 у тому ж контейнері, що й еталон, — ні.
+    graph = ('[0:v]format=yuv420p10le,setpts=N/30/TB[d];[1:v]format=yuv420p10le,setpts=N/30/TB[r];'
              f"[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:model='{models}':feature='name=float_ssim|name=cambi'")
     run(FF + ['-i', str(dist), '-i', str(ref), '-lavfi', graph, '-f', 'null', '-'])
     per = json.loads(Path(log).read_text())['frames']
