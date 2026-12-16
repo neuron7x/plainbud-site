@@ -38,7 +38,7 @@ def test_unavailable_identity_keeps_api_and_telegram_working(isolated_config, sr
     isolated_config.write_text(json.dumps(document, ensure_ascii=False), encoding='utf-8')
     receiver = Stub()
     try:
-        server = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42', TELEGRAM_API_BASE=receiver.url)
+        server = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42', TELEGRAM_DETAIL='full', TELEGRAM_API_BASE=receiver.url)
         with urllib.request.urlopen(server.base + '/api/config', timeout=3) as response:
             assert response.status == 200
             assert json.load(response) == public
