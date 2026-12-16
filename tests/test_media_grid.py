@@ -1,0 +1,49 @@
+"""Сітка кодування відео (tools/media_grid.py, media_grid_report.py; workflow media): ті самі фрагменти, що на сайті,
+ціль PI у звіті, і жоден майстер/ключ не потрапляє в артефакт чи журнал."""
+import importlib.util
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load(rel):
+    path = ROOT / rel
+    assert path.is_file(), f'{rel} відсутній'
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+
+def test_grid_clips_are_exactly_the_site_fragments_of_the_restored_masters():
+    grid, media = _load('tools/media_grid.py'), _load('tools/media.py')
+    for clip, (master, original, start, end, sizes) in grid.CLIPS.items():
+        assert media.FIELD_SOURCES[master][0] == original
+        parts = media.BUILDS[sizes[0][2]][0]
+        assert parts == [(master, start, end, parts[0][3])], clip       # той самий майстер і проміжок, що в media.py
+        for w, h, current in sizes:
+            if current:
+                assert media.BUILDS[current][1] == f'{w}:{h}', (clip, current)
+
+
+def test_report_marks_the_cheapest_candidate_that_meets_the_owner_target():
+    rep = _load('tools/media_grid_report.py')
+    rows = [{'name': 'x264-16', 'vmaf_mean': 97.1, 'vmaf_p1': 93.0, 'vmaf_min': 90.1, 'ssim_mean': .99, 'mbps': 9.0, 'bytes': 19e6},
+            {'name': 'x264-19', 'vmaf_mean': 95.4, 'vmaf_p1': 91.0, 'vmaf_min': 88.0, 'ssim_mean': .98, 'mbps': 6.0, 'bytes': 12e6},
+            {'name': 'x264-22', 'vmaf_mean': 93.9, 'vmaf_p1': 86.0, 'vmaf_min': 80.0, 'ssim_mean': .97, 'mbps': 4.0, 'bytes': 8e6},
+            {'name': 'av1-34', 'vmaf_mean': 96.0, 'vmaf_p1': 89.9, 'vmaf_min': 85.0, 'ssim_mean': .98, 'mbps': 2.0, 'bytes': 4e6}]
+    assert rep.best(rows, 'x264')['name'] == 'x264-19'
+    assert rep.best(rows, 'av1') is None                                  # p1 89,9 < 90 — ціль не досягнута
+    md = rep.render([{'clip': 'hero-wide', 'sizes': [{'size': '1920x1080', 'frames': 504, 'stills': [1, 2, 3], 'rows': rows}]}], '1', 'URL')
+    assert '| x264-19 ✓ |' in md and '| x264-22 |' in md and 'av1 → не досягнуто' in md
+
+
+def test_workflow_keeps_key_and_masters_out_of_logs_and_artifacts():
+    path = ROOT / '.github/workflows/media.yml'
+    assert path.is_file(), 'workflow media відсутній'
+    wf = path.read_text(encoding='utf-8')
+    assert 'workflow_dispatch' in wf and 'pull_request' not in wf and 'push:' not in wf      # лише ручний запуск
+    assert re.search(r'sha256sum -c', wf) and 'FFMPEG_SHA256: cf32b67a' in wf and 'ARCHIVE_SHA256: 01dbd5fa' in wf
+    assert 'echo "$MEDIA_KEY"' not in wf and 'rm -f /tmp/m/.k /tmp/masters-1.tar.gpg' in wf and 'rm -rf /tmp/m' in wf
+    assert "-name '*.mp4' -o -name '*.mkv' -o -name '*.webm'" in wf and 'path: /tmp/out' in wf
+    assert 'gh pr merge' not in wf                                        # звіт — без автозлиття, рішення за PI

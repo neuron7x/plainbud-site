@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Сітка кандидатів кодування відео сайту (прогін 1, рішення PI 16.12): кодек × якість × роздільність проти еталону
+«4K-майстер → ціль, zscale lanczos, 10 біт, без втрат». Біжить ЛИШЕ на раннері GitHub (workflow media), не локально.
+
+    media_grid.py --uhd DIR --field DIR --clip hero-wide --out OUT
+
+Для кожної роздільності кліпу:
+  еталон  — майстер → zscale lanczos → yuv420p10le, FFV1 (без втрат);
+  «було»  — нинішній файл сайту (web/media/video), якщо роздільність збігається;
+  x264    — 8 біт (зниження 10→8 з error-diffusion дизером проти смуг), CRF 16/19/22, preset slow, aq-mode 3;
+  av1     — SVT-AV1 10 біт, CRF 22/28/34, preset 5;
+  vp9     — libvpx-vp9 profile 2 (10 біт), CRF 24/30/36, -b:v 0;
+  720-оригінал — «чесний 720p без SR» (лише стоп-кадри: інший грейд — VMAF проти грейдованого еталона некоректний).
+Метрики по кадрах (libvmaf v0.6.1 + float_ssim): середнє, 1-й перцентиль, мінімум; розмір, Мбіт/с. Стоп-кадри: 3 кадри
+з найбільшим рухом еталона (integer_motion2), кроп 1:1 центру, JPEG q2. Звіт — <out>/<clip>.json.
+"""
+import argparse
+import json
+from pathlib import Path
+import statistics
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+CLIPS = {
+    # кліп: (майстер у uhd/, оригінал у field/, від, до, [(ширина, висота, нинішній файл сайту)])
+    'hero-wide': ('field-water-wide', 'video_31@30-11-2026_11-41-48.mp4', 7.2, 24.0,
+                  [(1920, 1080, 'hero-wide'), (1280, 720, 'hero-wide-720')]),
+    'hero-tall': ('field-water-tall', 'video_32@30-11-2026_11-41-48.mp4', 11.5, 28.3, [(1080, 1920, 'hero-tall'), (720, 1280, None)]),
+    'job-zemlia': ('field-earth', 'video_12@30-11-2026_11-41-47.mp4', 6.0, 12.0, [(1280, 720, 'job-zemlia')]),
+    'job-trans': ('field-trailer', 'video_13@30-11-2026_11-41-47.mp4', 18.0, 24.0, [(1280, 720, 'job-trans')]),
+}
+GRID = {
+    'x264': [16, 19, 22],
+    'av1': [22, 28, 34],
+    'vp9': [24, 30, 36],
+}
+FF = ['ffmpeg', '-v', 'error', '-y', '-nostdin']
+
+
+def run(cmd):
+    subprocess.run(cmd, check=True)
+
+
+def frames(path):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries',
+                          'stream=nb_read_frames', '-of', 'csv=p=0', str(path)], capture_output=True, text=True, check=True)
+    return int(out.stdout.strip())
+
+
+def encode(src, codec, q, out):
+    if codec == 'x264':
+        run(FF + ['-i', str(src), '-vf', 'zscale=dither=error_diffusion,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow',
+                  '-tune', 'film', '-crf', str(q), '-x264-params', 'aq-mode=3', '-movflags', '+faststart', '-an', str(out)])
+    elif codec == 'av1':
+        run(FF + ['-i', str(src), '-pix_fmt', 'yuv420p10le', '-c:v', 'libsvtav1', '-preset', '5', '-crf', str(q),
+                  '-g', '240', '-an', str(out)])
+    else:
+        run(FF + ['-i', str(src), '-pix_fmt', 'yuv420p10le', '-c:v', 'libvpx-vp9', '-profile:v', '2', '-crf', str(q), '-b:v', '0',
+                  '-row-mt', '1', '-cpu-used', '2', '-deadline', 'good', '-an', str(out)])
+
+
+def vmaf(dist, ref, log):
+    graph = ('[0:v]format=yuv420p10le,setpts=PTS-STARTPTS[d];[1:v]format=yuv420p10le,setpts=PTS-STARTPTS[r];'
+             f'[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:feature=name=float_ssim')
+    run(FF + ['-i', str(dist), '-i', str(ref), '-lavfi', graph, '-f', 'null', '-'])
+    per = json.loads(Path(log).read_text())['frames']
+    v = sorted(f['metrics']['vmaf'] for f in per)
+    s = [f['metrics']['float_ssim'] for f in per]
+    motion = [f['metrics'].get('integer_motion2', 0.0) for f in per]
+    return {'vmaf_mean': round(statistics.fmean(v), 2), 'vmaf_p1': round(v[max(0, len(v) // 100 - 1)], 2),
+            'vmaf_min': round(v[0], 2), 'ssim_mean': round(statistics.fmean(s), 4), 'frames': len(per)}, motion
+
+
+def still(path, n, w, h, out):
+    cw, ch = min(w, 640), min(h, 640)
+    run(FF + ['-i', str(path), '-vf', f"select='eq(n\\,{n})',crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2", '-frames:v', '1', '-q:v', '2',
+              str(out)])
+
+
+def main(argv=None):
+    a = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    a.add_argument('--uhd', type=Path, required=True)
+    a.add_argument('--field', type=Path, required=True)
+    a.add_argument('--clip', choices=CLIPS, required=True)
+    a.add_argument('--out', type=Path, required=True)
+    o = a.parse_args(argv)
+    master, original, start, end, sizes = CLIPS[o.clip]
+    o.out.mkdir(parents=True, exist_ok=True)
+    report = {'clip': o.clip, 'master': f'{master}.mp4', 'sizes': []}
+    for w, h, current in sizes:
+        tag = f'{o.clip}-{w}x{h}'
+        ref = o.out / f'{tag}-ref.mkv'
+        run(FF + ['-i', str(o.uhd / f'{master}.mp4'), '-vf', f'zscale={w}:{h}:filter=lanczos,format=yuv420p10le',
+                  '-c:v', 'ffv1', '-level', '3', '-an', str(ref)])
+        n = frames(ref)
+        dur = n / 30
+        rows, motion = [], None
+        candidates = []
+        if current and (ROOT / 'web/media/video' / f'{current}.mp4').is_file():
+            candidates += [('було-h264', ROOT / 'web/media/video' / f'{current}.mp4'), ('було-vp9', ROOT / 'web/media/video' / f'{current}.webm')]
+        for codec, qs in GRID.items():
+            for q in qs:
+                ext = 'mp4' if codec == 'x264' else ('mkv' if codec == 'av1' else 'webm')
+                out = o.out / f'{tag}-{codec}-{q}.{ext}'
+                encode(ref, codec, q, out)
+                candidates.append((f'{codec}-{q}', out))
+        for name, path in candidates:
+            if frames(path) != n:
+                rows.append({'name': name, 'note': f'кадрів {frames(path)} ≠ {n} еталона — не порівнюється'})
+                continue
+            m, mot = vmaf(path, ref, o.out / f'{tag}-{name}.vmaf.json')
+            motion = motion or mot
+            size = path.stat().st_size
+            rows.append({'name': name, **m, 'bytes': size, 'mbps': round(size * 8 / dur / 1e6, 2)})
+        picks = sorted(range(len(motion)), key=lambda i: -motion[i])
+        chosen = []
+        for i in picks:
+            if all(abs(i - c) > 30 for c in chosen):
+                chosen.append(i)
+            if len(chosen) == 3:
+                break
+        for i in chosen:
+            still(ref, i, w, h, o.out / f'{tag}-f{i}-еталон.jpg')
+            for name, path in candidates:
+                still(path, i, w, h, o.out / f'{tag}-f{i}-{name}.jpg')
+            if w <= 1280 and h <= 1280:            # «чесний 720p без SR»: оригінал, той самий проміжок
+                orig = o.out / f'{tag}-original.mp4'
+                if not orig.exists():
+                    run(FF + ['-ss', str(start), '-to', str(end), '-i', str(o.field / original), '-c:v', 'libx264', '-crf', '12',
+                              '-an', str(orig)])
+                still(orig, i, w, h, o.out / f'{tag}-f{i}-720-оригінал-без-SR.jpg')
+        report['sizes'].append({'size': f'{w}x{h}', 'frames': n, 'stills': chosen, 'rows': rows})
+        for f in o.out.glob(f'{tag}-ref.mkv'):
+            f.unlink()                                  # еталон без втрат великий; майстри в артефактах не лишаються
+    (o.out / f'{o.clip}.json').write_text(json.dumps(report, ensure_ascii=False, indent=1))
+    print(json.dumps(report, ensure_ascii=False)[:2000])
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
