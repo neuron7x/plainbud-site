@@ -1630,6 +1630,21 @@
    "note": "Квитанція сама обирає профіль: PR зі змінами сервера доводиться 8-секундною витримкою."
   },
   {
+   "id": "M-FOLLOW-deploys-pending",
+   "task": "DEPLOY-F.T",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "    if verdict != 'green':",
+     "replace": "    if verdict == 'red':"
+    }
+   ],
+   "oracle": [
+    "tests/test_vps_autodeploy.py::test_nothing_happens_without_owner_opt_in_pending_red_or_missing_required"
+   ],
+   "note": "Автодеплой викочує SHA, у якого CI ще йде або бракує обов’язкової перевірки — неперевірений код у продакшені."
+  },
+  {
    "id": "M-FUNNEL-callback-as-form",
    "task": "FUNNEL.T",
    "edits": [
