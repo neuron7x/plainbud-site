@@ -67,7 +67,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | `ops/outbox_requeue.py` | Ручне повернення застряглих заявок у чергу: `failed` → `pending` (скидає attempts, `next_at`=зараз); рядок не видаляється; без `--apply` — сухий хід |
 | `ops/systemd/` | Юніти живої копії (`systemd --user`); `ops/systemd/system/` — кандидат для окремого сервера |
 | `ops/local_autodeploy.py` | **Автодеплой**: кожні 5 хв викочує `main`, на якому весь CI зелений (розділ 6) |
-| `ops/health.py`, `ops/readiness.py`, `ops/outbox_health.py`, `ops/incident_correlate.py`, `ops/access_stats.py` | Зведення журналу запитів по маршрутах (p50/p99, частка 5xx); сторож здоров'я; таблиця готовності; стан черги доставки; класифікація тривоги |
+| `ops/health.py`, `ops/alert.py`, `ops/readiness.py`, `ops/outbox_health.py`, `ops/incident_correlate.py`, `ops/access_stats.py` | Зведення журналу запитів по маршрутах (p50/p99, частка 5xx); сторож здоров'я і сигнал власнику в Telegram про перезапуск (без даних клієнтів); таблиця готовності; стан черги доставки; класифікація тривоги |
 | `ops/uptime_probe.py` | Зовнішня проба публічної адреси з `uptime.yml` кожні 15 хв: збій → issue з міткою `uptime`, відновлення → закриття; адреса лише в секреті `UPTIME_URL` |
 | `ops/backup.py`, `ops/restore.py`, `ops/restore_drill.py`, `ops/retention.py` | Бекап SQLite, відновлення, репетиція відновлення, строк зберігання заявок |
 | `ops/sandbox_probe.py` | Чи діють директиви пісочниці юніта на цьому хості |

@@ -139,7 +139,7 @@ def test_unit_set_matches_deploy_and_shares_one_identity():
         assert svc['StateDirectory'] == 'pbt-site' and svc['EnvironmentFile'] == '-/etc/pbt-site/env', name
     assert _service('pbt-site-retention.service')['Service']['ExecStart'].endswith('ops/retention.py --apply')
     assert _service('pbt-site-backup.service')['Service']['ExecStart'].endswith('ops/backup.py')
-    assert _service('pbt-site-health.service')['Unit']['OnFailure'] == 'pbt-site-restart.service'
+    assert _service('pbt-site-health.service')['Unit']['OnFailure'] == 'pbt-site-restart.service pbt-site-alert@restart.service'
     for timer in deploy.TIMERS:
         assert _service(timer)['Timer'].get('OnCalendar') or _service(timer)['Timer'].get('OnUnitActiveSec'), timer
         assert (SYSTEM / timer.replace('.timer', '.service')).is_file()
