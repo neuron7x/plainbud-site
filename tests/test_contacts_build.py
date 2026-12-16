@@ -152,7 +152,8 @@ def test_without_a_domain_nothing_is_invented(tmp_path):
     """Аудит 2 (D3, D4): url = null → без canonical, og:url, sitemap і url/logo/image у JSON-LD; robots.txt без Sitemap;
     години й соцмережі null → без openingHours і sameAs. Поля, що є в конфігу, — у JSON-LD."""
     tree = _tree(tmp_path)
-    assert _run(tree, '--check').returncode == 0
+    _business(tree, lambda d: d.update(url=None))      # незалежно від того, чи домен уже прописано в репозиторії
+    assert _run(tree, '--write').returncode == 0 and _run(tree, '--check').returncode == 0
     text = _html(tree)
     assert 'rel="canonical"' not in text and 'og:url' not in text
     assert '<meta property="og:image" content="media/logo/og-plainbud.jpg">' in text
@@ -190,8 +191,11 @@ def test_a_malformed_domain_fails_closed(tmp_path, bad):
     assert run.returncode == 1 and 'url' in run.stderr
 
 
-def test_robots_is_served_and_sitemap_is_absent_without_a_domain(server):
-    import urllib.error, urllib.request
+def test_robots_and_sitemap_served_match_the_configured_domain(server):
+    """robots.txt віддається завжди; sitemap.xml — лише коли в config/business.json є url (і вказує на нього), інакше 404.
+    Перемикання на домен — одна зміна url + tools/contacts_build.py --write, без правки тестів."""
+    import json, urllib.error, urllib.request
+    url = json.loads((ROOT / 'config/business.json').read_text(encoding='utf-8')).get('url')
     try:
         r = urllib.request.urlopen(server['base'] + '/robots.txt')
     except urllib.error.HTTPError as refusal:            # 404 без robots.txt — збій твердження, а не HTTPError
@@ -199,6 +203,10 @@ def test_robots_is_served_and_sitemap_is_absent_without_a_domain(server):
     with r:
         assert r.status == 200 and r.headers['Content-Type'].startswith('text/plain')
         assert r.read().decode() == (ROOT / 'web/robots.txt').read_text(encoding='utf-8')
+    if url:
+        with urllib.request.urlopen(server['base'] + '/sitemap.xml') as s:
+            assert s.status == 200 and f'<loc>{url}/</loc>'.encode() in s.read()
+        return
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(server['base'] + '/sitemap.xml')
     assert e.value.code == 404
