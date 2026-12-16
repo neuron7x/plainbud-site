@@ -2128,6 +2128,21 @@
    "note": "Точка поза Україною приймається — CRM отримує брехливу геометрію."
   },
   {
+   "id": "M-LEADSV1-client-off",
+   "task": "LEADSV1-ON.T",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "const LEADS_V1 = true;",
+     "replace": "const LEADS_V1 = false;"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_the_map_funnel_sends_leads_v1_fields_on_the_wire"
+   ],
+   "note": "Карта знову шле лише старий контракт — CRM не отримує послугу, обсяг і точку."
+  },
+  {
    "id": "M-LEADSV1-telegram-gets-points",
    "task": "LEADS-V1",
    "edits": [
