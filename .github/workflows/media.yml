@@ -9,6 +9,10 @@ on:
         description: 'номер прогону (звіт docs/evidence/media-grid-run<N>.md)'
         required: true
         default: '1'
+      final:
+        description: 'прогін 2 «А+» (tools/media_final.py): точка повтору, денойз, CRF під VMAF-NEG/CAMBI, драбина кодеків'
+        type: boolean
+        default: false
       preview:
         description: 'лише перегляд для PI (tools/media_preview.py): варіанти циклу/fps, MP4 ≤ 15 МБ'
         type: boolean
@@ -55,8 +59,47 @@ jobs:
           name: media-preview-${{ inputs.run }}
           path: /tmp/preview/*.mp4
           retention-days: 30
+  final:
+    if: inputs.final
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        clip: [wide, tall]
+        codec: [av1, av1fgs, hevc, h264]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: ffmpeg (закріплений sha256)
+        run: |
+          curl -fsSL -o /tmp/ff.tar.xz "$FFMPEG_URL"
+          echo "$FFMPEG_SHA256  /tmp/ff.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+          echo /tmp/ff/bin >> "$GITHUB_PATH"
+      - name: майстри (розшифрування; ключ не друкується)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MEDIA_KEY: ${{ secrets.MEDIA_KEY }}
+        run: |
+          set +x
+          gh release download media-masters-1 --repo "$GITHUB_REPOSITORY" --pattern 'masters-1.tar.gpg' --dir /tmp
+          echo "$ARCHIVE_SHA256  /tmp/masters-1.tar.gpg" | sha256sum -c -
+          mkdir -p /tmp/m && printf '%s' "$MEDIA_KEY" > /tmp/m/.k && chmod 600 /tmp/m/.k
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/m/.k --decrypt /tmp/masters-1.tar.gpg | tar -xf - -C /tmp/m
+          rm -f /tmp/m/.k /tmp/masters-1.tar.gpg
+          (cd /tmp/m/uhd && sha256sum -c ../SHA256SUMS.uhd --quiet)
+      - name: фінальне кодування
+        run: |
+          python3 tools/media_final.py --uhd /tmp/m/uhd --clip ${{ matrix.clip }} --codec ${{ matrix.codec }} --out /tmp/final
+          rm -rf /tmp/m
+          find /tmp/final -name '*.mkv' -delete
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: media-final-${{ inputs.run }}-${{ matrix.clip }}-${{ matrix.codec }}
+          path: /tmp/final
+          retention-days: 30
   grid:
-    if: ${{ !inputs.preview }}
+    if: ${{ !inputs.preview && !inputs.final }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -96,7 +139,7 @@ jobs:
           retention-days: 30
   report:
     needs: grid
-    if: ${{ always() && !inputs.preview }}
+    if: ${{ always() && !inputs.preview && !inputs.final }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

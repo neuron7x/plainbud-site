@@ -87,4 +87,20 @@ def test_owner_preview_shows_both_loop_variants_with_the_seam_and_stays_phone_si
     for needle in ('А: як зараз', 'плавний стик, 25 fps', 'Оригінал без SR', '← стик циклу', "'+faststart'", "'yuv420p'"):
         assert needle in src, needle
     wf = (ROOT / '.github/workflows/media.yml').read_text(encoding='utf-8')
-    assert 'if: inputs.preview' in wf and "if: ${{ !inputs.preview }}" in wf
+    assert 'if: inputs.preview' in wf and "if: ${{ !inputs.preview && !inputs.final }}" in wf
+
+
+def test_final_gates_follow_the_owner_order_and_color_difference_is_ciede2000():
+    fin = _load('tools/media_final.py')
+    # Sharma, Wu, Dalal (2005), табл. 1, пари 1 і 3
+    assert round(fin.de2000((50, 2.6772, -79.7751), (50, 0, -82.7485)), 4) == 2.0425
+    assert round(fin.de2000((50, -1.3802, -84.2814), (50, 0, -82.7485)), 4) == 1.0
+    assert (fin.TARGET_NEG, fin.TARGET_P1, fin.DIP, fin.TARGET_CAMBI, fin.MOBILE_BUDGET) == (93.0, 88.0, 3.0, 3.0, 7_100_000)
+    assert fin.FADE_S <= 0.5 and fin.FPS == 30
+    assert fin.passes({'neg_mean': 94, 'neg_p1': 89, 'neg_min': 91.5, 'cambi_max': 2.9})
+    for bad in ({'neg_p1': 87.9}, {'neg_min': 90.9}, {'cambi_max': 3.1}, {'neg_mean': 92.9}):
+        assert not fin.passes({**{'neg_mean': 94, 'neg_p1': 89, 'neg_min': 91.5, 'cambi_max': 2.9}, **bad}), bad
+    src = (ROOT / 'tools/media_final.py').read_text(encoding='utf-8')
+    for gate in ("'1_стик'", "'2_без_пульсації'", "'3_якість'", "'4_колір'", "'5_рух'", "'6_доставка'", 'keyint=', 'scenecut=0', "'hvc1'"):
+        assert gate in src, gate
+    assert 'if: inputs.final' in (ROOT / '.github/workflows/media.yml').read_text(encoding='utf-8')
