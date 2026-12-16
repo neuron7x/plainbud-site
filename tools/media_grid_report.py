@@ -9,12 +9,12 @@ import json
 from pathlib import Path
 import sys
 
-TARGET_MEAN, TARGET_P1 = 95.0, 90.0
+TARGET_MEAN, TARGET_P1, TARGET_CAMBI = 95.0, 90.0, 3.0
 
 
 def best(rows, prefix):
     ok = [r for r in rows if r['name'].startswith(prefix) and 'vmaf_mean' in r
-          and r['vmaf_mean'] >= TARGET_MEAN and r['vmaf_p1'] >= TARGET_P1]
+          and r['vmaf_mean'] >= TARGET_MEAN and r['vmaf_p1'] >= TARGET_P1 and r.get('cambi_max', 0) <= TARGET_CAMBI]
     return min(ok, key=lambda r: r['mbps']) if ok else None
 
 
@@ -27,14 +27,16 @@ def render(reports, run, artifacts):
         for s in rep['sizes']:
             rows = s['rows']
             out += [f"## {rep['clip']} · {s['size']} · {s['frames']} кадрів · стоп-кадри {s['stills']}", '',
-                    '| кандидат | VMAF сер. | p1 | мін | SSIM | Мбіт/с | МБ |', '|---|---|---|---|---|---|---|']
+                    '| кандидат | VMAF сер. | p1 | мін | VMAF-NEG | SSIM | CAMBI сер./макс | GOP | стик | Мбіт/с | МБ |',
+                    '|---|---|---|---|---|---|---|---|---|---|---|']
             for r in rows:
                 if 'vmaf_mean' not in r:
                     out.append(f"| {r['name']} | — | — | — | — | — | {r.get('note', '')} |")
                     continue
-                mark = ' ✓' if r['vmaf_mean'] >= TARGET_MEAN and r['vmaf_p1'] >= TARGET_P1 else ''
-                out.append(f"| {r['name']}{mark} | {r['vmaf_mean']} | {r['vmaf_p1']} | {r['vmaf_min']} | {r['ssim_mean']} | "
-                           f"{r['mbps']} | {r['bytes'] / 1e6:.2f} |")
+                mark = ' ✓' if r['vmaf_mean'] >= TARGET_MEAN and r['vmaf_p1'] >= TARGET_P1 and r.get('cambi_max', 0) <= TARGET_CAMBI else ''
+                out.append(f"| {r['name']}{mark} | {r['vmaf_mean']} | {r['vmaf_p1']} | {r['vmaf_min']} | {r.get('vmaf_neg_mean', '—')} | "
+                           f"{r['ssim_mean']} | {r.get('cambi_mean', '—')}/{r.get('cambi_max', '—')} | {r.get('gop_ratio_min', '—')} | "
+                           f"{r.get('seam_ratio', '—')} | {r['mbps']} | {r['bytes'] / 1e6:.2f} |")
             picks = [(p, best(rows, p)) for p in ('x264', 'av1', 'vp9')]
             out += ['', 'Найменший бітрейт, що досягає цілі: ' + '; '.join(
                 f"{p} → {b['name']} ({b['mbps']} Мбіт/с, VMAF {b['vmaf_mean']}/p1 {b['vmaf_p1']})" if b else f'{p} → не досягнуто'

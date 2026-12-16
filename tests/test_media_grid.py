@@ -34,6 +34,8 @@ def test_report_marks_the_cheapest_candidate_that_meets_the_owner_target():
             {'name': 'av1-34', 'vmaf_mean': 96.0, 'vmaf_p1': 89.9, 'vmaf_min': 85.0, 'ssim_mean': .98, 'mbps': 2.0, 'bytes': 4e6}]
     assert rep.best(rows, 'x264')['name'] == 'x264-19'
     assert rep.best(rows, 'av1') is None                                  # p1 89,9 < 90 — ціль не досягнута
+    banded = [{**rows[1], 'name': 'x264-19', 'cambi_max': 4.2}]
+    assert rep.best(banded, 'x264') is None                               # смуги CAMBI > 3 — ціль не досягнута
     md = rep.render([{'clip': 'hero-wide', 'sizes': [{'size': '1920x1080', 'frames': 504, 'stills': [1, 2, 3], 'rows': rows}]}], '1', 'URL')
     assert '| x264-19 ✓ |' in md and '| x264-22 |' in md and 'av1 → не досягнуто' in md
 
@@ -47,3 +49,9 @@ def test_workflow_keeps_key_and_masters_out_of_logs_and_artifacts():
     assert 'echo "$MEDIA_KEY"' not in wf and 'rm -f /tmp/m/.k /tmp/masters-1.tar.gpg' in wf and 'rm -rf /tmp/m' in wf
     assert "-name '*.mp4' -o -name '*.mkv' -o -name '*.webm'" in wf and 'path: /tmp/out' in wf
     assert 'gh pr merge' not in wf                                        # звіт — без автозлиття, рішення за PI
+
+
+def test_grid_measures_banding_neg_and_keyframe_pulse():
+    src = (ROOT / 'tools/media_grid.py').read_text(encoding='utf-8')
+    for needle in ('vmaf_v0.6.1neg', 'name=cambi', 'def temporal(', "'gop_ratio_min'", "'seam_ratio'"):
+        assert needle in src, needle
