@@ -6,7 +6,7 @@
 import * as ml from '../vendor/maplibre-gl.mjs';
 import { style, shield, signs } from './karta-style.js';
 
-const LEADS_V1 = false;   // ← один рядок: true після сигналу CRM «готова» (T12). Доти — старий контракт заявки.
+const LEADS_V1 = true;    // CRM «готова» 16.12 21:44 (L0 увімкнено, канарка зелена). Сервер — LEADS_V1=1 у drop-in; без нього v1-поля відкидаються.
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
