@@ -1,0 +1,76 @@
+# Сітка кодування відео сайту (рішення PI 16.12): лише ручний запуск, лише раннери GitHub — локально не кодуємо.
+# Майстри — зашифрований архів (gpg AES-256) у чернетці релізу media-masters-1; ключ — секрет MEDIA_KEY.
+# Ключ і розшифровані майстри не потрапляють ні в журнал, ні в артефакти (артефакт — лише звіти й стоп-кадри).
+name: media
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'номер прогону (звіт docs/evidence/media-grid-run<N>.md)'
+        required: true
+        default: '1'
+permissions:
+  contents: write
+  pull-requests: write
+env:
+  FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-16-12-43/ffmpeg-n8.1.4-41-gffe6cbcbb3-linux64-gpl-8.1.tar.xz
+  FFMPEG_SHA256: cf32b67a10069a2dd5f69a99248d871beb282b13c9d51c18244b0c06b88cb584
+  ARCHIVE_SHA256: 01dbd5fa84240b16f5855551e6b7a312904fdf0d446d9c5e493fd1533317f98e
+jobs:
+  grid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        clip: [hero-wide, hero-tall, job-zemlia, job-trans]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: ffmpeg (закріплений sha256)
+        run: |
+          curl -fsSL -o /tmp/ff.tar.xz "$FFMPEG_URL"
+          echo "$FFMPEG_SHA256  /tmp/ff.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+          echo /tmp/ff/bin >> "$GITHUB_PATH"
+      - name: майстри (розшифрування; ключ не друкується)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MEDIA_KEY: ${{ secrets.MEDIA_KEY }}
+        run: |
+          set +x
+          gh release download media-masters-1 --repo "$GITHUB_REPOSITORY" --pattern 'masters-1.tar.gpg' --dir /tmp
+          echo "$ARCHIVE_SHA256  /tmp/masters-1.tar.gpg" | sha256sum -c -
+          mkdir -p /tmp/m && printf '%s' "$MEDIA_KEY" > /tmp/m/.k && chmod 600 /tmp/m/.k
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/m/.k --decrypt /tmp/masters-1.tar.gpg | tar -xf - -C /tmp/m
+          rm -f /tmp/m/.k /tmp/masters-1.tar.gpg
+          (cd /tmp/m/uhd && sha256sum -c ../SHA256SUMS.uhd --quiet) && (cd /tmp/m/field && sha256sum -c ../SHA256SUMS.field --quiet)
+      - name: сітка
+        run: |
+          ffmpeg -hide_banner -filters | grep -q libvmaf
+          python3 tools/media_grid.py --uhd /tmp/m/uhd --field /tmp/m/field --clip ${{ matrix.clip }} --out /tmp/out
+          rm -rf /tmp/m
+          find /tmp/out -type f \( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' \) -delete
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: media-grid-${{ inputs.run }}-${{ matrix.clip }}
+          path: /tmp/out
+          retention-days: 30
+  report:
+    needs: grid
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: звіт і PR (без автозлиття)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir /tmp/a
+          python3 tools/media_grid_report.py --in /tmp/a --run "$RUN" --artifacts "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --out "docs/evidence/media-grid-run$RUN.md"
+          git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "media/grid-run$RUN-report"
+          git add "docs/evidence/media-grid-run$RUN.md" && git commit -m "media: звіт сітки кодування, прогін $RUN"
+          git push -u origin "media/grid-run$RUN-report"
+          gh pr create --title "media: звіт сітки кодування, прогін $RUN (без автозлиття)" --body-file "docs/evidence/media-grid-run$RUN.md" --draft
