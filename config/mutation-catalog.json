@@ -219,6 +219,21 @@
    ]
   },
   {
+   "id": "M-ALERT-no-quiet",
+   "task": "ALERT.T",
+   "edits": [
+    {
+     "file": "ops/alert.py",
+     "find": "    if mark.is_file() and now - mark.stat().st_mtime < quiet:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_ops_alert.py::test_alert_is_sent_once_per_quiet_window_and_carries_no_client_data"
+   ],
+   "note": "Сигнал без тиші: збій щохвилини засипає чат — власник перестає читати сигнали."
+  },
+  {
    "id": "M-ASSET-check-ignores-stale",
    "task": "CI-GATES",
    "edits": [
