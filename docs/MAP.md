@@ -85,7 +85,7 @@ Telegram. Заявка збережена до доставки; збій кан
 |---|---|
 | Генератори з `--check` (розділ 7) | `tools/data_build.py`, `tools/contacts_build.py`, `tools/fallback_build.py`, `tools/asset_version.py`, `tools/sky.py`, `tools/crane.py`, `tools/inline.py` |
 | Графіка й палітра | `tools/logo.py`, `tools/lut.py`, `tools/reach.py`, `tools/sprocket.py`, `tools/track_tile.py`, `tools/reference_palette.py`, `tools/copyedit.py` |
-| Медіа сайту | `tools/media.py`, `tools/stock.py`, `tools/sr.py`, `tools/media_budget.py`, `tools/artifact_budget.py`, `tools/artifact_video_fit.py` |
+| Медіа сайту | `tools/media.py`, `tools/media_grid.py`, `tools/media_grid_report.py` (сітка кодування на раннері, workflow `media`), `tools/stock.py`, `tools/sr.py`, `tools/media_budget.py`, `tools/artifact_budget.py`, `tools/artifact_video_fit.py` |
 | Гейти зміни (розділ 9) | `tools/preflight.py` (локальний передпольот), `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/logistics_vectors.mjs`, `tools/dom_sinks.py`, `tools/text_contrast.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
 | Докази й постачання | `tools/assurance_check.py`, `tools/meta_evidence_gate.py`, `tools/evidence_gate.py`, `tools/evidence_collect.py`, `tools/evidence_reconcile.py`, `tools/external_receipts.py`, `tools/supply_chain.py`, `tools/security_receipt.py` |
 | Виміри | `tools/funnel_report.py` (воронка «відвідування → заявки» з наявного журналу й leads, лише агрегати), `tools/shots.py`, `tools/compare_shots.py`, `tools/visual_contract.py`, `tools/perf_probe.py`, `tools/runtime_soak.py`, `tools/soak_scope.py`, `tools/verify_soak_evidence.py` |
@@ -147,7 +147,7 @@ Telegram. Заявка збережена до доставки; збій кан
 
 Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, храповик), `runtime-hardening.yml`,
 `runtime-soak.yml` (30 хв на main і на PR, що чіпає вимірюване — `tools/soak_scope.py`; інакше 8 с), `security-assurance.yml`, `visual-evidence.yml`, `evidence-closure.yml` — на кожен PR і
-`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `overture-probe.yml` — вручну й за шляхами проби; `overture-buildings.yml` — вручну й за шляхами потягу; `uptime.yml` — кожні 15 хв за розкладом
+`main`; `deploy-e2e.yml`, `artifact-fit-trial.yml`, `geo-build.yml` — за шляхами; `geo-build.yml` ще й щомісяця; `overture-probe.yml` — вручну й за шляхами проби; `overture-buildings.yml` — вручну й за шляхами потягу; `uptime.yml` — кожні 15 хв за розкладом; `media.yml` — лише вручну (сітка кодування відео з зашифрованих майстрів, звіт — PR без автозлиття)
 збирає реліз `geo-*`.
 
 ## 10. Де шукати за темою
