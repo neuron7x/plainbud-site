@@ -24,6 +24,7 @@ FPS, WIN, FADE_S, YDIF_RATIO = 30, (14.0, 17.0), 0.4, 1.7
 TARGET_NEG, TARGET_P1, DIP, TARGET_CAMBI = 93.0, 88.0, 3.0, 3.0
 COLOR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
 MOBILE_BUDGET = 7_100_000
+ZIN = 'matrixin=709:transferin=709:primariesin=709:rangein=limited:matrix=709:transfer=709:primaries=709'   # явний вхідний простір для всіх zscale (smoke 2c: «no path between colorspaces» на файлах без тегів)
 CRF = {'av1': (18, 50), 'av1fgs': (18, 50), 'hevc': (14, 36), 'h264': (12, 32)}
 FF = ['ffmpeg', '-v', 'error', '-y', '-nostdin']
 
@@ -88,7 +89,7 @@ def seam_stats(path):
 
 def source(master, w, h, k, fade, out, denoise=True):
     """Цикл 0..k-1 (+ кросфейд кадрів k..k+m у початок) → ціль → часовий денойз → FFV1 10 біт."""
-    base = f'zscale={w}:{h}:filter=lanczos,format=yuv420p10le,setpts=N/{FPS}/TB'
+    base = f'zscale={w}:{h}:filter=lanczos:{ZIN},format=yuv420p10le,setpts=N/{FPS}/TB'
     if fade:
         m = int(fade * FPS)
         graph = (f"[0:v]{base},split=3[s1][s2][s3];[s1]trim=start_frame={k}:end_frame={k + m},setpts=N/{FPS}/TB[tail];"
@@ -98,7 +99,7 @@ def source(master, w, h, k, fade, out, denoise=True):
         graph = f"[0:v]{base},trim=end_frame={k},setpts=N/{FPS}/TB"
     if denoise:
         graph += ',hqdn3d=0:0:3:3'
-    run(FF + ['-i', str(master), '-filter_complex', graph, '-c:v', 'ffv1', '-level', '3', '-an', str(out)])
+    run(FF + ['-i', str(master), '-filter_complex', graph, '-c:v', 'ffv1', '-level', '3'] + COLOR + ['-an', str(out)])
 
 
 def encode(src, codec, crf, n, out, preset):
@@ -111,7 +112,7 @@ def encode(src, codec, crf, n, out, preset):
         cmd = ['-pix_fmt', 'yuv420p10le', '-c:v', 'libx265', '-preset', 'slow', '-crf', str(crf), '-tag:v', 'hvc1',
                '-x265-params', f'keyint={n}:min-keyint={n}:scenecut=0:open-gop=0:log-level=error']
     else:
-        cmd = ['-vf', 'zscale=dither=error_diffusion,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'film',
+        cmd = ['-vf', f'zscale={ZIN}:dither=error_diffusion,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'film',
                '-crf', str(crf), '-x264-params', f'keyint={n}:min-keyint={n}:scenecut=0:aq-mode=3']
     # CFR рівно 30 (ворота 5): джерело FFV1/MKV має мітки в мс — cfr вирівнює їх без дублів/пропусків (кількість кадрів
     # звіряється окремо); passthrough разом із -r суперечливі.
@@ -140,7 +141,7 @@ def rgb_frames(path, idx, w=160, h=90, transform=''):
     """Кадри idx як RGB24 (BT.709, limited → full) малого розміру — для ΔE2000."""
     sel = '+'.join(f'eq(n\\,{i})' for i in idx)
     raw = subprocess.run(FF[:-1] + ['-i', str(path), '-vf', f"setpts=N/{FPS}/TB,{transform}select='{sel}',"
-                                    f'zscale={w}:{h}:matrixin=709:rangein=limited:range=full,format=rgb24',
+                                    f'zscale={w}:{h}:{ZIN}:range=full,format=rgb24',
                                     '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], check=True, capture_output=True).stdout
     size = w * h * 3
     return [raw[i * size:(i + 1) * size] for i in range(len(raw) // size)]
@@ -226,6 +227,7 @@ def poster(final, out):
 def stills(master_scaled, final, n, fast, w, h, out_prefix):
     """Ворота 8: 2× кроп «майстер | фінал» у мить стику (кадр n−1 і 0) і в кадрі з найшвидшим рухом."""
     cw, ch = (480, 270) if w > h else (270, 480)
+    cw, ch = min(cw, w), min(ch, h)                     # smoke 320×180 / локальна синтетика — кроп не більший за кадр
     made = []
     for tag, i in (('стик-кінець', n - 1), ('стик-початок', 0), ('рух', fast)):
         o = Path(f'{out_prefix}-{tag}-f{i}.jpg')
@@ -254,7 +256,7 @@ def main(argv=None):
         w, h = (320, 180) if w > h else (180, 320)
         master = o.out / 'smoke-master.mp4'
         run(FF + ['-f', 'lavfi', '-i', f'testsrc2=s={w * 2}x{h * 2}:r={FPS}:d=17.5', '-pix_fmt', 'yuv420p', '-c:v', 'libx264',
-                  '-crf', '18', str(master)])
+                  '-crf', '18'] + COLOR + [str(master)])
         CRF[o.codec] = (CRF[o.codec][1], CRF[o.codec][1])              # 1 крок бісекції — лише синтаксис і ланцюжок
     n_master = frames(master)
     k, k_ssim = pick_loop(master, n_master)
