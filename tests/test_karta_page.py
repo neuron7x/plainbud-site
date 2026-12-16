@@ -223,7 +223,7 @@ def test_funnel_panel_has_no_horizontal_overflow_and_steps_align_with_cards(brow
           const left = sel => Math.round(document.querySelector(sel).getBoundingClientRect().left);
           return { side: [s.scrollWidth, s.clientWidth], doc: [document.documentElement.scrollWidth, innerWidth],
                    badge: left('#ktStepService legend b'), card: left('.kt-svc'), point: left('#ktPointTo'), phone: left('#ktPhone'),
-                   right: Math.round(r.right - document.querySelector('.kt-svc').getBoundingClientRect().right), pad: left('.kt-svc') - Math.round(r.left) }; }""")
+                   right: Math.round(r.right - document.getElementById('ktServices').getBoundingClientRect().right), pad: left('.kt-svc') - Math.round(r.left) }; }""")
         assert m['side'][0] <= m['side'][1], m
         assert m['doc'][0] <= m['doc'][1], m
         assert m['badge'] == m['card'] == m['point'] == m['phone'], m          # одна вертикаль лівого краю
