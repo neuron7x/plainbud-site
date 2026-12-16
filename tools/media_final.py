@@ -119,7 +119,7 @@ def encode(src, codec, crf, n, out, preset):
 
 
 def measure(dist, ref, phone, log):
-    neg = 'version=vmaf_v0.6.1neg\\\\:name=neg' + ('\\\\:enable_transform=true' if phone else '')
+    neg = 'version=vmaf_v0.6.1neg\\:name=neg' + ('\\:enable_transform=true' if phone else '')   # як у media_grid (прогін 1b)
     graph = (f'[0:v]format=yuv420p10le,setpts=N/{FPS}/TB[d];[1:v]format=yuv420p10le,setpts=N/{FPS}/TB[r];'
              f"[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:model='{neg}':feature='name=cambi'")
     run(FF + ['-i', str(dist), '-i', str(ref), '-lavfi', graph, '-f', 'null', '-'])
@@ -244,10 +244,18 @@ def main(argv=None):
     a.add_argument('--clip', choices=CLIPS, required=True)
     a.add_argument('--codec', choices=CRF, required=True)
     a.add_argument('--out', type=Path, required=True)
+    a.add_argument('--smoke', action='store_true',
+                   help='швидка перевірка всього ланцюжка на синтетиці 320×180 (секунди) — перед справжнім прогоном')
     o = a.parse_args(argv)
     o.out.mkdir(parents=True, exist_ok=True)
     master_name, w, h, phone = CLIPS[o.clip]
     master = o.uhd / f'{master_name}.mp4'
+    if o.smoke:
+        w, h = (320, 180) if w > h else (180, 320)
+        master = o.out / 'smoke-master.mp4'
+        run(FF + ['-f', 'lavfi', '-i', f'testsrc2=s={w * 2}x{h * 2}:r={FPS}:d=17.5', '-pix_fmt', 'yuv420p', '-c:v', 'libx264',
+                  '-crf', '18', str(master)])
+        CRF[o.codec] = (CRF[o.codec][1], CRF[o.codec][1])              # 1 крок бісекції — лише синтаксис і ланцюжок
     n_master = frames(master)
     k, k_ssim = pick_loop(master, n_master)
     tag = f'hero-{o.clip}-{o.codec}'
@@ -262,7 +270,7 @@ def main(argv=None):
     n = frames(src)
     ydif_src = ydif(src)
     lo, hi = CRF[o.codec]
-    best = None
+    best = hi if o.smoke else None                    # smoke: фінал і всі ворота проходять ланцюжок, навіть якщо ціль не досягнута
     while lo <= hi:                                  # найбільший CRF, що досягає цілі (бісекція, preset 6 — пошук)
         mid = (lo + hi) // 2
         probe = o.out / f'{tag}-probe.mp4'
@@ -309,6 +317,9 @@ def main(argv=None):
                        'stills': stills(ref, final, n, fast, w, h, o.out / tag), 'gates': gates, 'all_pass': all(gates.values())})
         ref.unlink()
     src.unlink()
+    if o.smoke:
+        print(f'SMOKE OK {tag}: ланцюжок пройшов (числа синтетики не мають сенсу)')
+        return 0
     (o.out / f'{tag}.json').write_text(json.dumps(report, ensure_ascii=False, indent=1))
     print(json.dumps(report, ensure_ascii=False))
     return 0

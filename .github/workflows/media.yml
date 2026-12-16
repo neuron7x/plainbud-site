@@ -88,6 +88,8 @@ jobs:
           gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/m/.k --decrypt /tmp/masters-1.tar.gpg | tar -xf - -C /tmp/m
           rm -f /tmp/m/.k /tmp/masters-1.tar.gpg
           (cd /tmp/m/uhd && sha256sum -c ../SHA256SUMS.uhd --quiet)
+      - name: smoke — увесь ланцюжок на синтетиці (секунди; ловить синтаксис до годинного прогону)
+        run: python3 tools/media_final.py --uhd /tmp/m/uhd --clip ${{ matrix.clip }} --codec ${{ matrix.codec }} --out /tmp/smoke --smoke
       - name: фінальне кодування
         run: |
           python3 tools/media_final.py --uhd /tmp/m/uhd --clip ${{ matrix.clip }} --codec ${{ matrix.codec }} --out /tmp/final

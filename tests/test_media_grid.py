@@ -103,4 +103,6 @@ def test_final_gates_follow_the_owner_order_and_color_difference_is_ciede2000():
     src = (ROOT / 'tools/media_final.py').read_text(encoding='utf-8')
     for gate in ("'1_стик'", "'2_без_пульсації'", "'3_якість'", "'4_колір'", "'5_рух'", "'6_доставка'", 'keyint=', 'scenecut=0', "'hvc1'"):
         assert gate in src, gate
-    assert 'if: inputs.final' in (ROOT / '.github/workflows/media.yml').read_text(encoding='utf-8')
+    wf = (ROOT / '.github/workflows/media.yml').read_text(encoding='utf-8')
+    assert 'if: inputs.final' in wf and '--smoke' in wf and wf.index('--smoke') < wf.index('--out /tmp/final')   # smoke — перед прогоном
+    assert "vmaf_v0.6.1neg\\\\:name=neg" in src                           # одне екранування, як у media_grid (не \\\\\\\\:)
