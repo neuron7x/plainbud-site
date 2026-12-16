@@ -29,8 +29,8 @@ BUSINESS_KEYS = ('brand', 'legalName', 'edrpou', 'city', 'region', 'address', 'u
 CATALOG_KEYS = ('cats', 'fleet', 'materials')
 ITEM_PRIVATE = ('price',)                                  # другий бар'єр: ціни в каталозі немає, а вписана — на сторінку не йде (acb1b22)
 PRICED = ('fleet', 'materials')
-SITE_KEYS = ('jobs', 'proof', 'regions', 'routes', 'video')
-ORDER = ('business', 'cats', 'fleet', 'materials', 'jobs', 'proof', 'regions', 'routes', 'video')
+SITE_KEYS = ('jobs', 'proof', 'regions', 'video')
+ORDER = ('business', 'cats', 'fleet', 'materials', 'jobs', 'proof', 'regions', 'video')
 
 
 class SourceError(ValueError):

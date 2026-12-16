@@ -1,0 +1,13 @@
+# ПЛЕЙНБУД: нагляд черги доставки заявок у CRM (К0). outbox_health.py: failed > 0 або pending старіше години
+# (CRM лежить довше вікна повторів, або змінився секрет) → rc ≠ 0, юніт лишається failed — це тривога (підхоплює
+# монітор юнітів хоста). JSON-рядок стану йде в журнал. Нічого не перезапускає: доставку лагодить воркер і повтори,
+# це лише сигнал «тиша в каналі заявок» (інакше падіння доставки було б непомітним).
+[Unit]
+Description=ПЛЕЙНБУД outbox (lead delivery) health
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
+ExecStart=/usr/bin/python3 ops/outbox_health.py --db %h/.local/share/plainbud-site/leads.db --max-pending-age-s 3600 --max-failed 0
+UMask=0077

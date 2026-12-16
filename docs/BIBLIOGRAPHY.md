@@ -90,7 +90,7 @@
 |---|---|---|
 | Luxen D., Vetter C. *Real-time routing with OpenStreetMap data*. ACM SIGSPATIAL GIS 2011 (Чикаго, 1–4 листопада 2011), с. 513–516. DOI 10.1145/2093973.2094062 | Відстані дорогою з Полтави (OSRM): `docs/PROVENANCE.md` | ✔ |
 | OpenStreetMap contributors. Дані © OpenStreetMap, ліцензія ODbL. https://www.openstreetmap.org/copyright | Те саме | ◐ |
-| Runfola D. et al. *geoBoundaries: A global database of political administrative boundaries*. PLoS ONE 15(4), 2020, e0231866. DOI 10.1371/journal.pone.0231866 | Межі областей: `tools/geo_map.py` | ✔ |
+| Runfola D. et al. *geoBoundaries: A global database of political administrative boundaries*. PLoS ONE 15(4), 2020, e0231866. DOI 10.1371/journal.pone.0231866 | Межі областей карти «Де працюємо» — секцію й інструмент прибрано 15.12 (рішення власника); джерело збережено як історичне | ✔ |
 
 ## 8. Право
 

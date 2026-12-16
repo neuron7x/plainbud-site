@@ -30,7 +30,7 @@ def _left():
     deadline = getattr(_req, 'deadline', None)
     return TIMEOUT_S if deadline is None else min(TIMEOUT_S, deadline - time.monotonic())
 TRUCK = {'height': 4.0, 'width': 2.55, 'length': 16.5, 'weight': 40.0, 'axle_load': 10.0}   # типовий автопоїзд із тралом
-TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0)}
+TRUCK_LIMITS = {'height': (2.0, 6.0), 'width': (2.0, 6.0), 'length': (6.0, 30.0), 'weight': (3.5, 150.0), 'axle_load': (1.0, 30.0)}
 REACH_KM = (1.0, 180.0)                    # радіус зони дорогами: швидкість ≤ 90 км/год × час ≤ 2 год
 KINDS = {'city': 0, 'town': 1, 'village': 2, 'hamlet': 3}
 CELL = 4                                    # клітинок сітки на градус (0,25° ≈ 18–28 км)
@@ -73,7 +73,7 @@ def point(text):
 def truck(params):
     """Габарити на запит (h, w, l, t — метри й тонни) поверх типових; поза межами здорового глузду → BadRequest."""
     out = dict(TRUCK)
-    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight')):
+    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight'), ('a', 'axle_load')):
         if params.get(key) in (None, ''):
             continue
         try:
@@ -105,15 +105,18 @@ def _engine(action, body):
         raise Unavailable(type(e).__name__) from None
 
 
-def route(a, b, dims=None):
+def route(a, b, dims=None, truck=True):
     """Маршрут дорогами a → b двома профілями + геодезична пряма. Форма лінії — polyline6 рушія.
+    truck=False — лише легковий профіль (довідка «відстань дорогами» без автопоїзда, logistics/v1 без vehicle):
+    рушій автопоїзда не викликається, а ключа 'truck' у відповіді немає — «не рахували», а не «шляху немає».
     Профілі незалежні: точка буває досяжна легковим і недосяжна автопоїздом (обмеження для вантажних — виміряно
     11.12.2026 у центрі Харкова). Тоді truck = None: це відомість, а не помилка. Немає й легкового → BadRequest."""
     geo = _geodesy.inverse(*a, *b)
     out = {'geodesic_km': None if geo is None else round(geo / 1000, 2)}
     loc = [{'lat': a[0], 'lon': a[1]}, {'lat': b[0], 'lon': b[1]}]
-    for name, extra in (('auto', {'costing': 'auto'}),
-                        ('truck', {'costing': 'truck', 'costing_options': {'truck': dims or TRUCK}})):
+    profiles = (('auto', {'costing': 'auto'}),
+                ('truck', {'costing': 'truck', 'costing_options': {'truck': dims or TRUCK}}))
+    for name, extra in profiles[:2 if truck else 1]:
         try:
             trip = _engine('route', {'locations': loc, 'units': 'kilometers', **extra})['trip']
         except BadRequest:

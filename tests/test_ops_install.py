@@ -9,8 +9,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "pbt-site.service"
-SERVICES = [SITE, "pbt-site-health.service", "plainbud-site-backup.service", "plainbud-site-autodeploy.service", "plainbud-geo.service"]
-TIMERS = ["pbt-site-health.timer", "plainbud-site-backup.timer", "plainbud-site-autodeploy.timer"]
+SERVICES = [SITE, "pbt-site-health.service", "plainbud-site-backup.service", "plainbud-site-autodeploy.service", "plainbud-geo.service", "plainbud-outbox-health.service", "plainbud-site-retention.service"]
+TIMERS = ["pbt-site-health.timer", "plainbud-site-backup.timer", "plainbud-site-autodeploy.timer", "plainbud-outbox-health.timer", "plainbud-site-retention.timer"]
 DROPIN = f"{SITE}.d"
 
 

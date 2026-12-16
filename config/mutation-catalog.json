@@ -234,6 +234,21 @@
    "note": "Перевірка версій ресурсів зелена при відсталих ?v=: браузер тримає старі медіа рік (immutable)."
   },
   {
+   "id": "M-ASSET-css-unversioned",
+   "task": "ASSET-1215",
+   "edits": [
+    {
+     "file": "tools/asset_version.py",
+     "find": "REF = re.compile(r'(/?(?:media|fonts|css|js)/",
+     "replace": "REF = re.compile(r'(/?(?:media|fonts|js)/"
+    }
+   ],
+   "oracle": [
+    "tests/test_asset_version.py::test_stylesheet_change_changes_its_fingerprint"
+   ],
+   "note": "Посилання на css/ не версіонуються: змінений стиль кешується в браузері з поточною версією (падіння #216)."
+  },
+  {
    "id": "M-ASSIST-budget-before-slot",
    "task": "ASSISTANT",
    "edits": [
@@ -663,8 +678,8 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "who = self._who.pop(request, None)\n        if who is not None:\n            _conns.release(who)",
-     "replace": "who = self._who.pop(request, None)"
+     "find": "        self._slots.release()\n        if who is not None:\n            _conns.release(who)",
+     "replace": "        self._slots.release()"
     }
    ],
    "oracle": [
@@ -701,6 +716,21 @@
     "tests/test_hardening.py::test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client"
    ],
    "note": "Запит за проксі не звільняє лічильник клієнта (обрив чи виняток): клієнт за проксі відрізаний назавжди."
+  },
+  {
+   "id": "M-CONN-release-after-close",
+   "task": "CONN-T6",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        self._release(request)\n        super().shutdown_request(request)",
+     "replace": "        super().shutdown_request(request)\n        self._release(request)"
+    }
+   ],
+   "oracle": [
+    "tests/test_conn_release_order.py::test_client_slot_is_free_when_the_client_sees_eof"
+   ],
+   "note": "Місце клієнта звільняється після закриття сокета: хибна відмова N-му з'єднанню в межах стелі (Т6)."
   },
   {
    "id": "M-CONTACTS-browser-drops-email-channel",
@@ -808,13 +838,43 @@
    "note": "Одне місце з телефоном жорстко прописане: зміна номера в джерелі його не досягає."
   },
   {
+   "id": "M-CONTRAST-chip-highlight",
+   "task": "CONTRAST-1215",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 52%),linear-gradient(135deg,#1B58D2,#1446AE)",
+     "replace": "linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 52%),linear-gradient(135deg,#2366E9,#154FC3)"
+    }
+   ],
+   "oracle": [
+    "tests/test_text_contrast_pixels.py::test_label_chips_are_at_least_4_5_even_at_their_lightest_point"
+   ],
+   "note": "Плашки повертаються до 3,83:1 у найсвітлішій точці. Вирок у CI."
+  },
+  {
+   "id": "M-CONTRAST-heading-accent",
+   "task": "CONTRAST-1215",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ":is(:root[data-theme=\"sky\"],:root:not([data-theme])){--r-accent-head:#A9D0FF}",
+     "replace": ":is(:root[data-theme=\"sky\"],:root:not([data-theme])){--r-accent-head:#6DACF9}"
+    }
+   ],
+   "oracle": [
+    "tests/test_text_contrast_pixels.py::test_every_visible_text_is_at_least_4_5_to_1"
+   ],
+   "note": "Другий рядок заголовка повертається до #6DACF9: 3,3:1 за пікселями на сяйві секції (поріг 4,5)."
+  },
+  {
    "id": "M-CRM-body-ascii-escaped",
    "task": "NET-03.T",
    "edits": [
     {
      "file": "server/outbox.py",
-     "find": "        body = json.dumps({'id': lead_id, **data}, ensure_ascii=False).encode()\n",
-     "replace": "        body = json.dumps({'id': lead_id, **data}, ensure_ascii=True).encode()\n"
+     "find": "        body = json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False).encode()\n",
+     "replace": "        body = json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=True).encode()\n"
     }
    ],
    "oracle": [
@@ -828,8 +888,8 @@
    "edits": [
     {
      "file": "server/outbox.py",
-     "find": "        body = json.dumps({'id': lead_id, **data}, ensure_ascii=False).encode()\n",
-     "replace": "        body = json.dumps({'id': lead_id, **data}, ensure_ascii=False, separators=(',', ':')).encode()\n"
+     "find": "        body = json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False).encode()\n",
+     "replace": "        body = json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False, separators=(',', ':')).encode()\n"
     }
    ],
    "oracle": [
@@ -843,8 +903,8 @@
    "edits": [
     {
      "file": "server/outbox.py",
-     "find": "        body = json.dumps({'id': lead_id, **data}, ensure_ascii=False).encode()\n",
-     "replace": "        body = json.dumps({**data, 'id': lead_id}, ensure_ascii=False).encode()\n"
+     "find": "json.dumps({'id': lead_id, **data, 'site': CRM_SITE_KEY}, ensure_ascii=False)",
+     "replace": "json.dumps({**data, 'site': CRM_SITE_KEY, 'id': lead_id}, ensure_ascii=False)"
     }
    ],
    "oracle": [
@@ -881,6 +941,66 @@
     "tests/test_crm_contract_bytes.py::test_a_retry_repeats_the_same_id_body_and_signature"
    ],
    "note": "Підпис рахується іншою геш-функцією."
+  },
+  {
+   "id": "M-CRM-site-missing",
+   "task": "K0-SITE-1215",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "**data, 'site': CRM_SITE_KEY}",
+     "replace": "**data}"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_contract_bytes.py::test_a_fixed_lead_reaches_the_crm_as_exactly_these_bytes"
+   ],
+   "note": "Тіло вебхука без site: CRM кладе заявку без фірми, «Взяти в роботу» дає заявку без фірми. Вирок у CI."
+  },
+  {
+   "id": "M-CRM-site-wrong-key",
+   "task": "K0-SITE-1215",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "CRM_SITE_KEY = 'plainbud'",
+     "replace": "CRM_SITE_KEY = 'plainbud-site'"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_contract_bytes.py::test_a_fixed_lead_reaches_the_crm_as_exactly_these_bytes"
+   ],
+   "note": "Ключ фірми не той, що в довіднику CRM: CRM відхилить 422 — остаточна відмова доставки. Вирок у CI."
+  },
+  {
+   "id": "M-CSP-bypass-in-server",
+   "task": "CSP-1215",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "GEO_TILES_PATH = '/geo/ukraine.pmtiles'",
+     "replace": "GEO_TILES_PATH = '/geo/ukraine.pmtiles'  # bypass_csp"
+    }
+   ],
+   "oracle": [
+    "tests/test_bypass_csp_sentinel.py::test_bypass_csp_outside_tests_only_in_the_contrast_meter"
+   ],
+   "note": "bypass_csp з'являється поза вимірювальним інструментом."
+  },
+  {
+   "id": "M-CSP-bypass-in-tt-test",
+   "task": "CSP-1215",
+   "edits": [
+    {
+     "file": "tests/test_trusted_types.py",
+     "find": "    pg = page_factory(1440, 900)\n    res = pg.evaluate",
+     "replace": "    pg = page_factory(1440, 900, bypass_csp=True)\n    res = pg.evaluate"
+    }
+   ],
+   "oracle": [
+    "tests/test_bypass_csp_sentinel.py::test_no_csp_judging_test_runs_with_csp_bypassed"
+   ],
+   "note": "Тест Trusted Types з вимкненим CSP проходить завжди — вироджений доказ; сторож мусить це побачити."
   },
   {
    "id": "M-DATA-catalog-carries-price",
@@ -1253,6 +1373,21 @@
    "note": "Відкат довший за бюджет 300 с звітує OK і код 0: порушення цілі відновлення не видно."
   },
   {
+   "id": "M-DOCK-focus-subject",
+   "task": "DOCK.T",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "(b.dataset.focus === 'contact' ? contact : subject)",
+     "replace": "subject"
+    }
+   ],
+   "oracle": [
+    "tests/test_request_navigation.py::test_request_subject_is_visible_at_the_moment_it_receives_focus"
+   ],
+   "note": "Нижня панель телефону знову веде до теми, а не до номера — довший шлях до заявки."
+  },
+  {
    "id": "M-ENV-file-path-ignored",
    "task": "TEST-ISOLATION",
    "edits": [
@@ -1495,6 +1630,21 @@
    "note": "Квитанція сама обирає профіль: PR зі змінами сервера доводиться 8-секундною витримкою."
   },
   {
+   "id": "M-FUNNEL-callback-as-form",
+   "task": "FUNNEL.T",
+   "edits": [
+    {
+     "file": "tools/funnel_report.py",
+     "find": "    if p.get('subject') == CALLBACK:\n        return 'callback'\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_funnel_report.py::test_weeks_visitors_and_entries_are_counted_from_existing_records_only"
+   ],
+   "note": "Заявки «Передзвоніть мені» зараховуються як форма — гіпотезу про одне поле не спростувати."
+  },
+  {
    "id": "M-GEO-engine-calls-queue-instead-of-refusal",
    "task": "GEO-CEILING",
    "edits": [
@@ -1675,6 +1825,21 @@
    "note": "Межа trace лишається типовою: лист маршруту понад 1000 км не будується."
   },
   {
+   "id": "M-HEALTH-units-drift-silent",
+   "task": "OPS-UNITS-DRIFT",
+   "edits": [
+    {
+     "file": "ops/health.py",
+     "find": "            if alarm:\n                print(f'health OK, але {alarm}', file=sys.stderr)\n                return 3\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_health_watchdog.py::test_a_plainbud_unit_left_uninstalled_past_the_grace_raises_a_human_alarm_not_a_restart"
+   ],
+   "note": "Злитий, але не встановлений юніт plainbud-* мовчить — нагляд/видалення «є» лише в репо."
+  },
+  {
    "id": "M-KARTA-SHEET-unknown-roads-silent",
    "task": "KARTA-SHEET",
    "edits": [
@@ -1690,81 +1855,6 @@
     "tests/karta_sheet.test.cjs"
    ],
    "note": "Маса понад 24 т на дорогах без номера — без застереження, хоча там може бути межа місцевих 24 т."
-  },
-  {
-   "id": "M-KARTA-axle-count-above-nine",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "const NEW_AXLE = [8, 1.31, true, true], AXLES_MAX = 9;",
-     "replace": "const NEW_AXLE = [8, 1.31, true, true], AXLES_MAX = 15;"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
-   ],
-   "note": "Кількість осей не обмежена зверху 9: схема з 10+ осями, для якої таблиця ПДР 22.5 межі не дає, виглядає підтримуваною."
-  },
-  {
-   "id": "M-KARTA-axle-count-below-two",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "Math.min(AXLES_MAX, Math.max(2, v))",
-     "replace": "Math.min(AXLES_MAX, Math.max(1, v))"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
-   ],
-   "note": "Одна вісь проходить як схема автопоїзда: вердикт і плата рахуються для неможливої схеми."
-  },
-  {
-   "id": "M-KARTA-axle-count-zero-is-default",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "  return Number.isFinite(v) ? Math.min(AXLES_MAX, Math.max(2, v)) : AXLES.length;\n",
-     "replace": "  return Math.min(AXLES_MAX, Math.max(2, v || AXLES.length));\n"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_the_axle_scheme_of_the_truck_gives_the_legal_verdict_and_the_state_fee_per_kilometre"
-   ],
-   "note": "Логіст вводить 0 осей, а панель мовчки підставляє типову 6-осьову схему з іншою масою й межами."
-  },
-  {
-   "id": "M-KARTA-axle-group-over-not-red",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "el('li', g.limit == null || g.overPct > 0 ? 'is-permit' : 'is-local', describeGroup(g))",
-     "replace": "el('li', g.limit == null ? 'is-permit' : 'is-local', describeGroup(g))"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
-   ],
-   "note": "Група осей понад норму показана як звичайна: перевищення видно лише з числа, без позначки дозволу."
-  },
-  {
-   "id": "M-KARTA-axle-sum-not-routed",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "mass.value = String(r.mass); $('ktDims').dispatchEvent(new Event('change'));",
-     "replace": "mass.value = String(r.mass);"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_an_axle_edit_sends_the_new_axle_sum_to_the_engine_for_the_chosen_point"
-   ],
-   "note": "Сума осей потрапляє в поле маси, але маршрут не перераховується: панель і рушій лишаються зі старою масою."
   },
   {
    "id": "M-KARTA-dims-invalid-becomes-typical",
@@ -1784,64 +1874,19 @@
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
   },
   {
-   "id": "M-KARTA-eur-change-ignored",
-   "task": "AUDIT-CI-7",
+   "id": "M-KARTA-honeypot-overflow",
+   "task": "KARTA.T",
    "edits": [
     {
-     "file": "web/js/karta.js",
-     "find": "axBox.addEventListener('change', axlesEdited); $('ktEur').addEventListener('change', axles);",
-     "replace": "axBox.addEventListener('change', axlesEdited);"
+     "file": "web/css/karta.css",
+     "find": "width:1px!important;height:1px!important;padding:0!important;",
+     "replace": "width:1px;height:1px;"
     }
    ],
    "oracle": [
-    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
+    "tests/test_karta_page.py::test_funnel_panel_has_no_horizontal_overflow_and_steps_align_with_cards"
    ],
-   "note": "Новий курс євро не перераховує плату: гривні лишаються за старим курсом або їх немає зовсім."
-  },
-  {
-   "id": "M-KARTA-mass-overweight-field-unwarned",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "if (dims.t != null && Math.abs(dims.t - r.mass) > 1e-9)",
-     "replace": "if (dims.t != null && r.mass - dims.t > 1e-9)"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_axle_count_is_held_to_two_to_nine_and_the_mass_warning_and_fee_follow_every_input"
-   ],
-   "note": "Маса в габаритах більша за суму осей — розбіжність мовчить: маршрут рахується за іншим автопоїздом, ніж осі."
-  },
-  {
-   "id": "M-KARTA-no-route-as-outage",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "rt.reason && rt.reason.message === 'no_route' ?",
-     "replace": "rt.reason && rt.reason.message === 'no-route' ?"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_a_point_the_engine_cannot_reach_by_any_road_is_named_as_such_not_as_an_outage"
-   ],
-   "note": "Точку без проїзної дороги панель називає тимчасовим збоєм: логіст чекає замість обрати іншу точку."
-  },
-  {
-   "id": "M-KARTA-no-sheet-silent",
-   "task": "KARTA-SHEET",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "    } else if (R.truck) {                                                   // аудит 13.12: листа немає — так і сказати, а не мовчати\n",
-     "replace": "    } else if (false) {\n"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_when_the_engine_gives_no_route_sheet_the_panel_says_the_route_is_unchecked"
-   ],
-   "note": "Листа немає — панель мовчить, і маршрут виглядає перевіреним."
+   "note": "Пастка для ботів знову розтягує панель: горизонтальна прокрутка, кроки з’їжджають з карток."
   },
   {
    "id": "M-KARTA-norms-road-train-length",
@@ -1929,36 +1974,6 @@
    "note": "maxweight=3500 (кілограми як тонни) показується як «3500 т», і 40 т «проходить» (аудит 12.12)."
   },
   {
-   "id": "M-KARTA-sheet-cut-unsaid",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "${sh.complete ? '' : 'Лист скорочено: маршрут довший за межу. '}",
-     "replace": "${''}"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_the_route_sheet_lists_issues_by_kilometre_and_says_when_it_was_cut"
-   ],
-   "note": "Обрізаний лист не каже, що скорочений: хвіст маршруту без перевірки виглядає чистим."
-  },
-  {
-   "id": "M-KARTA-sheet-issues-dropped",
-   "task": "AUDIT-CI-7",
-   "edits": [
-    {
-     "file": "web/js/karta.js",
-     "find": "      if (sh.issues.length) {\n        const ul = el('ul', 'kt-norms kt-road-warn');\n        ul.append(...sh.issues",
-     "replace": "      if (false) {\n        const ul = el('ul', 'kt-norms kt-road-warn');\n        ul.append(...sh.issues"
-    }
-   ],
-   "oracle": [
-    "tests/test_karta_page.py::test_the_route_sheet_lists_issues_by_kilometre_and_says_when_it_was_cut"
-   ],
-   "note": "Лист маршруту без застережень: обмеження на шляху автопоїзда знайдено, але не показано."
-  },
-  {
    "id": "M-KARTA-speed-field-falls-back",
    "task": "KARTA-INPUT",
    "edits": [
@@ -2006,6 +2021,157 @@
     "tests/test_contact_ascii_digits.py"
    ],
    "note": "Цифри інших письм у контакті не переводяться в ASCII: CRM отримує «+٣٨٠…»."
+  },
+  {
+   "id": "M-LEADSV1-bbox-ignored",
+   "task": "LEADS-V1",
+   "edits": [
+    {
+     "file": "server/domain.py",
+     "find": "                    if not (lat0 <= lat <= lat1 and lon0 <= lon <= lon1):\n                        raise ValueError\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_leads_v1.py::test_invalid_v1_structure_is_422_and_nothing_is_stored"
+   ],
+   "note": "Точка поза Україною приймається — CRM отримує брехливу геометрію."
+  },
+  {
+   "id": "M-LEADSV1-telegram-gets-points",
+   "task": "LEADS-V1",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "TG_PRIVATE = frozenset({'points', 'attribution'})",
+     "replace": "TG_PRIVATE = frozenset()"
+    }
+   ],
+   "oracle": [
+    "tests/test_leads_v1.py::test_telegram_notice_never_carries_point_coordinates"
+   ],
+   "note": "Координати клієнта йдуть у службовий месенджер."
+  },
+  {
+   "id": "M-LOG-ambiguous-first-match",
+   "task": "LOGAUDIT-Д6",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        elif len({c['region'] for c in cand}) > 1:          # тезки в різних областях і область не задано → не вгадуємо",
+     "replace": "        elif False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_homonym_place_without_oblast_is_422_ambiguous_with_candidates"
+   ],
+   "note": "Тезки без області беруть перший збіг мовчки — чужа область (Д6)."
+  },
+  {
+   "id": "M-LOG-axle-not-passed",
+   "task": "LOGAUDIT-Д2",
+   "edits": [
+    {
+     "file": "server/geo.py",
+     "find": "    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight'), ('a', 'axle_load')):",
+     "replace": "    for key, name in (('h', 'height'), ('w', 'width'), ('l', 'length'), ('t', 'weight')):"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+   ],
+   "note": "Осі з запиту не доходять до рушія — вісь завжди типові 10 т (Д2)."
+  },
+  {
+   "id": "M-LOG-fee-zero-not-null",
+   "task": "LOGAUDIT-Д4",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "    has_tags = bool(sheet) and sheet['complete'] and sheet['noData'] < sheet['km']",
+     "replace": "    has_tags = bool(sheet) and sheet['complete']"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it",
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+   ],
+   "note": "Без шару доріг state_km=0 (безкоштовно) замість null (невідомо) — Д4."
+  },
+  {
+   "id": "M-LOG-min-model-dropped",
+   "task": "LOGAUDIT-Д1",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "'min_model': round(truck_route['km'] / MODEL_SPEED_KMH * 60), 'speed_kmh': MODEL_SPEED_KMH}},",
+     "replace": "}},"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+   ],
+   "note": "Немає min_model — CRM не має відтворюваного часу моделі (Д1)."
+  },
+  {
+   "id": "M-LOG-rate-without-vehicle-swallowed",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        if 'eur_rate' in body:                            # курс без автопоїзда нічого не рахує — не ковтаємо мовчки",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "eur_rate без vehicle мовчки ігнорується — CRM думає, що плата порахована."
+  },
+  {
+   "id": "M-LOG-region-dropped",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "        return p, {'lat': p[0], 'lon': p[1], 'region': _region(p, geo)}",
+     "replace": "        return p, {'lat': p[0], 'lon': p[1]}"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_from_and_to_name_their_oblast_to_tell_homonyms_apart"
+   ],
+   "note": "Точка за координатами без області: CRM не розрізнить омоніми (с. Миколаївка). Додано без локального прогону — вирок у CI (важке сайту лише в Actions)."
+  },
+  {
+   "id": "M-LOG-route-only-computes-truck",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "            route = geo.route(a, b, truck=False)",
+     "replace": "            route = geo.route(a, b)"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "Без vehicle рушій усе одно рахує типовий трал — вигадана оцінка й зайве навантаження."
+  },
+  {
+   "id": "M-LOG-vehicle-required-again",
+   "task": "K2-1215",
+   "edits": [
+    {
+     "file": "server/logistics_api.py",
+     "find": "or not {'from', 'to'} <= set(body):",
+     "replace": "or not {'from', 'to', 'vehicle'} <= set(body):"
+    }
+   ],
+   "oracle": [
+    "tests/test_logistics_api.py::test_without_vehicle_only_the_road_distance_and_no_truck_is_invented"
+   ],
+   "note": "vehicle знову обов'язковий: CRM без осей не отримає навіть відстані дорогами."
   },
   {
    "id": "M-LOGISTICS-API-no-shared-deadline",
@@ -2058,8 +2224,8 @@
    "edits": [
     {
      "file": "server/logistics_api.py",
-     "find": "    state_km = sheet['kinds']['state'] if sheet and sheet['complete'] else None\n",
-     "replace": "    state_km = sheet['kinds']['state'] if sheet else None\n"
+     "find": "    has_tags = bool(sheet) and sheet['complete'] and sheet['noData'] < sheet['km']",
+     "replace": "    has_tags = bool(sheet) and sheet['noData'] < sheet['km']"
     }
    ],
    "oracle": [
@@ -2093,7 +2259,8 @@
     }
    ],
    "oracle": [
-    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1"
+    "tests/test_logistics_api.py::test_signed_request_returns_route_sheet_axles_and_fee_in_contract_v1",
+    "tests/test_logistics_api.py::test_a_truncated_road_sheet_leaves_the_route_fee_unknown_instead_of_understating_it"
    ],
    "note": "Км без номера дороги мовчки випадають з плати: логіст бачить занижені гривні без пояснення."
   },
@@ -2251,21 +2418,6 @@
     "tests/test_motion_pause_wcag222.py::test_pause_control_stops_every_long_motion"
    ],
    "note": "Відео не зважає на кнопку паузи: рух > 5 с без засобу паузи (WCAG 2.2.2)."
-  },
-  {
-   "id": "M-MOTION-beacon-infinite",
-   "task": "MOTION-50",
-   "edits": [
-    {
-     "file": "web/css/site.css",
-     "find": "--t-map-ring-animation: ring 2.2s var(--ease) 3;",
-     "replace": "--t-map-ring-animation: ring 2.2s var(--ease) infinite;"
-    }
-   ],
-   "oracle": [
-    "tests/test_calm_periphery.py::test_beacons_are_finite_and_no_flicker_band"
-   ],
-   "note": "Маяк карти пульсує вічно (аудит п.50б)."
   },
   {
    "id": "M-MOTION-belt-ignores-texstep",
@@ -2872,6 +3024,36 @@
     "tests/test_local_autodeploy.py::test_installed_units_that_drift_from_the_repo_are_reported_once_per_change"
    ],
    "note": "Юніт на хості відрізняється від репо, а автодеплой мовчить."
+  },
+  {
+   "id": "M-OUTBOX-HEALTH-failed-ignored",
+   "task": "K0-OUTBOX",
+   "edits": [
+    {
+     "file": "ops/outbox_health.py",
+     "find": "    overfailed = report['failed'] > a.max_failed",
+     "replace": "    overfailed = False"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_health.py::test_failed_delivery_raises_the_alarm_and_clean_queue_is_ok"
+   ],
+   "note": "Падіння доставки (failed>0) не підіймає тривогу — канал заявок падає мовчки (К0)."
+  },
+  {
+   "id": "M-OUTBOX-REQUEUE-deletes",
+   "task": "K0-OUTBOX",
+   "edits": [
+    {
+     "file": "ops/outbox_requeue.py",
+     "find": "                changed = con.execute(requeue_sql, requeue_args).rowcount",
+     "replace": "                changed = con.execute('DELETE FROM outbox WHERE status=\\'failed\\'', ()).rowcount"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_requeue.py::test_failed_leads_are_requeued_not_lost"
+   ],
+   "note": "requeue ВИДАЛЯЄ застряглі заявки замість повертати в чергу — втрата заявки (аудит А в1)."
   },
   {
    "id": "M-OUTBOX-backoff-off-by-one",

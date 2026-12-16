@@ -59,6 +59,10 @@ def test_security_header_values_exact(srv):
         assert h['X-Content-Type-Options'] == 'nosniff' and h['X-Frame-Options'] == 'DENY', path
     for path in ('/api/health', '/api/config'):
         assert _headers(s.base, path)[1]['Cache-Control'] == 'no-store', path
+    for path in ('/karta/', '/karta', '/karta/index.html'):   # геолокація — лише сторінці заявки на карті («Я тут»)
+        assert _headers(s.base, path)[1]['Permissions-Policy'] == 'camera=(), microphone=(), geolocation=(self)', path
+    for path in ('/karta/../', '/js/karta.js', '/privacy/'):
+        assert _headers(s.base, path)[1]['Permissions-Policy'] == 'camera=(), microphone=(), geolocation=()', path
     code, j = _lead(s, 'k-hdr-0000001')
     assert code == 201
 
@@ -525,12 +529,16 @@ def test_one_direct_peer_holds_at_most_conn_per_client_connections_and_releases_
     # HEADER_TIMEOUT=60: тримані з'єднання без байтів сервер тихо закриває після дедлайну заголовків (типово 10 с) — на
     # повільному раннері це траплялось до перевірки нижче (main 7b06ae8 / PR 212: «закрито з'єднання в межах стелі»).
     s = srv(CONN_PER_CLIENT=str(CONN_N), TRUST_PROXY='', DELIVERY_WORKER='0', HEADER_TIMEOUT='60')
+    t0 = time.monotonic()
     held = _open(s.port, CONN_N)
     try:
         extra = _open(s.port, 1)[0]
         assert select.select([extra], [], [], 5)[0] and extra.recv(1) == b'', 'N+1-ше з\'єднання одного клієнта не закрито'
         extra.close()
-        assert select.select(held, [], [], 0)[0] == [], 'закрито з\'єднання в межах стелі'
+        closed = select.select(held, [], [], 0)[0]
+        # діагностика нестабільності (15.12, main 5f9b91d, прогін 49484686695): яке з утриманих, коли й з чим закрилось
+        assert closed == [], ('закрито з\'єднання в межах стелі', [held.index(c) for c in closed], round(time.monotonic() - t0, 2),
+                              [c.recv(64) for c in closed], Path(s.stderr_path).read_text(encoding='utf-8', errors='replace')[-1200:])
         assert _status(s.port, source='127.0.0.2') == b'HTTP/1.0 200 OK', 'інший клієнт не обслужений, поки перший на стелі'
     finally:
         for c in held:

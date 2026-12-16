@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Карта ПЛЕЙНБУД — дороги, відстані, об’єкти</title>
-<meta name="description" content="Робоча карта ПЛЕЙНБУД: дороги й населені пункти України, відстань і час дорогою від бази для легкового авто та автопоїзда з тралом.">
-<meta name="theme-color" content="#040A16">
+<title>ПЛЕЙНБУД — заявка на карті</title>
+<meta name="description" content="Вкажіть на карті, куди потрібна техніка чи матеріали, оберіть послугу й обсяг, залиште телефон — передзвонимо.">
+<meta name="theme-color" content="#0E2438">
 <link rel="icon" href="../media/logo/favicon.png" type="image/png">
 <link rel="stylesheet" href="../css/fonts.css">
 <link rel="stylesheet" href="../vendor/maplibre-gl.css">
@@ -14,68 +14,71 @@
 <body>
 <header class="kt-top">
   <a class="kt-back" href="../">← На сайт</a>
-  <a class="kt-brand" href="../">ПЛЕЙНБУД<span>карта</span></a>
+  <a class="kt-brand" href="../">ПЛЕЙНБУД<span>заявка</span></a>
   <form class="kt-search" id="ktSearch" role="search" autocomplete="off">
     <label class="kt-vh" for="ktQ">Пошук населеного пункту</label>
     <input id="ktQ" name="q" type="search" placeholder="Місто або село" minlength="2" maxlength="60" enterkeyhint="search">
     <ul class="kt-hits" id="ktHits" hidden></ul>
   </form>
-  <p class="kt-data" id="ktData">Дані карти: перевіряємо…</p>
 </header>
 <main class="kt-main">
-  <div class="kt-mapwrap"><div class="kt-map" id="ktMap" role="application" aria-label="Карта України: клік показує найближче поселення, дорогу й відстань від бази"></div>
-    <div class="kt-scale" id="ktScale" aria-hidden="true"><span></span><b></b></div></div>
-  <aside class="kt-side">
-    <div class="kt-panel" id="ktPanel" aria-live="polite">
-      <p class="kt-eyebrow">Як користуватись</p>
-      <h1 class="kt-h">Клікніть будь-де на карті</h1>
-      <p class="kt-lead">Покажемо найближче поселення, дорогу під точкою та відстань і час від бази — окремо для легкового авто й автопоїзда з тралом.</p>
+  <div class="kt-mapwrap"><div class="kt-map" id="ktMap" role="application" aria-label="Карта України: торкніться місця, куди потрібна техніка чи матеріали"></div>
+    <div class="kt-scale" id="ktScale" aria-hidden="true"><span></span><b></b></div>
+    <p class="kt-attr" id="ktAttr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">учасники OpenStreetMap</a>, ODbL</p></div>
+  <aside class="kt-side is-open" id="ktSide">
+    <button class="kt-grip" id="ktGrip" type="button" aria-expanded="true" aria-controls="ktFunnel">
+      <span id="ktGripLabel">Заявка за 4 кроки</span><i aria-hidden="true">▲</i></button>
+    <form class="kt-funnel" id="ktFunnel" novalidate autocomplete="on" aria-live="polite">
+      <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="kt-vh" value="">
+
+      <fieldset class="kt-step" id="ktStepService">
+        <legend><b>1</b> Що потрібно?</legend>
+        <div class="kt-services" id="ktServices" role="radiogroup" aria-label="Послуга">
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="equipment">Техніка з оператором</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="bulk">Пісок, щебінь, ЩПС</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="earthworks">Котлован і вивіз ґрунту</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="haul">Перевезти техніку</button>
+          <button class="kt-svc" type="button" role="radio" aria-checked="false" data-k="other">Інше</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="kt-step" id="ktStepWhere">
+        <legend><b>2</b> Куди?</legend>
+        <button class="kt-point" id="ktPointTo" type="button" data-role="to" aria-pressed="true">
+          <span class="kt-point__k">Місце робіт</span><span class="kt-point__v" id="ktToVal">Торкніться карти або знайдіть місто</span></button>
+        <button class="kt-here" id="ktHere" type="button" hidden>Я на об’єкті — взяти моє місце</button>
+        <button class="kt-point" id="ktPointFrom" type="button" data-role="pickup" hidden aria-pressed="false">
+          <span class="kt-point__k">Забрати техніку звідки</span><span class="kt-point__v" id="ktFromVal">Торкніться карти</span></button>
+      </fieldset>
+
+      <fieldset class="kt-step" id="ktStepHow">
+        <legend><b>3</b> Скільки?</legend>
+        <div class="kt-qty">
+          <label class="kt-vh" for="ktQty">Обсяг</label>
+          <input id="ktQty" name="qty" type="number" inputmode="decimal" min="0.1" max="100000" step="any" placeholder="Обсяг">
+          <label class="kt-vh" for="ktUnit">Одиниця</label>
+          <select id="ktUnit" name="unit"></select>
+        </div>
+      </fieldset>
+
+      <fieldset class="kt-step" id="ktStepWho">
+        <legend><b>4</b> Телефон</legend>
+        <label class="kt-vh" for="ktPhone">Номер телефону</label>
+        <input id="ktPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0XX XXX XX XX" maxlength="40">
+      </fieldset>
+
+      <p class="kt-fnote" id="ktFunnelNote">Лишилось: оберіть послугу, вкажіть місце на карті, залиште телефон.</p>
+      <button class="kt-submit" id="ktSubmit" type="submit" disabled>Залишити заявку</button>
+      <p class="kt-consent">Телефон і точку використовуємо лише для відповіді на заявку — <a href="../privacy/">Політика конфіденційності</a>.</p>
+    </form>
+    <div class="kt-done" id="ktDone" tabindex="-1" role="status" hidden>
+      <svg class="kt-check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33"/><path d="M22 37l10 10 18-22"/></svg>
+      <h2>Заявку прийнято</h2>
+      <p>Передзвонимо найближчим часом.</p>
+      <button class="kt-again" id="ktAgain" type="button">Нова заявка</button>
     </div>
-    <details class="kt-tools" id="ktTools">
-      <summary>Техніка, зона досяжності, шари</summary>
-      <fieldset class="kt-dims" id="ktDims">
-        <legend>Автопоїзд із вантажем</legend>
-        <label>Висота, м<input name="h" type="number" inputmode="decimal" min="2" max="6" step="any" value="4"></label>
-        <label>Ширина, м<input name="w" type="number" inputmode="decimal" min="2" max="6" step="any" value="2.55"></label>
-        <label>Довжина, м<input name="l" type="number" inputmode="decimal" min="6" max="30" step="any" value="16.5"></label>
-        <label>Маса, т<input name="t" type="number" inputmode="decimal" min="3.5" max="150" step="any" value="40"></label>
-      </fieldset>
-      <ul class="kt-norms" id="ktNorms" aria-live="polite"></ul>
-      <label class="kt-eur">Осей у схемі<input id="ktAxleCount" type="number" inputmode="numeric" min="2" max="9" step="1" value="6"></label>
-      <fieldset class="kt-axles" id="ktAxles">
-        <legend>Осі: навантаження, т · до наступної осі, м</legend>
-      </fieldset>
-      <label class="kt-eur">Курс євро НБУ на сьогодні, грн<input id="ktEur" type="number" inputmode="decimal" min="1" max="1000" step="any" placeholder="вводить логіст"></label>
-      <ul class="kt-norms" id="ktAxleOut" aria-live="polite"></ul>
-      <div class="kt-iso">
-        <label for="ktSpeed">Середня швидкість руху автопоїзда, км/год</label>
-        <input id="ktSpeed" type="number" inputmode="decimal" min="10" max="90" step="any" value="40">
-        <p class="kt-note">Час автопоїзда = довжина його маршруту ÷ ця швидкість, без зупинок. Зона досяжності — за тією ж швидкістю.</p>
-      </div>
-      <div class="kt-iso">
-        <label for="ktIsoMin">Зона досяжності автопоїздом</label>
-        <select id="ktIsoMin"><option value="0">не показувати</option><option value="30">30 хв</option><option value="60">1 год</option><option value="90">1 год 30 хв</option><option value="120">2 год</option></select>
-        <p class="kt-note" id="ktIsoNote">Від бази; після кліку — від обраної точки. Типові габарити 4,0 × 2,55 × 16,5 м, 40 т.</p>
-      </div>
-      <fieldset class="kt-layers" id="ktLayers">
-        <legend>Шари</legend>
-        <label><input type="checkbox" data-layers="oblast,raion,hromada" checked> Межі областей, районів, громад</label>
-        <label><input type="checkbox" data-layers="restr" checked> Знаки обмежень (висота, маса, вісь, ширина)</label>
-        <label><input type="checkbox" data-layers="fuel,fuel-name" checked> АЗС</label>
-        <label><input type="checkbox" data-layers="rail" checked> Залізниця</label>
-        <label><input type="checkbox" data-layers="building,house" checked> Будівлі й номери</label>
-        <label><input type="checkbox" data-layers="route-auto" checked> Маршрут легкового</label>
-      </fieldset>
-      <p class="kt-note" id="ktRestrNote">Знаки обмежень з'являться після встановлення шару даних.</p>
-      <ul class="kt-legend" aria-label="Умовні позначення">
-        <li><i class="lg lg-solid"></i>тверде покриття</li><li><i class="lg lg-dash"></i>без твердого покриття</li>
-        <li><i class="lg lg-dot"></i>будується</li><li><i class="lg lg-bridge"></i>міст</li>
-        <li><i class="lg lg-truck"></i>маршрут автопоїзда</li><li><i class="lg lg-auto"></i>маршрут легкового</li>
-      </ul>
-    </details>
   </aside>
 </main>
-<footer class="kt-foot"><span id="ktAttr">© учасники OpenStreetMap, ODbL</span><span>Відстань по прямій — еліпсоїд WGS84; маршрути — граф доріг OSM</span></footer>
 <script src="../vendor/pmtiles.js"></script>
 <script type="module" src="../js/karta.js"></script>
 </body>

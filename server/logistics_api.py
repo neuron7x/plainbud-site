@@ -24,21 +24,24 @@ except ImportError:                                     # server/app.py, зав�
     _spec.loader.exec_module(L)
 
 CONTRACT = 'logistics/v1'
+MODEL_SPEED_KMH = 40   # швидкість моделі власника (docs/geo/SPEC.md): час трала = км ÷ ця швидкість, без зупинок
 PATH = '/api/v1/logistics/assess'
 SIGNATURE_HEADER = 'X-PBT-Signature'
 MAX_BODY = 16 * 1024
 PLACE_MAX = 160
+REGION_MAX = 80
 EUR_RATE = (1.0, 1000.0)
 DIMS = {'h': (2.0, 6.0), 'w': (2.0, 6.0), 'l': (6.0, 30.0)}       # ті самі межі, що server/geo.py: TRUCK_LIMITS
 MAX_AXLES = 16
 
 
 class Refused(ValueError):
-    """Вхід не прийнято: (код HTTP, error, detail) — detail людською мовою для логіста в CRM."""
+    """Вхід не прийнято: (код HTTP, error, detail[, extra]) — detail людською мовою для логіста в CRM;
+    extra — додаткові поля відповіді (напр. ambiguous_place → candidates)."""
 
-    def __init__(self, code, error, detail):
+    def __init__(self, code, error, detail, extra=None):
         super().__init__(detail)
-        self.code, self.error, self.detail = code, error, detail
+        self.code, self.error, self.detail, self.extra = code, error, detail, extra or {}
 
 
 def signed(body: bytes, presented: str | None, secret: str) -> bool:
@@ -53,6 +56,17 @@ def _num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _region(p, geo):
+    """Область точки за межами OSM (admin.json) — розрізняє омоніми («с. Миколаївка», 15.12, CRM T10); без шару меж
+    або поза межами — null, ніколи не вгадане. Рядок ≤ REGION_MAX."""
+    try:
+        unit = (geo.admin_at(p) or {}).get('oblast')
+    except (OSError, ValueError, KeyError):
+        return None
+    name = unit and unit.get('name')
+    return name[:REGION_MAX] if isinstance(name, str) and name else None
+
+
 def _point(v, name, geo):
     """{'lat', 'lon'} або {'place': 'назва'} → ((lat, lon), як зрозуміли). Назва — перший збіг довідника населених пунктів;
     у відповіді сказано, який саме, щоб людина в CRM бачила, що порахували."""
@@ -63,18 +77,33 @@ def _point(v, name, geo):
             p = geo.point(f"{v['lat']},{v['lon']}")
         except geo.BadRequest:
             raise Refused(422, name, f'{name}: точка поза Україною') from None
-        return p, {'lat': p[0], 'lon': p[1]}
-    if set(v) == {'place'} and isinstance(v['place'], str) and v['place'].strip():
+        return p, {'lat': p[0], 'lon': p[1], 'region': _region(p, geo)}
+    if set(v) <= {'place', 'region'} and isinstance(v.get('place'), str) and v['place'].strip():
         if len(v['place']) > PLACE_MAX:
             raise Refused(422, name, f'{name}: назва довша за {PLACE_MAX} символів')
+        want = v.get('region')
+        if want is not None and not (isinstance(want, str) and 0 < len(want) <= REGION_MAX):
+            raise Refused(422, name, f'{name}.region: назва області, рядок до {REGION_MAX} символів')
         try:
-            hits = geo.search(v['place'], limit=1)
+            hits = geo.search(v['place'], limit=10)         # Д6: кандидати з областями, не мовчазний перший збіг
         except geo.BadRequest:
             raise Refused(422, name, f'{name}: назва від 2 до 60 символів') from None
         if not hits:
             raise Refused(422, f'{name}_not_found', f"{name}: населений пункт «{v['place'].strip()}» не знайдено")
-        h = hits[0]
-        return (h['lat'], h['lon']), {'lat': h['lat'], 'lon': h['lon'], 'place': h['name'], 'kind': h['kind'], 'katottg': h['katottg']}
+        cand = [{'place': h['name'], 'kind': h['kind'], 'region': _region((h['lat'], h['lon']), geo), '_h': h} for h in hits]
+        if want is not None:
+            fold = want.strip().casefold()
+            cand = [c for c in cand if c['region'] and fold in c['region'].casefold()]
+            if not cand:
+                raise Refused(422, f'{name}_not_found', f"{name}: «{v['place'].strip()}» в області «{want.strip()}» не знайдено")
+        elif len({c['region'] for c in cand}) > 1:          # тезки в різних областях і область не задано → не вгадуємо
+            raise Refused(422, 'ambiguous_place',
+                          f"{name}: «{v['place'].strip()}» є в кількох областях — задайте {name}.region",
+                          {'field': name, 'candidates': [{'place': c['place'], 'kind': c['kind'], 'region': c['region']} for c in cand[:10]]})
+        h = cand[0]['_h']                                   # довідник уже відсортовано за населенням (geo.search)
+        p = (h['lat'], h['lon'])
+        return p, {'lat': h['lat'], 'lon': h['lon'], 'place': h['name'], 'kind': h['kind'], 'katottg': h['katottg'],
+                   'region': cand[0]['region']}
     raise Refused(422, name, f'{name}: потрібні lat і lon або place')
 
 
@@ -95,12 +124,34 @@ def _vehicle(v):
     return out
 
 
+def _data(geo):
+    """Походження: на яких даних OSM пораховано (для запису в CRM); рушій мовчить — null."""
+    try:
+        m = geo.meta()
+        return {'osm_timestamp': m['osm_timestamp'], 'tiles_sha256': m['tiles_sha256']}
+    except geo.Unavailable:
+        return None
+
+
 def assess(body, geo):
-    """Тіло запиту (уже розібраний JSON) → тіло відповіді 200. Refused — відмова з кодом; geo.Unavailable — назовні (503)."""
-    if not isinstance(body, dict) or not set(body) <= {'from', 'to', 'vehicle', 'eur_rate'} or not {'from', 'to', 'vehicle'} <= set(body):
-        raise Refused(422, 'body', 'потрібні from, to, vehicle; дозволено ще eur_rate')
+    """Тіло запиту (уже розібраний JSON) → тіло відповіді 200. Refused — відмова з кодом; geo.Unavailable — назовні (503).
+    Без vehicle (15.12, CRM T10: довідка «відстань дорогами · не ціна») — лише легковий маршрут: scope='route', а
+    route.truck, sheet, axles, fee — null (не рахували; вигаданого трала немає). З vehicle — повна оцінка, scope='truck'."""
+    if not isinstance(body, dict) or not set(body) <= {'from', 'to', 'vehicle', 'eur_rate'} or not {'from', 'to'} <= set(body):
+        raise Refused(422, 'body', 'потрібні from і to; дозволено ще vehicle і eur_rate')
     a, a_used = _point(body['from'], 'from', geo)
     b, b_used = _point(body['to'], 'to', geo)
+    if 'vehicle' not in body:
+        if 'eur_rate' in body:                            # курс без автопоїзда нічого не рахує — не ковтаємо мовчки
+            raise Refused(422, 'eur_rate', 'eur_rate має сенс лише разом з vehicle (плата за проїзд автопоїзда)')
+        try:
+            route = geo.route(a, b, truck=False)
+        except geo.BadRequest:
+            raise Refused(422, 'no_route', 'між точками немає шляху дорогами') from None
+        return {'ok': True, 'contract': CONTRACT, 'scope': 'route', 'data': _data(geo), 'from': a_used, 'to': b_used,
+                'route': {'geodesic_km': route.get('geodesic_km'),
+                          'auto': route.get('auto') and {k: route['auto'][k] for k in ('km', 'min')}, 'truck': None},
+                'sheet': None, 'axles': None, 'fee': None, 'sources': L.SOURCE}
     truck = _vehicle(body['vehicle'])
     rate = body.get('eur_rate')
     if rate is not None and not (_num(rate) and EUR_RATE[0] <= rate <= EUR_RATE[1]):
@@ -109,7 +160,8 @@ def assess(body, geo):
         state, local = L.check(truck, 'state'), L.check(truck, 'local')
     except ValueError as e:
         raise Refused(422, 'vehicle', f'vehicle: {e}') from None
-    dims = {'t': state['mass'], **{k: truck[k] for k in ('h', 'w', 'l') if k in truck}}
+    axle_max = max((a['t'] for a in truck['axles']), default=None)   # найважча вісь → рушій обходить обмеження осі (Д2)
+    dims = {'t': state['mass'], **({'a': axle_max} if axle_max is not None else {}), **{k: truck[k] for k in ('h', 'w', 'l') if k in truck}}
     try:
         routing = geo.truck({k: str(v) for k, v in dims.items()})
     except geo.BadRequest:
@@ -122,25 +174,23 @@ def assess(body, geo):
     sheet = L.summarize(truck_route.get('sheet') if truck_route else None, dims)
     # Обрізаний лист (server/geo.py: понад SHEET_RUNS ділянок, complete=false) — км державними відомі лише частково:
     # плата з них була б заниженою, тож км і гривні — невідомі, а примітка каже чому (рецензія PR 191).
-    state_km = sheet['kinds']['state'] if sheet and sheet['complete'] else None
+    # Д4: 0 ≠ null. state_km відоме, лише коли лист повний і має хоч якісь теги доріг (noData < km); інакше невідоме.
+    has_tags = bool(sheet) and sheet['complete'] and sheet['noData'] < sheet['km']
+    state_km = sheet['kinds']['state'] if has_tags else None
     fee_note = state['feeNote']
-    if sheet is None:
-        fee_note = 'листа маршруту немає — км державними дорогами невідомі, плату за маршрут не пораховано; ' + fee_note
+    if sheet is None or (sheet['complete'] and sheet['noData'] >= sheet['km']):
+        fee_note = 'шару дорожніх ознак немає — км державними дорогами невідомі, плату за маршрут не пораховано; ' + fee_note
     elif not sheet['complete']:
         fee_note = 'лист маршруту обрізано (задовгий) — км державними дорогами відомі не всі, плату за маршрут не пораховано; ' + fee_note
     elif sheet['kinds']['unknown'] > 0:
         fee_note = (f"{L._c(sheet['kinds']['unknown'])} км доріг без номера в OSM у плату не включено — "
                     'звірте з органом; ' + fee_note)
-    try:                                                  # походження: на яких даних OSM пораховано (для запису в CRM)
-        m = geo.meta()
-        data = {'osm_timestamp': m['osm_timestamp'], 'tiles_sha256': m['tiles_sha256']}
-    except geo.Unavailable:
-        data = None
     return {
-        'ok': True, 'contract': CONTRACT, 'data': data,
+        'ok': True, 'contract': CONTRACT, 'scope': 'truck', 'data': _data(geo),
         'from': a_used, 'to': b_used,
         'route': {'geodesic_km': route.get('geodesic_km'), 'auto': route.get('auto') and {k: route['auto'][k] for k in ('km', 'min')},
-                  'truck': truck_route and {k: truck_route[k] for k in ('km', 'min', 'shape')}},
+                  'truck': truck_route and {**{k: truck_route[k] for k in ('km', 'min', 'shape')},
+                            'min_model': round(truck_route['km'] / MODEL_SPEED_KMH * 60), 'speed_kmh': MODEL_SPEED_KMH}},
         'sheet': sheet,
         'axles': {'state': state, 'local': local},
         'fee': {'per_km_eur': state['feePerKm'], 'state_km': state_km, 'eur_rate': rate,

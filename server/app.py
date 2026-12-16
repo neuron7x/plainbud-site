@@ -95,6 +95,7 @@ def load_env():
 
 load_env()
 ENV = os.environ.get
+LEADS_V1 = ENV('LEADS_V1') == '1'    # leads/v1 (docs/geo/CRM_LEADS_API.md): вмикати лише після сигналу CRM «готова»
 GEO_DIR = Path(ENV('GEO_DIR') or DATA / 'geo')        # ukraine.pmtiles, places.json, manifest.json — реліз geo-* (ops/geo)
 GEO_TILES_PATH = '/geo/ukraine.pmtiles'
 GEO_RANGE_MAX = 8 * 1024 * 1024
@@ -254,6 +255,7 @@ def in_web(path):
     return real == WEB_REAL or real.startswith(WEB_REAL + os.sep)
 
 
+KARTA_PERMISSIONS = 'camera=(), microphone=(), geolocation=(self)'
 SEC_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -533,8 +535,10 @@ class Handler(SimpleHTTPRequestHandler):
                  route_class(getattr(self, 'path', '') or ''), ttfb)
 
     def end_headers(self):
+        karta = self.url_path() in ('/karta', '/karta/', '/karta/index.html')
         for k, v in SEC_HEADERS.items():
-            self.send_header(k, v)
+            # Геолокація — лише сторінці заявки на карті (кнопка «Я тут»); решта сайту — заборонено.
+            self.send_header(k, KARTA_PERMISSIONS if karta and k == 'Permissions-Policy' else v)
         if getattr(self, '_vary_encoding', False):
             self.send_header('Vary', 'Accept-Encoding')
         if getattr(self, 'headers', None) and self.behind_trusted_proxy() and self.headers.get('X-Forwarded-Proto') == 'https':   # S6: HSTS лише коли запит прийшов по HTTPS; 2 роки — ASVS 5.0 V3.4.1 (≥ 1 рік), Mozilla hsts_min_age
@@ -832,7 +836,7 @@ class Handler(SimpleHTTPRequestHandler):
                 _geo.begin(GEO_DEADLINE_S)                  # один дедлайн на всі виклики рушія, як у /api/geo/* (рецензія PR 191)
                 code, out = 200, _logistics_api.assess(body, _geo)
             except _logistics_api.Refused as e:
-                code, out = e.code, {'ok': False, 'error': e.error, 'detail': e.detail}
+                code, out = e.code, {'ok': False, 'error': e.error, 'detail': e.detail, **e.extra}
             except _geo.Unavailable as e:
                 log.warning('logistics unavailable: %s', e)
                 code, out = 503, {'ok': False, 'error': 'geo'}
@@ -893,7 +897,7 @@ class Handler(SimpleHTTPRequestHandler):
         except (UnicodeDecodeError, ValueError):
             return self.send_json(400, {'ok': False, 'error': 'json'})
         try:
-            data, err = validate(body)
+            data, err = validate(body, v1=LEADS_V1)
         except Exception as e:  # noqa: BLE001 — запобіжник: жоден вхід не валить обробник (S12)
             log.error('lead validation crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
             return self.send_json(400, {'ok': False, 'error': 'validation'})
@@ -1180,6 +1184,9 @@ def route_class(path):
     return 'other'
 
 
+_NO_TICKET = object()
+
+
 class Server(ThreadingHTTPServer):
     """SEC-1: не більше MAX_CONNECTIONS потоків-з'єднань (systemd TasksMax=256). Дозвіл береться до створення потоку і
     повертається у finally самого потоку; не отримали за CONN_SLOT_WAIT с — з'єднання закривається."""
@@ -1216,11 +1223,22 @@ class Server(ThreadingHTTPServer):
         try:
             super().process_request_thread(request, client_address)
         finally:
-            self._release(request)
+            self._release(request)                # якщо потік упав до shutdown_request
+
+    def shutdown_request(self, request):
+        # Лічильник клієнта й слот звільняються ДО закриття сокета: клієнт, що побачив кінець відповіді (EOF) і одразу
+        # відкрив нове з'єднання, не повинен натрапити на ще не звільнене місце під стелею. До 15.12 звільнення йшло у
+        # finally потоку ПІСЛЯ закриття — вікно, у яке N-те з'єднання в межах стелі хибно відкидалось (реєстр Т6:
+        # CI 2/100, завжди останнє з утриманих, 0,0 с, EOF). Для відкинутих при прийомі (запису в _who немає) — no-op.
+        self._release(request)
+        super().shutdown_request(request)
 
     def _release(self, request):
+        """Рівно один раз на прийняте з'єднання: запис у _who — квиток; хто перший його забрав, той і звільняє."""
+        who = self._who.pop(request, _NO_TICKET)
+        if who is _NO_TICKET:
+            return
         self._slots.release()
-        who = self._who.pop(request, None)
         if who is not None:
             _conns.release(who)
 

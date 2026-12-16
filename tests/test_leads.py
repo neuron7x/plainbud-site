@@ -6,12 +6,31 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import pytest
 
+from portown import owns_port
+
 ROOT = Path(__file__).resolve().parent.parent
 LEAD = {'type': 'rent', 'subject': 'Екскаватор JCB JS220LC', 'method': 'phone', 'contact': '067 123 45 67', 'hours': '16'}
 
 
 def _port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
+
+
+PROBE_SOURCE = '127.0.0.2'
+
+
+def _health_probe(port):
+    """Готовність сервера — з ОКРЕМОЇ адреси (Т6, 15.12): проба з 127.0.0.1 займала місце під стелею з'єднань того
+    самого клієнта, що його потім міряє тест; r.read() повертається за Content-Length, ще до того, як сервер звільнить
+    місце, — тож навіть «до EOF» лишало вікно (CI: 1/100 після #218). Проба з 127.0.0.2 — інша ідентичність, стелю
+    тестованого клієнта не чіпає взагалі. Читає до справжнього EOF; будь-яка відповідь HTTP = сервер піднявся."""
+    with socket.create_connection(('127.0.0.1', port), timeout=.5, source_address=(PROBE_SOURCE, 0)) as c:
+        c.sendall(b'GET /api/health HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n')
+        data = b''
+        while chunk := c.recv(4096):
+            data += chunk
+    if not data.startswith(b'HTTP/1.'):
+        raise OSError('не HTTP-відповідь')
 
 
 class Srv:
@@ -33,11 +52,13 @@ class Srv:
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline and self.p.poll() is None:
                 try:
-                    urllib.request.urlopen(self.base + '/api/health', timeout=.5); return
-                except urllib.error.HTTPError:      # сервер відповів (напр. 503 здоров'я) — піднявся
-                    return
-                except Exception:  # noqa: BLE001
+                    _health_probe(self.port)
+                except OSError:
                     time.sleep(.05)
+                    continue
+                if owns_port(self.p.pid, self.port):                    # відповів саме наш процес, не сусід на порту
+                    return
+                time.sleep(.05)
             tail = Path(self.stderr_path).read_text(encoding='utf-8', errors='replace')[-1500:]
             if self.p.poll() is not None and 'Address already in use' in tail and attempt == 1:
                 self.port = _port(); self.base = f'http://127.0.0.1:{self.port}'; e['PORT'] = str(self.port)

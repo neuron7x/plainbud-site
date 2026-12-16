@@ -291,11 +291,11 @@
   /* ───── СПОКІЙ ПЕРИФЕРІЇ (аудит п.50): декоративний цикл поза в'юпортом — на паузі (CSS [data-off]) ───── */
   if ('IntersectionObserver' in window) {
     const loopIO = new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-off', !e.isIntersecting)), { rootMargin: '-8% 0px' });   // смуга 8 % біля краю кадру — ще «поза»: край контейнера видно, а маяків у ньому ні
-    $$('.hero, .wave, #geoMap, main > .on-deep, main > .on-light').forEach(n => loopIO.observe(n));
+    $$('.hero, .wave, main > .on-deep, main > .on-light').forEach(n => loopIO.observe(n));
   }
   /* JS_NOTES §2 */
   const typingField = t => t && t.matches && t.matches('form :is(input, select, textarea)');
-  const setTyping = on => { doc.toggleAttribute('data-typing', on); $$('.hero, .wave, #geoMap').forEach(n => n.toggleAttribute('data-calm', on)); };
+  const setTyping = on => { doc.toggleAttribute('data-typing', on); $$('.hero, .wave').forEach(n => n.toggleAttribute('data-calm', on)); };
   document.addEventListener('focusin', e => { if (typingField(e.target)) setTyping(true); });
   document.addEventListener('focusout', e => { if (typingField(e.target)) setTyping(false); });
 
@@ -749,15 +749,6 @@
       showMachine();
       openBrief();
     });
-    $('#geoInfo').addEventListener('click', event => {
-      const button = event.target.closest('.geo__calc');
-      if (!button) return;
-      const city = button.dataset.city;
-      const km = button.dataset.km;
-      place.value = city;
-      route = km ? { city, text: `Орієнтир маршруту ${D.routes.from} → ${city}: ${fmt(Number(km))} км` } : null;
-      openBrief();
-    });
     place.addEventListener('input', () => { route = null; });
     brief.addEventListener('submit', event => {
       event.preventDefault();
@@ -802,136 +793,6 @@
       el('figcaption', null, el('b', null, p.t), el('span', null, p.s))))));
     $$('#reel .proof-card').forEach(watchVideo);
   }
-  /* назви областей поза зоною виїзду — українською (у SVG-джерелі вони англійською, аудит п.41) */
-  const OBL_UA = { 'Autonomous Republic of Crimea': 'Автономна Республіка Крим', 'Sevastopol': 'Севастополь', 'Chernivtsi Oblast': 'Чернівецька область',
-    'Donetsk Oblast': 'Донецька область', 'Ivano-Frankivsk Oblast': 'Івано-Франківська область', 'Kherson Oblast': 'Херсонська область',
-    'Khmelnytskyi Oblast': 'Хмельницька область', 'Luhansk Oblast': 'Луганська область', 'Lviv Oblast': 'Львівська область',
-    'Mykolaiv Oblast': 'Миколаївська область', 'Odessa Oblast': 'Одеська область', 'Rivne Oblast': 'Рівненська область', 'Sumy Oblast': 'Сумська область',
-    'Ternopil Oblast': 'Тернопільська область', 'Vinnytsia Oblast': 'Вінницька область', 'Volyn Oblast': 'Волинська область', 'Zakarpattia Oblast': 'Закарпатська область' };
-  const geoIndex = {};
-  const geoBand = (ua, home, R) => (ua === home ? '0' : !R[ua] ? '' : String(R[ua].km <= 200 ? 1 : R[ua].km <= 250 ? 2 : R[ua].km <= 350 ? 3 : 4));
-  function renderGeo() {
-    const home = 'Полтавська', svg = $('#geoMap svg');
-    const list = $('#geoList');
-    const R = (D.routes && D.routes.to) || {};
-    // за відстанню від бази; пояс відстані (0 — база) кодує колір на карті, у списку й легенді
-    const km = r => (r === home ? -1 : R[r] ? R[r].km : Infinity);
-    const regions = D.regions.slice().sort((a, b) => km(a) - km(b));
-    fill(list, regions.map((r, i) => el('li', { class: r === home ? 'rv home' : 'rv', 'data-band': geoBand(r, home, R), style: { '--d': `${i * 50}ms` } },
-      el('button', { class: 'geo__pick', type: 'button', 'data-ua': r, 'aria-pressed': 'false', 'aria-controls': 'geoInfo' },
-        el('b', null, `${r} область`), el('span', null, r === home ? 'база · Полтава' : R[r] ? [el('em', null, fmt(R[r].km)), ' км'] : 'за запитом')))));
-    if (!svg) return;
-    $('#geoMap').classList.add('rv');
-    const hov = $('#geoHover');
-    svg.addEventListener('pointerover', e => { const p = e.target.closest('.obl'); if (!p) return; hov.textContent = p.dataset.ua ? `${p.dataset.ua} область — ${p.dataset.ua === home ? 'база' : 'виїзд за погодженням'}` : `${OBL_UA[p.dataset.name] || 'Регіон'} — за запитом`; });
-    svg.addEventListener('pointerout', () => { hov.textContent = ''; });
-    initRoutes(svg, list, home);
-    /* JS_NOTES §4 */
-    const NS = 'http://www.w3.org/2000/svg';
-    const qlen = (x0, y0, x1, y1, qx, y2) => { let L = 0, px = x0, py = y0; for (let k = 1; k <= 24; k++) { const t = k / 24, u = 1 - t, x = u * u * x0 + 2 * u * t * x1 + t * t * qx, y = u * u * y0 + 2 * u * t * y1 + t * t * y2; L += Math.hypot(x - px, y - py); px = x; py = y; } return L; };
-    function mount(map) {
-      if (!map || !Array.isArray(map.regions) || svg.querySelector('.obl')) return;
-      const shapes = document.createDocumentFragment();
-      for (const r of map.regions) {
-        const p = document.createElementNS(NS, 'path');
-        p.setAttribute('class', r.served ? 'obl served' : 'obl'); p.setAttribute('d', r.d);
-        p.dataset.name = r.name; p.dataset.ua = r.ua;
-        if (r.ua === home) p.classList.add('home');
-        if (r.served) p.dataset.band = geoBand(r.ua, home, R);
-        shapes.appendChild(p);
-      }
-      svg.appendChild(shapes);
-      const homeR = map.regions.find(r => r.ua === home); if (!homeR) return;
-      const [hx, hy] = homeR.c;
-      const served = map.regions.filter(r => r.served && r.ua && r.ua !== home && r.name !== 'Kyiv');
-      const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'routes');
-      served.forEach((r, i) => {
-        const [x, y] = r.c, mx = (hx + x) / 2, my = (hy + y) / 2 - Math.abs(x - hx) * .18 - 14;
-        const path = document.createElementNS(NS, 'path');
-        path.setAttribute('d', `M${hx.toFixed(1)},${hy.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`);
-        path.setAttribute('class', 'route'); path.dataset.ua = r.ua; path.dataset.band = geoBand(r.ua, home, R);
-        path.style.setProperty('--len', qlen(hx, hy, mx, my, x, y).toFixed(1)); path.style.setProperty('--d', `${.2 + i * .12}s`);
-        g.appendChild(path);
-      });
-      const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('class', 'beacon-ring'); ring.setAttribute('cx', String(hx)); ring.setAttribute('cy', String(hy)); ring.setAttribute('r', '9');
-      const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('class', 'beacon'); dot.setAttribute('cx', String(hx)); dot.setAttribute('cy', String(hy)); dot.setAttribute('r', '6');
-      g.append(ring, dot); svg.appendChild(g);
-      map.regions.forEach(r => { if (r.ua && r.name !== 'Kyiv') geoIndex[r.ua] = r; });
-      svg.dataset.ready = '1';
-      svg.dispatchEvent(new Event('mapready'));             // вибір, зроблений до приходу контурів, застосовується до них
-    }
-    const load = () => D.geoMap ? mount(D.geoMap)
-      : fetch('media/map/oblasts.json', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(mount, () => { /* без карти лишається список областей */ });
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '150% 0px' });
-      io.observe($('#geoMap'));
-    } else load();
-  }
-
-  /* ───── МАРШРУТИ ───── */
-  function initRoutes(svg, list, home) {
-    const info = $('#geoInfo'), R = D.routes && D.routes.to; if (!info || !R) return;
-    const geo = info.closest('.geo');
-    // панель — під обраним рядком; мітка «місто · км» — на карті
-    const place = li => (li ? li.append(info) : list.after(info));
-    const mk = t => document.createElementNS('http://www.w3.org/2000/svg', t);   // атрибути — лише літеральні імена (tools/dom_sinks.py)
-    function mark(ua) {
-      const r = R[ua], reg = r && geoIndex[ua]; let g = svg.querySelector('.dest');
-      if (!reg) { if (g) g.remove(); return; }
-      if (!g) { g = svg.appendChild(mk('g')); g.setAttribute('class', 'dest'); }
-      g.dataset.band = geoBand(ua, home, R);
-      const [x, y] = reg.c, c = mk('circle'), t = mk('text');
-      c.setAttribute('cx', String(x)); c.setAttribute('cy', String(y)); c.setAttribute('r', '7');
-      t.setAttribute('x', String(x)); t.setAttribute('y', String(y - 16)); t.setAttribute('text-anchor', x > 820 ? 'end' : x < 180 ? 'start' : 'middle');
-      t.textContent = `${r.city} · ${fmt(r.km)} км`;
-      g.replaceChildren(c, t);
-    }
-    function bring(n) {
-      const b = n.getBoundingClientRect();
-      if (b.top < 80 || b.bottom > innerHeight - 80) n.scrollIntoView({ block: 'nearest', behavior: motion() ? 'smooth' : 'auto' });
-    }
-    function away(name) {
-      $$('.geo__pick', list).forEach(b => { b.setAttribute('aria-pressed', 'false'); b.parentNode.classList.remove('is-sel'); });
-      $$('.is-sel', svg).forEach(n => n.classList.remove('is-sel'));
-      geo.classList.remove('has-sel'); mark();
-      info.replaceChildren(el('p', { class: 'geo__leg' }, name), el('p', { class: 'geo__cost' }, 'Поза основною зоною. Вкажіть адресу — перевіримо подачу.'),
-        el('button', { class: 'btn btn--sm geo__calc', type: 'button', 'data-city': name }, 'Вказати область у запиті'));
-      place(); info.hidden = false; bring(info);
-    }
-    function pick(ua, fromMap) {
-      const r = R[ua], isHome = ua === home;
-      $$('.geo__pick', list).forEach(b => { const on = b.dataset.ua === ua; b.setAttribute('aria-pressed', String(on)); b.parentNode.classList.toggle('is-sel', on); });
-      $$('.route', svg).forEach(p => p.classList.toggle('is-sel', p.dataset.ua === ua));
-      $$('.obl', svg).forEach(p => p.classList.toggle('is-sel', p.dataset.ua === ua));
-      const rt = svg.querySelector('.routes'); if (rt) $$('.obl.is-sel', svg).forEach(n => svg.insertBefore(n, rt));   // поверх сусідів
-      geo.classList.toggle('has-sel', !!r);
-      const kids = [];
-      if (isHome) {
-        kids.push(el('p', { class: 'geo__leg' }, 'Полтава · база'),
-          el('p', { class: 'geo__cost' }, 'Можливість виїзду та вартість подачі погоджуємо за адресою.'),
-          el('button', { class: 'btn btn--sm geo__calc', type: 'button', 'data-city': D.routes.from }, 'Використати місто в запиті'));
-      } else if (r) {
-        kids.push(el('p', { class: 'geo__leg' }, `${D.routes.from} → ${r.city}`),
-          el('p', { class: 'geo__km' }, [el('b', null, fmt(r.km)), ' км дорогою']),
-          el('p', { class: 'geo__cost' }, 'Орієнтир до міста. Маршрут до об’єкта та вартість подачі погоджуємо за адресою.'),
-          el('button', { class: 'btn btn--sm geo__calc', type: 'button', 'data-city': r.city, 'data-km': String(r.km) }, 'Використати місто в запиті'),
-          el('p', { class: 'geo__src' }, `Відстань: ${D.routes.source}, ${D.routes.date.split('-').reverse().join('.')}.`));
-      }
-      info.replaceChildren(...kids);
-      info.hidden = false;
-      mark(ua);
-      const b = $(`.geo__pick[data-ua="${ua}"]`, list);
-      place(b && b.parentNode); if (fromMap) bring(b || info);
-    }
-    list.addEventListener('click', e => { const b = e.target.closest('.geo__pick'); if (b) pick(b.dataset.ua); });
-    svg.addEventListener('mapready', () => { const b = $('.geo__pick[aria-pressed="true"]', list); if (b) pick(b.dataset.ua); });
-    svg.addEventListener('click', e => {
-      const p = e.target.closest('.obl'), ua = p && p.dataset.ua;
-      if (ua && (R[ua] || ua === home)) pick(ua, true); else if (p && !p.classList.contains('served')) away(OBL_UA[p.dataset.name] || 'Область');
-    });
-  }
-
-  /* External links from configuration: https only, parsed by the platform, not by a prefix check. */
   function httpsUrl(value) {
     try { const u = new URL(String(value)); return u.protocol === 'https:' && !/["'<>\s]/.test(String(value)) ? u.href : null; } catch { return null; }
   }
@@ -1173,7 +1034,10 @@
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if ($('#send').disabled) return;
-    const p = payload(); const err = validate(p);
+    // «Передзвоніть мені»: досить контакту; тема — сигнал диспетчеру, решту уточнить телефоном.
+    const quick = !!e.submitter && e.submitter.id === 'sendQuick';
+    const p = payload(); if (quick && p.subject.length < 2) p.subject = 'Передзвоніть мені';
+    const err = validate(p);
     ['subject', 'hours', 'km', 'date', 'contact', 'comment'].forEach(k => setErr(k, err[k]));
     msg.classList.remove('is-on');
     if (Object.keys(err).length) { const first = form.querySelector('.is-err input, .is-err textarea'); if (first) first.focus(); return; }
@@ -1182,7 +1046,7 @@
       return;
     }
     const h = JSON.stringify(p);
-    const btn = $('#send'); btn.disabled = true; btn.textContent = 'Надсилаю…';
+    const btn = quick ? $('#sendQuick') : $('#send'), label = quick ? 'Передзвоніть мені' : 'Надіслати заявку'; btn.disabled = true; btn.textContent = 'Надсилаю…';
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort(), 15000);
     try {
@@ -1204,7 +1068,7 @@
       else { msg.textContent = 'Сервер не прийняв заявку. Спробуйте ще раз або зателефонуйте — номери поруч.'; msg.classList.add('is-on'); }
     } catch {
       showLeadFallback(p);
-    } finally { clearTimeout(deadline); btn.disabled = false; btn.textContent = 'Надіслати заявку'; }
+    } finally { clearTimeout(deadline); btn.disabled = false; btn.textContent = label; }
   });
   if (offlineLead) {
     $('#requestLeadDescription').textContent = 'Підготуйте текст заявки та повідомте деталі диспетчеру.';
@@ -1215,6 +1079,7 @@
     $('#fallbackDetail').textContent = 'Скопіюйте текст або зателефонуйте диспетчеру.';
   }
   $('#send').disabled = false;
+  $('#sendQuick').disabled = false;
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {
     const t = $('#fbText').textContent; const b = $('#fbCopy');
@@ -1276,7 +1141,8 @@
     e.preventDefault();
     navigateTo('#zapyt');
     if (b.hasAttribute('data-request-nav')) {
-      focusRequest(form.hidden ? (done.classList.contains('is-on') ? done : fallback) : subject);
+      // Нижня панель телефону веде одразу до поля номера («Передзвоніть мені»), решта входів — до теми.
+      focusRequest(form.hidden ? (done.classList.contains('is-on') ? done : fallback) : (b.dataset.focus === 'contact' ? contact : subject));
       return;
     }
     if (!$('#send').disabled) {
@@ -1438,7 +1304,7 @@
   function start() {
     profile();
     applyTheme(doc.dataset.theme);
-    renderPark(); renderJobs(); renderBrief(); renderMats(); renderProof(); renderCine(); renderGeo(); loadBusiness();
+    renderPark(); renderJobs(); renderBrief(); renderMats(); renderProof(); renderCine(); loadBusiness();
     doc.classList.add('reveal-ready');   // клас кореня — до виміру: його інвалідація зливається з єдиним перерахунком старту
     reveal();
     measure(); lastY = sy; beltPos = sy; render();

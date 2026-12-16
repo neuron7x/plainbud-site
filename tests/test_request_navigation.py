@@ -11,7 +11,7 @@ def test_request_subject_is_visible_at_the_moment_it_receives_focus(page_factory
     page = page_factory(width, height, mobile=entry != "hero")
     page.evaluate("""() => {
       document.addEventListener('focusin', event => {
-        if (event.target.id !== 'subject') return;
+        if (event.target.id !== 'subject' && event.target.id !== 'contact') return;
         const {top, bottom} = event.target.getBoundingClientRect();
         const style = getComputedStyle(document.documentElement);
         window.requestLanding = {
@@ -33,7 +33,8 @@ def test_request_subject_is_visible_at_the_moment_it_receives_focus(page_factory
     landing = page.evaluate("window.requestLanding")
     assert landing is not None
     assert landing["usableTop"] <= landing["top"] < landing["bottom"] <= landing["usableBottom"], landing
-    expect(page.locator("#subject")).to_be_focused()
+    # Нижня панель телефону — «Передзвоніть мені»: фокус на номері; інші входи — на темі.
+    expect(page.locator("#contact" if entry == "dock" else "#subject")).to_be_focused()
     assert page.url.endswith("#zapyt")
     if entry == "menu":
         expect(page.locator("#menu")).to_be_hidden()

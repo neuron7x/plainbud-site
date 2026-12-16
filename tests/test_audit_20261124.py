@@ -11,25 +11,10 @@ def test_gauge_stops_sit_on_their_own_sections(page_factory):
     rows = pg.evaluate("""() => { const max = document.scrollingElement.scrollHeight - innerHeight;
       return [...document.querySelectorAll('.gauge__stops li')].map(li => { const id = li.firstElementChild.getAttribute('href').slice(1);
         return {id, top: parseFloat(li.style.top), want: Math.min(1, Math.max(0, document.getElementById(id).offsetTop / max)) * 100}; }) }""")
-    assert len(rows) == 8
+    assert len(rows) == 7                                                              # верх + 6 секцій (geo прибрано 15.12)
     for r in rows:
         assert abs(r['top'] - r['want']) < 0.05, r
 
-
-def test_unserved_regions_are_named_in_ukrainian(page_factory):
-    pg = page_factory(1440, 900)
-    pg.evaluate("document.getElementById('geo').scrollIntoView({behavior:'instant'})")
-    pg.locator('#geoMap svg[data-ready="1"]').wait_for(state='attached')    # контури — ліниві дані
-    names = pg.evaluate("[...document.querySelectorAll('#geoMap .obl:not([data-ua=\"\"])')].length")
-    assert names >= 9
-    seen = []
-    for name in ['Kherson Oblast', 'Lviv Oblast', 'Autonomous Republic of Crimea']:
-        pg.locator(f'#geoMap .obl[data-name="{name}"]').first.dispatch_event('pointerover')
-        text = pg.locator('#geoHover').text_content()
-        seen.append(text)
-        assert not any(c.isascii() and c.isalpha() for c in text), text   # жодної латиниці
-        assert text.endswith('— за запитом'), text
-    assert seen[0].startswith('Херсонська') and seen[2].startswith('Автономна Республіка Крим'), seen
 
 
 def test_road_roller_is_kotok(page_factory):

@@ -12,6 +12,9 @@ def test_catalog_preserves_counts_and_discloses_contractual_pricing(page_factory
     expect(page.locator(".hero__stats li").first).to_have_text(
         re.compile(rf'{data["positions"]}\s*позиції')
     )
+    expect(page.locator(".hero__stats li").nth(3)).to_have_text(              # 4-й показник героя = дані каталогу, не цифра в розмітці
+        re.compile(rf'{data["categories"]}\s*категорій')
+    )
     expect(page.locator("#tekhnika h2")).to_have_text(
         re.compile(rf'{data["positions"]} позиції\s*у {data["categories"]} категоріях')
     )
@@ -19,12 +22,3 @@ def test_catalog_preserves_counts_and_discloses_contractual_pricing(page_factory
     expect(page.locator("#materialy .tile__doc").first).to_contain_text("У каталозі:")
     expect(page.locator("#materialy .mats__note")).to_contain_text("для конкретної партії")
     assert not re.search(r"\d[\d\s.,]*грн", page.locator("main").inner_text(), re.IGNORECASE)
-
-
-def test_route_preserves_reference_distance_without_publishable_tariff(page_factory):
-    page = page_factory(reduced=True)
-    page.locator('#geoList [data-ua="Харківська"]').click()
-    panel = page.locator("#geoInfo")
-    expected = page.evaluate("PBT.routes.to['Харківська'].km")
-    expect(panel).to_contain_text(f"{expected} км")
-    assert "грн" not in panel.inner_text().lower()

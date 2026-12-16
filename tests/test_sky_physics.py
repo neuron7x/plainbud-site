@@ -37,7 +37,8 @@ def test_sky_is_bluer_at_zenith_than_at_horizon_and_at_noon_than_in_evening():
         blues = [s['blue'] for s in m['stops']]
         assert blues == sorted(blues, reverse=True), (m['sec'], blues)   # від зеніту до обрію синя складова лише спадає
         assert 235 <= m['stops'][0]['hue'] <= 275, m                      # зеніт — синій сектор OKLab
-    assert by['cina']['stops'][0]['blue'] > by['materialy']['stops'][0]['blue'] > by['geo']['stops'][0]['blue']
+    assert by['cina']['stops'][0]['blue'] > by['materialy']['stops'][0]['blue'] > by['roboty']['stops'][0]['blue']   # полудень > 16:00 > 7:00
+    assert 'geo' not in by                                                # вечірню секцію «Де працюємо» прибрано 15.12
 
 
 def test_water_saturates_and_loses_red_with_depth():
@@ -61,7 +62,7 @@ def test_every_text_role_is_readable_on_every_generated_stop():
     p = sky.palette()
     assert sky.audit(p) == []
     surfaces = [s['hex'] for m in p['moments'] for s in m['stops']] + [x['hex'] for x in p['water'] if x['role'] in ('ice-0', 'ice', 'ice-2', 'pool')]
-    assert len(surfaces) == 20
+    assert len(surfaces) == 16                                            # 3 моменти дня × 4 стопи + 4 поверхні води (вечірню секцію geo прибрано)
     for surface in surfaces:
         for name, colour in sky.TEXT.items():
             assert sky.contrast(colour, surface) >= (3.0 if name == 'accent' else 4.5), (name, surface)

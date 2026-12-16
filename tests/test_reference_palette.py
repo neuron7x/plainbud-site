@@ -73,10 +73,8 @@ def test_css_block_is_exactly_what_the_generator_writes():
 # Гусениця — фірмове золото логотипа й сира сталь за рішенням власника 09.12.2026 (вечір; скасовує синю гаму 02.12):
 # її кольори стереже tests/test_crawler_track.py::test_track_is_plainbud_gold_and_raw_steel_without_blue.
 # Зірочка — сталь із бронзою: tests/test_sprocket.py::test_sprocket_is_steel_with_bronze_hub_and_no_blue
-# Карта й список «Де працюємо» — шкала поясів відстані за рішенням власника 10.12.2026 («кольори різні, не тільки синій»):
-# її стереже tests/test_geo_section.py::test_distance_bands_colour_map_list_and_legend_consistently
 SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.gauge,.gauge *,.brand,.brand *,'
-        '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *,.track,.track *,#geoMap *,#geoList li,#geoList li *')
+        '.logo-hero,.logo-hero *,.s-cine .cine__stage,.s-cine .cine__stage *,.track,.track *')
 
 # стан помилки форми: лише текст помилки й рамка поля з aria-invalid можуть бути червоними, і лише світлим коралом
 # (OKLab h 15…40°, C ≥ 0,08, L ≥ 0,7: --r-err #FF8F85 — L 0,768, C 0,137, h 26°); темний #B42318 (L 0,50) — порушення
@@ -209,7 +207,12 @@ def test_page_and_headings_use_the_reference_roles_and_onest(page_factory):
     # світлість, контраст на найсвітлішій поверхні 4,5 → 4,7); контур бере саме чинну роль, а не сирий зразок
     hi = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r-accent-hi').trim()")
     assert hi.upper() == '#6DACF9' and ref.contrast(hi, max((r[k] for k in ref.SURFACES), key=lambda h: ref.contrast('#000000', h))) >= 4.5
-    assert span[1] == rgb(hi) and span[2] == 0, span                     # суцільна заливка акцентом, без контуру
+    # 15.12.2026 наказ PI (через А): контраст ≥ 4,5 для БУДЬ-ЯКОГО тексту за пікселями (tools/text_contrast.py). Роль
+    # accent-hi на сяйві секцій давала 3,3:1 (телефон «Кадри», «Ціна») — рядок заголовка бере світлішу роль accent-head
+    # #A9D0FF (той самий синій сектор, вища світлість); accent-hi лишається для решти акцентів. Суцільна заливка — як 11.12.
+    head = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--r-accent-head').trim()")
+    assert head.upper() == '#A9D0FF' and ref.contrast(head, max((r[k] for k in ref.SURFACES), key=lambda h: ref.contrast('#000000', h))) >= 4.5
+    assert span[1] == rgb(head) and span[2] == 0, span                   # суцільна заливка акцентом заголовка, без контуру
     assert page.evaluate("getComputedStyle(document.querySelector('#roboty h2')).fontFamily").startswith('Onest')
     assert page.evaluate("getComputedStyle(document.body).fontFamily").startswith('Onest')
     assert page.evaluate("document.fonts.check('800 40px Onest') && document.fonts.check('400 16px Onest')")
