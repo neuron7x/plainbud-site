@@ -66,7 +66,7 @@ def vmaf(dist, ref, log):
     models = 'version=vmaf_v0.6.1\\:name=vmaf|version=vmaf_v0.6.1neg\\:name=vmaf_neg'
     # Кадр до кадру за НОМЕРОМ, не за міткою часу: MKV/WebM (мс) і MP4 (точні) інакше розходяться — прогін 1 дав
     # H.264 p1 ≈ 4 при 33 Мбіт/с (зсунуті пари), тоді як VP9/AV1 у тому ж контейнері, що й еталон, — ні.
-    graph = ('[0:v]format=yuv420p10le,setpts=N/30/TB[d];[1:v]format=yuv420p10le,setpts=N/30/TB[r];'
+    graph = ('[0:v]format=yuv420p10le,settb=1/30,setpts=N[d];[1:v]format=yuv420p10le,settb=1/30,setpts=N[r];'
              f"[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:model='{models}':feature='name=float_ssim|name=cambi'")
     run(FF + ['-i', str(dist), '-i', str(ref), '-lavfi', graph, '-f', 'null', '-'])
     per = json.loads(Path(log).read_text())['frames']

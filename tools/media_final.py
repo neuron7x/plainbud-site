@@ -45,8 +45,8 @@ def frames(path):
 def pick_loop(master, n):
     """k у вікні WIN, SSIM(кадр k, кадр 0) максимальний (проксі 640 px)."""
     lo, hi = int(WIN[0] * FPS), min(int(WIN[1] * FPS), n - 1)
-    graph = (f"[0:v]scale=640:-2,setpts=N/{FPS}/TB,split[a][b];[a]trim=start_frame={lo}:end_frame={hi + 1},setpts=N/{FPS}/TB[c];"
-             f"[b]trim=end_frame=1,loop=loop={hi - lo}:size=1:start=0,setpts=N/{FPS}/TB[z];[c][z]ssim=stats_file=-")
+    graph = (f"[0:v]scale=640:-2,settb=1/{FPS},setpts=N,split[a][b];[a]trim=start_frame={lo}:end_frame={hi + 1},settb=1/{FPS},setpts=N[c];"
+             f"[b]trim=end_frame=1,loop=loop={hi - lo}:size=1:start=0,settb=1/{FPS},setpts=N[z];[c][z]ssim=stats_file=-")
     out = run(FF + ['-i', str(master), '-filter_complex', graph, '-f', 'null', '-']).stdout
     vals = [float(x.split('All:')[1].split()[0]) for x in out.splitlines() if 'All:' in x]
     best = max(range(len(vals)), key=vals.__getitem__)
@@ -61,16 +61,16 @@ def ydif(path):
 
 def seam_ydif(path, n):
     """YDIF переходу «останній кадр → перший» (як у циклі плеєра)."""
-    graph = (f"[0:v]setpts=N/{FPS}/TB,split[a][b];[a]trim=start_frame={n - 1}:end_frame={n},setpts=N/{FPS}/TB[l];"
-             f"[b]trim=end_frame=1,setpts=N/{FPS}/TB[f];[l][f]concat=n=2:v=1,signalstats,"
+    graph = (f"[0:v]settb=1/{FPS},setpts=N,split[a][b];[a]trim=start_frame={n - 1}:end_frame={n},settb=1/{FPS},setpts=N[l];"
+             f"[b]trim=end_frame=1,settb=1/{FPS},setpts=N[f];[l][f]concat=n=2:v=1,signalstats,"
              "metadata=print:key=lavfi.signalstats.YDIF:file=-")
     out = run(FF + ['-i', str(path), '-filter_complex', graph, '-f', 'null', '-']).stdout
     return [float(x.split('=')[1]) for x in out.splitlines() if 'YDIF=' in x][-1]
 
 
 def pair_ssim(path, i, j):
-    graph = (f"[0:v]setpts=N/{FPS}/TB,split[a][b];[a]trim=start_frame={i}:end_frame={i + 1},setpts=N/{FPS}/TB[x];"
-             f"[b]trim=start_frame={j}:end_frame={j + 1},setpts=N/{FPS}/TB[y];[x][y]ssim=stats_file=-")
+    graph = (f"[0:v]settb=1/{FPS},setpts=N,split[a][b];[a]trim=start_frame={i}:end_frame={i + 1},settb=1/{FPS},setpts=N[x];"
+             f"[b]trim=start_frame={j}:end_frame={j + 1},settb=1/{FPS},setpts=N[y];[x][y]ssim=stats_file=-")
     out = run(FF + ['-i', str(path), '-filter_complex', graph, '-f', 'null', '-']).stdout
     return float(out.split('All:')[1].split()[0])
 
@@ -89,14 +89,14 @@ def seam_stats(path):
 
 def source(master, w, h, k, fade, out, denoise=True):
     """Цикл 0..k-1 (+ кросфейд кадрів k..k+m у початок) → ціль → часовий денойз → FFV1 10 біт."""
-    base = f'zscale={w}:{h}:filter=lanczos:{ZIN},format=yuv420p10le,setpts=N/{FPS}/TB'
+    base = f'zscale={w}:{h}:filter=lanczos:{ZIN},format=yuv420p10le,settb=1/{FPS},setpts=N'
     if fade:
         m = int(fade * FPS)
-        graph = (f"[0:v]{base},split=3[s1][s2][s3];[s1]trim=start_frame={k}:end_frame={k + m},setpts=N/{FPS}/TB[tail];"
-                 f"[s2]trim=end_frame={m},setpts=N/{FPS}/TB[head];[s3]trim=start_frame={m}:end_frame={k},setpts=N/{FPS}/TB[rest];"
+        graph = (f"[0:v]{base},split=3[s1][s2][s3];[s1]trim=start_frame={k}:end_frame={k + m},settb=1/{FPS},setpts=N[tail];"
+                 f"[s2]trim=end_frame={m},settb=1/{FPS},setpts=N[head];[s3]trim=start_frame={m}:end_frame={k},settb=1/{FPS},setpts=N[rest];"
                  f"[tail][head]xfade=transition=fade:duration={fade}:offset=0[seam];[seam][rest]concat=n=2:v=1")
     else:
-        graph = f"[0:v]{base},trim=end_frame={k},setpts=N/{FPS}/TB"
+        graph = f"[0:v]{base},trim=end_frame={k},settb=1/{FPS},setpts=N"
     if denoise:
         graph += ',hqdn3d=0:0:3:3'
     run(FF + ['-i', str(master), '-filter_complex', graph, '-c:v', 'ffv1', '-level', '3'] + COLOR + ['-an', str(out)])
@@ -121,7 +121,7 @@ def encode(src, codec, crf, n, out, preset):
 
 def measure(dist, ref, phone, log):
     neg = 'version=vmaf_v0.6.1neg\\:name=neg' + ('\\:enable_transform=true' if phone else '')   # як у media_grid (прогін 1b)
-    graph = (f'[0:v]format=yuv420p10le,setpts=N/{FPS}/TB[d];[1:v]format=yuv420p10le,setpts=N/{FPS}/TB[r];'
+    graph = (f'[0:v]format=yuv420p10le,settb=1/{FPS},setpts=N[d];[1:v]format=yuv420p10le,settb=1/{FPS},setpts=N[r];'
              f"[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:model='{neg}':feature='name=cambi'")
     run(FF + ['-i', str(dist), '-i', str(ref), '-lavfi', graph, '-f', 'null', '-'])
     per = json.loads(Path(log).read_text())['frames']
@@ -140,7 +140,7 @@ def passes(m):
 def rgb_frames(path, idx, w=160, h=90, transform=''):
     """Кадри idx як RGB24 (BT.709, limited → full) малого розміру — для ΔE2000."""
     sel = '+'.join(f'eq(n\\,{i})' for i in idx)
-    raw = subprocess.run(FF[:-1] + ['-i', str(path), '-vf', f"setpts=N/{FPS}/TB,{transform}select='{sel}',"
+    raw = subprocess.run(FF[:-1] + ['-i', str(path), '-vf', f"settb=1/{FPS},setpts=N,{transform}select='{sel}',"
                                     f'zscale={w}:{h}:{ZIN}:range=full,format=rgb24',
                                     '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], check=True, capture_output=True).stdout
     size = w * h * 3
@@ -231,8 +231,8 @@ def stills(master_scaled, final, n, fast, w, h, out_prefix):
     made = []
     for tag, i in (('стик-кінець', n - 1), ('стик-початок', 0), ('рух', fast)):
         o = Path(f'{out_prefix}-{tag}-f{i}.jpg')
-        graph = (f"[0:v]setpts=N/{FPS}/TB,select=eq(n\\,{i}),crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2,scale=iw*2:ih*2:flags=neighbor[a];"
-                 f"[1:v]setpts=N/{FPS}/TB,select=eq(n\\,{i}),crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2,scale=iw*2:ih*2:flags=neighbor[b];"
+        graph = (f"[0:v]settb=1/{FPS},setpts=N,select=eq(n\\,{i}),crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2,scale=iw*2:ih*2:flags=neighbor[a];"
+                 f"[1:v]settb=1/{FPS},setpts=N,select=eq(n\\,{i}),crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2,scale=iw*2:ih*2:flags=neighbor[b];"
                  f"[a][b]hstack,format=yuvj420p")
         r = subprocess.run(FF + ['-i', str(master_scaled), '-i', str(final), '-filter_complex', graph, '-frames:v', '1', '-q:v', '2',
                                  str(o)], capture_output=True)

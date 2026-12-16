@@ -70,7 +70,7 @@ def test_failed_stills_are_reported_not_silent_and_actions_does_not_open_prs():
 
 def test_vmaf_pairs_frames_by_index_not_by_container_timestamps():
     src = (ROOT / 'tools/media_grid.py').read_text(encoding='utf-8')
-    assert src.count('setpts=N/30/TB') == 2 and 'setpts=PTS-STARTPTS[d]' not in src
+    assert src.count('settb=1/30,setpts=N') == 2 and 'setpts=PTS-STARTPTS[d]' not in src
     assert "'-fps_mode', 'passthrough'" in src
 
 
