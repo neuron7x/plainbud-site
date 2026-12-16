@@ -29,7 +29,11 @@ FF = ['ffmpeg', '-v', 'error', '-y', '-nostdin']
 
 
 def run(cmd, **kw):
-    return subprocess.run(cmd, check=True, capture_output=True, text=True, **kw)
+    """Як check=True, але текст помилки ffmpeg — у винятку (прогін 2/1: «CalledProcessError» без причини)."""
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if r.returncode:
+        sys.exit(f'команда впала ({r.returncode}): {" ".join(map(str, cmd))[:300]}\n{r.stderr.strip()[-1500:]}')
+    return r
 
 
 def frames(path):
@@ -109,7 +113,9 @@ def encode(src, codec, crf, n, out, preset):
     else:
         cmd = ['-vf', 'zscale=dither=error_diffusion,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'film',
                '-crf', str(crf), '-x264-params', f'keyint={n}:min-keyint={n}:scenecut=0:aq-mode=3']
-    run(FF + ['-i', str(src)] + cmd + COLOR + ['-r', str(FPS), '-fps_mode', 'passthrough', '-movflags', '+faststart', '-an', str(out)])
+    # CFR рівно 30 (ворота 5): джерело FFV1/MKV має мітки в мс — cfr вирівнює їх без дублів/пропусків (кількість кадрів
+    # звіряється окремо); passthrough разом із -r суперечливі.
+    run(FF + ['-i', str(src)] + cmd + COLOR + ['-fps_mode', 'cfr', '-r', str(FPS), '-movflags', '+faststart', '-an', str(out)])
 
 
 def measure(dist, ref, phone, log):
@@ -259,7 +265,7 @@ def main(argv=None):
     best = None
     while lo <= hi:                                  # найбільший CRF, що досягає цілі (бісекція, preset 6 — пошук)
         mid = (lo + hi) // 2
-        probe = o.out / f'{tag}-probe.mkv'
+        probe = o.out / f'{tag}-probe.mp4'
         encode(src, o.codec, mid, n, probe, 6)
         m = measure(probe, src, phone, o.out / f'{tag}-probe.json')
         if passes(m):
