@@ -9,6 +9,10 @@ on:
         description: 'номер прогону (звіт docs/evidence/media-grid-run<N>.md)'
         required: true
         default: '1'
+      preview:
+        description: 'лише перегляд для PI (tools/media_preview.py): варіанти циклу/fps, MP4 ≤ 15 МБ'
+        type: boolean
+        default: false
 permissions:
   contents: write
   pull-requests: write
@@ -17,7 +21,42 @@ env:
   FFMPEG_SHA256: cf32b67a10069a2dd5f69a99248d871beb282b13c9d51c18244b0c06b88cb584
   ARCHIVE_SHA256: 01dbd5fa84240b16f5855551e6b7a312904fdf0d446d9c5e493fd1533317f98e
 jobs:
+  preview:
+    if: inputs.preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: ffmpeg (закріплений sha256)
+        run: |
+          curl -fsSL -o /tmp/ff.tar.xz "$FFMPEG_URL"
+          echo "$FFMPEG_SHA256  /tmp/ff.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+          echo /tmp/ff/bin >> "$GITHUB_PATH"
+      - name: майстри (розшифрування; ключ не друкується)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MEDIA_KEY: ${{ secrets.MEDIA_KEY }}
+        run: |
+          set +x
+          gh release download media-masters-1 --repo "$GITHUB_REPOSITORY" --pattern 'masters-1.tar.gpg' --dir /tmp
+          echo "$ARCHIVE_SHA256  /tmp/masters-1.tar.gpg" | sha256sum -c -
+          mkdir -p /tmp/m && printf '%s' "$MEDIA_KEY" > /tmp/m/.k && chmod 600 /tmp/m/.k
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file /tmp/m/.k --decrypt /tmp/masters-1.tar.gpg | tar -xf - -C /tmp/m
+          rm -f /tmp/m/.k /tmp/masters-1.tar.gpg
+          (cd /tmp/m/uhd && sha256sum -c ../SHA256SUMS.uhd --quiet) && (cd /tmp/m/field && sha256sum -c ../SHA256SUMS.field --quiet)
+      - name: перегляд
+        run: |
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          python3 tools/media_preview.py --uhd /tmp/m/uhd --field /tmp/m/field --out /tmp/preview
+          rm -rf /tmp/m
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: media-preview-${{ inputs.run }}
+          path: /tmp/preview/*.mp4
+          retention-days: 30
   grid:
+    if: ${{ !inputs.preview }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -57,7 +96,7 @@ jobs:
           retention-days: 30
   report:
     needs: grid
-    if: always()
+    if: ${{ always() && !inputs.preview }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
