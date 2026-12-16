@@ -59,6 +59,10 @@ def test_security_header_values_exact(srv):
         assert h['X-Content-Type-Options'] == 'nosniff' and h['X-Frame-Options'] == 'DENY', path
     for path in ('/api/health', '/api/config'):
         assert _headers(s.base, path)[1]['Cache-Control'] == 'no-store', path
+    for path in ('/karta/', '/karta', '/karta/index.html'):   # геолокація — лише сторінці заявки на карті («Я тут»)
+        assert _headers(s.base, path)[1]['Permissions-Policy'] == 'camera=(), microphone=(), geolocation=(self)', path
+    for path in ('/karta/../', '/js/karta.js', '/privacy/'):
+        assert _headers(s.base, path)[1]['Permissions-Policy'] == 'camera=(), microphone=(), geolocation=()', path
     code, j = _lead(s, 'k-hdr-0000001')
     assert code == 201
 

@@ -96,6 +96,23 @@ async function setPoint(role, lat, lon, name) {
   } catch { /* без геокодера лишаємо назву/координату; місце доповнить диспетчер */ }
   updateNote();
 }
+/* ── «Я тут»: місце бере сам телефон; координата лише в заявку, нікуди більше ── */
+const here = $('ktHere');
+if ('geolocation' in navigator) {
+  here.hidden = false;
+  here.addEventListener('click', () => {
+    here.disabled = true; here.textContent = 'Визначаємо…';
+    const finish = text => { here.disabled = false; here.textContent = 'Я на об’єкті — взяти моє місце'; if (text) $('ktFunnelNote').textContent = text; };
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { latitude: lat, longitude: lon } = pos.coords;
+      if (!(lat >= 44.0 && lat <= 52.4 && lon >= 22.0 && lon <= 40.3)) { finish('Ви поза Україною — торкніться карти, щоб указати об’єкт.'); return; }
+      setRole('to');
+      map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 13) });
+      setPoint('to', lat, lon);
+      finish('');
+    }, () => finish('Не вдалося визначити місце — торкніться карти або знайдіть місто.'), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+}
 map.on('click', e => { if (!e.originalEvent.defaultPrevented) setPoint(state.role, e.lngLat.lat, e.lngLat.lng); });
 
 /* ── пошук поселення ── */
