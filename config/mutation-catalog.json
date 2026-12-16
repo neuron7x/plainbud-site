@@ -1915,6 +1915,21 @@
    "note": "Злитий, але не встановлений юніт plainbud-* мовчить — нагляд/видалення «є» лише в репо."
   },
   {
+   "id": "M-HOME-map-entry-gone",
+   "task": "HOME-MAP.T",
+   "edits": [
+    {
+     "file": "web/index.html",
+     "find": "<a class=\"btn btn--ghost\" href=\"karta/\">Показати на карті</a>",
+     "replace": "<a class=\"btn btn--ghost\" href=\"#cina\">Запросити кошторис</a>"
+    }
+   ],
+   "oracle": [
+    "tests/test_production_design.py::test_first_screen_on_a_phone_offers_the_map_request_in_one_tap"
+   ],
+   "note": "Вхід у заявку на карті знову схований у меню — клієнт на телефоні карту не знаходить."
+  },
+  {
    "id": "M-KARTA-SHEET-unknown-roads-silent",
    "task": "KARTA-SHEET",
    "edits": [
