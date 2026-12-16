@@ -637,7 +637,7 @@ class Handler(SimpleHTTPRequestHandler):
         body = self._gz_cache.get(key)
         if body is None:
             with open(path, 'rb') as f:
-                body = gzip.compress(f.read(), 6, mtime=0)
+                body = gzip.compress(f.read(), 9, mtime=0)   # статика: стискаємо раз на (шлях, mtime, розмір) — рівень 9 дешевий, −0,7 КБ критичного
             self._gz_cache.clear() if len(self._gz_cache) > 256 else None
             self._gz_cache[key] = body
         etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}-gz"'

@@ -1870,6 +1870,21 @@
    "note": "Межа trace лишається типовою: лист маршруту понад 1000 км не будується."
   },
   {
+   "id": "M-GZIP-level-6",
+   "task": "WEIGHT.T",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "body = gzip.compress(f.read(), 9, mtime=0)",
+     "replace": "body = gzip.compress(f.read(), 6, mtime=0)"
+    }
+   ],
+   "oracle": [
+    "tests/test_api.py::test_static_gzip_uses_maximum_level_for_the_critical_path"
+   ],
+   "note": "Статика знову стискається рівнем 6 — +0,7 КБ критичного шляху на кожному відкритті."
+  },
+  {
    "id": "M-HEALTH-units-drift-silent",
    "task": "OPS-UNITS-DRIFT",
    "edits": [
