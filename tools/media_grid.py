@@ -51,7 +51,8 @@ def frames(path):
 def encode(src, codec, q, out):
     if codec == 'x264':
         run(FF + ['-i', str(src), '-vf', 'zscale=dither=error_diffusion,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow',
-                  '-tune', 'film', '-crf', str(q), '-x264-params', 'aq-mode=3', '-movflags', '+faststart', '-an', str(out)])
+                  '-tune', 'film', '-crf', str(q), '-x264-params', 'aq-mode=3', '-fps_mode', 'passthrough', '-movflags', '+faststart',
+                  '-an', str(out)])
     elif codec == 'av1':
         run(FF + ['-i', str(src), '-pix_fmt', 'yuv420p10le', '-c:v', 'libsvtav1', '-preset', '5', '-crf', str(q),
                   '-g', '240', '-an', str(out)])
@@ -63,7 +64,9 @@ def encode(src, codec, q, out):
 def vmaf(dist, ref, log):
     """VMAF v0.6.1 і NEG (без «виграшу» від підрізкості), float_ssim, CAMBI (смуги: 0 — немає, ≈5 — помітно) по кадрах."""
     models = 'version=vmaf_v0.6.1\\:name=vmaf|version=vmaf_v0.6.1neg\\:name=vmaf_neg'
-    graph = ('[0:v]format=yuv420p10le,setpts=PTS-STARTPTS[d];[1:v]format=yuv420p10le,setpts=PTS-STARTPTS[r];'
+    # Кадр до кадру за НОМЕРОМ, не за міткою часу: MKV/WebM (мс) і MP4 (точні) інакше розходяться — прогін 1 дав
+    # H.264 p1 ≈ 4 при 33 Мбіт/с (зсунуті пари), тоді як VP9/AV1 у тому ж контейнері, що й еталон, — ні.
+    graph = ('[0:v]format=yuv420p10le,setpts=N/30/TB[d];[1:v]format=yuv420p10le,setpts=N/30/TB[r];'
              f"[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:model='{models}':feature='name=float_ssim|name=cambi'")
     run(FF + ['-i', str(dist), '-i', str(ref), '-lavfi', graph, '-f', 'null', '-'])
     per = json.loads(Path(log).read_text())['frames']
@@ -100,10 +103,23 @@ def temporal(path, n):
     return {'gop_ratio_min': round(min(ratios), 3) if ratios else None, 'seam_ratio': round(seam, 3)}
 
 
+ALIGN_MIN = 0.7
+
+
+def img_ssim(a, b):
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-i', str(a), '-i', str(b), '-lavfi', '[0:v][1:v]ssim=stats_file=-',
+                          '-f', 'null', '-'], capture_output=True, text=True, check=True).stdout
+    return float(out.split('All:')[1].split()[0])
+
+
 def still(path, n, w, h, out):
+    """Стоп-кадр 1:1 (кроп центру) у JPEG. Невдача не валить метрики, а повертається як False — звіт її показує.
+    16.12 прогін 1: на картках mjpeg-енкодер відмовив («Error while opening encoder») — явний yuvj420p і перевірка,
+    що кадр справді вийшов."""
     cw, ch = min(w, 640), min(h, 640)
-    run(FF + ['-i', str(path), '-vf', f"select='eq(n\\,{n})',crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2", '-frames:v', '1', '-q:v', '2',
-              str(out)])
+    done = subprocess.run(FF + ['-i', str(path), '-vf', f"select='eq(n\\,{n})',crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2,format=yuvj420p",
+                                '-frames:v', '1', '-q:v', '2', str(out)], capture_output=True, text=True)
+    return done.returncode == 0 and out.is_file() and out.stat().st_size > 0
 
 
 def main(argv=None):
@@ -149,17 +165,26 @@ def main(argv=None):
                 chosen.append(i)
             if len(chosen) == 3:
                 break
+        chosen = [i for i in chosen if 0 <= i < n]
+        missing = []
         for i in chosen:
-            still(ref, i, w, h, o.out / f'{tag}-f{i}-еталон.jpg')
-            for name, path in candidates:
-                still(path, i, w, h, o.out / f'{tag}-f{i}-{name}.jpg')
-            if w <= 1280 and h <= 1280:            # «чесний 720p без SR»: оригінал, той самий проміжок
-                orig = o.out / f'{tag}-original.mp4'
-                if not orig.exists():
-                    run(FF + ['-ss', str(start), '-to', str(end), '-i', str(o.field / original), '-c:v', 'libx264', '-crf', '12',
-                              '-an', str(orig)])
-                still(orig, i, w, h, o.out / f'{tag}-f{i}-720-оригінал-без-SR.jpg')
-        report['sizes'].append({'size': f'{w}x{h}', 'frames': n, 'stills': chosen, 'rows': rows})
+            for name, path in [('еталон', ref), *candidates]:
+                if not still(path, i, w, h, o.out / f'{tag}-f{i}-{name}.jpg'):
+                    missing.append(f'f{i}-{name}')
+            # «Чесний 720p без SR»: оригінал того самого проміжку, масштабований до ЦІЛІ (lanczos) — той самий прямокутник,
+            # що в еталона; вирівнювання перевіряється (SSIM кропу з еталоном ≥ ALIGN_MIN), інакше кадр не йде у звіт
+            # (прогін 1, f102 hero-wide: інша ділянка й масштаб — порівняння 1:1 було невалідним).
+            orig = o.out / f'{tag}-original.mp4'
+            if not orig.exists():
+                run(FF + ['-ss', str(start), '-to', str(end), '-i', str(o.field / original), '-vf', f'scale={w}:{h}:flags=lanczos',
+                          '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '12', '-an', str(orig)])
+            shot, ref_shot = o.out / f'{tag}-f{i}-720-оригінал-без-SR.jpg', o.out / f'{tag}-f{i}-еталон.jpg'
+            if not still(orig, i, w, h, shot):
+                missing.append(f'f{i}-720-оригінал')
+            elif ref_shot.is_file() and img_ssim(shot, ref_shot) < ALIGN_MIN:
+                shot.unlink()
+                missing.append(f'f{i}-720-оригінал (не вирівняний з еталоном, SSIM < {ALIGN_MIN})')
+        report['sizes'].append({'size': f'{w}x{h}', 'frames': n, 'stills': chosen, 'stills_missing': missing, 'rows': rows})
         for f in o.out.glob(f'{tag}-ref.mkv'):
             f.unlink()                                  # еталон без втрат великий; майстри в артефактах не лишаються
     (o.out / f'{o.clip}.json').write_text(json.dumps(report, ensure_ascii=False, indent=1))

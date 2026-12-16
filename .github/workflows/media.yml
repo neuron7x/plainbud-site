@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: звіт і PR (без автозлиття)
+      - name: звіт у гілку (PR — вручну, без автозлиття)
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
@@ -73,4 +73,5 @@ jobs:
           git switch -c "media/grid-run$RUN-report"
           git add "docs/evidence/media-grid-run$RUN.md" && git commit -m "media: звіт сітки кодування, прогін $RUN"
           git push -u origin "media/grid-run$RUN-report"
-          gh pr create --title "media: звіт сітки кодування, прогін $RUN (без автозлиття)" --body-file "docs/evidence/media-grid-run$RUN.md" --draft
+          # Налаштування репозиторію не дозволяє Actions створювати PR (і не послаблюємо його) — PR відкриває агент/людина.
+          echo "звіт: гілка media/grid-run$RUN-report; PR — вручну, без автозлиття"

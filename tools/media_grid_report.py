@@ -26,7 +26,8 @@ def render(reports, run, artifacts):
     for rep in sorted(reports, key=lambda r: r['clip']):
         for s in rep['sizes']:
             rows = s['rows']
-            out += [f"## {rep['clip']} · {s['size']} · {s['frames']} кадрів · стоп-кадри {s['stills']}", '',
+            gone = f" · **стоп-кадрів не вийшло: {', '.join(s['stills_missing'])}**" if s.get('stills_missing') else ''
+            out += [f"## {rep['clip']} · {s['size']} · {s['frames']} кадрів · стоп-кадри {s['stills']}{gone}", '',
                     '| кандидат | VMAF сер. | p1 | мін | VMAF-NEG | SSIM | CAMBI сер./макс | GOP | стик | Мбіт/с | МБ |',
                     '|---|---|---|---|---|---|---|---|---|---|---|']
             for r in rows:
