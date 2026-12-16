@@ -130,15 +130,31 @@
     }
     return true;
   }
+  // Відео поза екраном довше RELEASE_MS звільняє декодер і буфер: Safari на iPhone має жорстку межу медіапам'яті.
+  // 16.12 (власник: «після паузи не вантажаться»): внизу сторінки трималось 8 декодованих відео, WebKit падав.
+  // Повернення до відео під'єднує його знову (постер видно весь цей час).
+  const RELEASE_MS = 8000, releaseTimers = new WeakMap();
+  function releaseVideo(v) {
+    v.pause(); v.removeAttribute('src'); v.replaceChildren(); v.load();
+    delete v.dataset.ready; delete v.dataset.rendition; delete v.dataset.clip;
+  }
+  function releaseLater(v, stillAway) {
+    clearTimeout(releaseTimers.get(v));
+    releaseTimers.set(v, setTimeout(() => { if (stillAway()) releaseVideo(v); }, RELEASE_MS));
+  }
   const visibleCards = new Set();
   const cardVideoVisibleRatio = .45;
   function syncCardVideo(card) {
     const v = $('video', card); if (!v) return;
     if (visibleCards.has(card) && videoAllowed() && attachVideo(v, v.dataset.video)) {
+      clearTimeout(releaseTimers.get(v));
       if (!v.poster && v.dataset.poster && attrOk('poster', v.dataset.poster)) v.poster = v.dataset.poster;
       v.preload = 'auto';
       const p = v.play(); if (p && p.catch) p.catch(() => {});
-    } else { v.pause(); card.classList.remove('is-playing'); }
+    } else {
+      v.pause(); card.classList.remove('is-playing');
+      if (v.dataset.ready) releaseLater(v, () => !visibleCards.has(card));
+    }
   }
   mediaSync.add(() => visibleCards.forEach(syncCardVideo));
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
@@ -1276,13 +1292,13 @@
     function syncCine() {
       if (cineInViewport() && videoAllowed()) {
         if (cur < 0) { show(0); return; }
-        const v = layers[front]; load(v, chs[cur].id);
+        const v = layers[front]; clearTimeout(releaseTimers.get(v)); load(v, chs[cur].id);
         const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
         scheduleNext();
       } else {
         clearTimeout(nextTimer);
         clearTimeout(fadeTimer);
-        layers.forEach(v => v.pause());
+        layers.forEach(v => { v.pause(); if (v.dataset.clip) releaseLater(v, () => !(cineInViewport() && videoAllowed())); });
       }
     }
     mediaSync.add(syncCine);
