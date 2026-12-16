@@ -3,7 +3,7 @@
 # pbt-site-restart.service (the only root step). Exit 2 (no free disk) is not cured by a restart: it is logged, not acted on.
 [Unit]
 Description=PBT health watchdog
-OnFailure=pbt-site-restart.service
+OnFailure=pbt-site-restart.service pbt-site-alert@restart.service
 
 [Service]
 Type=oneshot

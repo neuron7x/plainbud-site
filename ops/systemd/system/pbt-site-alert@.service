@@ -1,0 +1,46 @@
+# Owner alert on a failed health check (ops/alert.py %i): Telegram text without client data; no token → no-op.
+# Started by OnFailure= of pbt-site-health.service next to pbt-site-restart.service. Installed by ops/deploy/deploy.py.
+[Unit]
+Description=PBT owner alert (%i)
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=pbt-site-alert
+StateDirectory=pbt-site-alert
+WorkingDirectory=/opt/pbt-site/current
+EnvironmentFile=-/etc/pbt-site/env
+ExecStart=/usr/bin/python3 ops/alert.py %i
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+KeyringMode=private
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=128M
+TasksMax=16
