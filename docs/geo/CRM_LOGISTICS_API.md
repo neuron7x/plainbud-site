@@ -31,7 +31,7 @@
 ```json
 {
   "from": {"lat": 49.5883, "lon": 34.5514},
-  "to": {"place": "Харків"},
+  "to": {"place": "Харків", "region": "Харківська область"},
   "vehicle": {
     "axles": [{"t": 7}, {"t": 9.5, "twin": true}, {"t": 9.5, "twin": true},
               {"t": 8.4, "twin": true, "trailer": true}, {"t": 8.4, "twin": true, "trailer": true}, {"t": 8.4, "twin": true, "trailer": true}],
@@ -67,7 +67,9 @@ data:   {osm_timestamp, tiles_sha256}           — на яких даних OSM
 from, to: {lat, lon, region[, place, kind, katottg]} — що саме взято за точки; region — область за межами OSM
                                                   («Полтавська область», ≤ 80 символів) або null, якщо шару меж немає
                                                   чи точка поза ним — розрізняє омоніми (додано 15.12)
-route:  {geodesic_km, auto: {km, min}, truck: {km, min, shape} | null}   shape — polyline6 рушія; truck null — автопоїздом шляху немає
+route:  {geodesic_km, auto: {km, min}, truck: {km, min, min_model, speed_kmh, shape} | null}
+          shape — polyline6 рушія; truck null — автопоїздом шляху немає; min — час рушія (довідково);
+          min_model — час моделі власника = км ÷ speed_kmh (ціле, хв); speed_kmh — узята швидкість (40). CRM бере min_model.
 sheet:  {km, complete, kinds: {state, local, unknown}, noData, issues: [{at, key, text}]} | null
 axles:  {state: Check, local: Check}            — перевірка для доріг державного й місцевого значення
 fee:    {per_km_eur, state_km, eur_rate, uah, note}
@@ -82,7 +84,9 @@ undefinedNorm, feePerKm, feeNote}` — рівно `check()` з `web/js/karta-axl
   ПДР дозвіл не потрібен; це не перевірка мостів і знаків на місці.
 - `feePerKm: null` — ставку визначає орган (маса понад 60 т, вісь понад 20 %, ненормована схема); причина — у `feeNote`.
 - `fee.uah` рахується лише за км державними дорогами з номером в OSM; км без номера (`sheet.kinds.unknown`) у плату не
-  включено — це сказано в `fee.note`. `sheet: null` — рушій не дав листа: км невідомі, `uah: null`.
+  включено — це сказано в `fee.note`. **`uah`/`state_km`: `0` = «державними безкоштовно» (маршрут без державних доріг),
+  `null` = «невідомо»** (листа немає, обрізаний, або шару дорожніх ознак на хості немає — тоді весь маршрут `noData`).
+  CRM мусить розрізняти 0 і null (15.12: без шару давало 0 замість null).
 - `sheet.issues[].key`: `over` — не проходить (маса, габарит, заборона), `local` — доступ обмежено, `axle` — обмеження на
   вісь, звірити зі схемою, `unparsed` — запис OSM незрозумілий або підозрілий, перевірити на місці. `at` — км від старту.
 
@@ -93,7 +97,8 @@ undefinedNorm, feePerKm, feeNote}` — рівно `check()` з `web/js/karta-axl
 | 401 | `signature` | немає підпису, чужий секрет, тіло змінено | перевірити секрет; не повторювати |
 | 404 | `not_found` | на сайті не задано `LOGISTICS_SECRET` | увімкнути (розділ 2) |
 | 400 / 413 / 415 | `json` / `size` / `content_type` | зламаний JSON, тіло > 16 КБ, не JSON | виправити клієнт |
-| 422 | `body`, `from`, `to`, `vehicle`, `eur_rate`, `from_not_found`, `to_not_found`, `no_route` | вхід не прийнято; `detail` — пояснення українською для логіста | показати `detail` людині |
+| 422 | `body`, `from`, `to`, `vehicle`, `eur_rate`, `from_not_found`, `to_not_found`, `no_route`, `ambiguous_place` | вхід не прийнято; `detail` — пояснення українською для логіста | показати `detail` людині |
+| 422 | `ambiguous_place` несе ще `field` і `candidates: [{place, kind, region}]` (≤ 10, за населенням) | назва є в кількох областях, `region` не задано | список кандидатів, перепитати область |
 | 429 / 503 | `busy` | квота карти (6 паралельних на клієнта, 12 усього); `Retry-After: 2` | повторити пізніше |
 | 503 | `geo` | рушій маршрутів недоступний | повторити пізніше; решта CRM працює |
 | 500 | `logistics` | збій обробника (у журналі сайту — `logistics crashed`) | повідомити; не повторювати в циклі |

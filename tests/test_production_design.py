@@ -18,7 +18,7 @@ def test_first_screen_separates_content_from_worksite_and_does_not_delay_catalog
 def test_short_phone_shows_correct_catalogue_statistics_with_unbroken_units(page_factory):
     page = page_factory(w=320, h=568, mobile=True)
     stats = page.locator('.hero__stats b')
-    assert [value.replace('\xa0', ' ') for value in stats.all_inner_texts()] == ['32', '120 т', '60 т', '9']
+    assert [value.replace('\xa0', ' ') for value in stats.all_inner_texts()] == ['32', '120 т', '60 т', '8']   # 8 категорій замість «9 областей» (15.12)
     wrapped = stats.evaluate_all("""items => items.flatMap(item => {
       const range = document.createRange();
       range.selectNodeContents(item);
@@ -45,7 +45,7 @@ def test_section_headings_have_one_moderate_top_rhythm(page_factory, w, h, mobil
     page = page_factory(w, h, mobile=mobile, reduced=True)
     gaps = page.evaluate("""() => [...document.querySelectorAll('main > section')].filter(s => s.querySelector(':scope .sec-head'))
       .map(s => Math.round(s.querySelector('.sec-head').getBoundingClientRect().top - s.getBoundingClientRect().top))""")
-    assert len(gaps) == 7, gaps
+    assert len(gaps) == 6, gaps                                                        # 6 секцій після прибрання «Де працюємо»
     assert max(gaps) <= limit and max(gaps) - min(gaps) <= 2, gaps
 
 

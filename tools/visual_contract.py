@@ -17,7 +17,7 @@ SCHEMA_VERSION = 2
 THEMES = ('sky', 'precision')
 REQUIRED_SECTIONS = (
     "top", "roboty", "masshtab", "tekhnika", "cina",
-    "materialy", "dokaz", "geo", "zapyt",
+    "materialy", "dokaz", "zapyt",
 )
 # CSS-пікселі; знімки усіх профілів з reduced-motion для відтворюваності.
 VIEWPORTS = (

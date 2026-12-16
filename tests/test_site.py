@@ -153,14 +153,13 @@ def test_mobile_hero_takes_portrait_cut(page_factory):
 
 def test_sections_reveal_and_counters_finish(page_factory):
     pg = page_factory()
-    for sel in ('#roboty', '#jobs', '#dokaz', '#reel', '#geo', '#geoList'):
+    for sel in ('#roboty', '#jobs', '#dokaz', '#reel'):
         pg.evaluate(f'document.querySelector("{sel}").scrollIntoView({{behavior: "instant", block: "center"}})'); pg.wait_for_timeout(450)
     pg.wait_for_timeout(1700)
     assert pg.evaluate('[...document.querySelectorAll("#roboty .rv, #dokaz .rv")].every(e => e.classList.contains("is-in"))')
     assert pg.evaluate('[...document.querySelectorAll("#roboty .rv")].every(e => getComputedStyle(e).opacity === "1")')
     nums = pg.evaluate('[...document.querySelectorAll("#dokaz [data-count]")].map(e => e.textContent)')
-    assert nums == ['32', '9', '70 м'], nums
-    assert pg.locator('#geoMap .route').count() == 8 and pg.locator('#geoMap .beacon').count() == 1   # 8 маршрутів з Полтави
+    assert nums == ['32', '70 м'], nums
     assert pg.locator('#reel .proof-card').count() == len(DATA['proof'])
     assert pg.locator('#dokaz img[src*="partners-"]').count() == 0
 
@@ -193,15 +192,6 @@ def test_mobile_menu_opens_and_closes(page_factory):
     pg.click('.burger'); assert pg.locator('#menu').is_visible()
     pg.click('#menu a[href="#tekhnika"]'); pg.wait_for_timeout(400)
     assert pg.locator('#menu').is_hidden()
-
-
-def test_geo_map_marks_home_and_served(page_factory):
-    pg = page_factory()
-    pg.evaluate('document.getElementById("geo").scrollIntoView({behavior: "instant"})')
-    pg.locator('#geoMap svg[data-ready="1"]').wait_for(state='attached')     # контури — ліниві дані (media/map/oblasts.json)
-    assert pg.locator('#geoMap .obl').count() >= 25
-    assert pg.locator('#geoMap .obl.served').count() == len(DATA['regions']) + 1   # + м. Київ як окремий контур у Київській
-    assert pg.locator('#geoMap .obl.home').count() == 1
 
 
 def test_404_page(page_factory):
@@ -310,8 +300,8 @@ def test_eyebrows_stay_on_one_line_on_phones(page_factory, w):
         const b = e.getBoundingClientRect(), fs = parseFloat(getComputedStyle(e).fontSize);
         return {t: e.textContent.trim(), lines: Math.round(b.height / fs), inside: b.left >= -0.5 && b.right <= innerWidth + 0.5} })""")
     assert sorted(row['t'] for row in r) == sorted((
-        'Полтава · 9 областей', 'Роботи', 'Техніка', 'Вартість', 'Вартість договірна',   # «Вартість», «Архів робіт» — мітки 87a7a90
-        'Матеріали', 'Архів робіт', 'Де працюємо', 'Заявка',
+        'Техніка з оператором', 'Роботи', 'Техніка', 'Вартість', 'Вартість договірна',   # «Вартість», «Архів робіт» — мітки 87a7a90
+        'Матеріали', 'Архів робіт', 'Заявка',
     )), r
     bad = [x for x in r if x['lines'] > 1 or not x['inside']]
     assert not bad, bad

@@ -105,7 +105,7 @@ def test_check_fails_when_a_source_changes_until_the_file_is_rebuilt(tmp_path):
 
 
 @pytest.mark.parametrize('rel,mutate', [
-    ('content/site.json', lambda d: d.update(routez=d.pop('routes'))),          # одруківка в назві поля
+    ('content/site.json', lambda d: d.update(videoz=d.pop('video'))),          # одруківка в назві поля
     ('content/site.json', lambda d: d.update(extra=1)),                         # зайве поле
     ('data/catalog.json', lambda d: d.pop('fleet')),                            # зникле поле
     ('config/business.json', lambda d: d.update(phone='+380000000000')),        # факт не на своєму місці

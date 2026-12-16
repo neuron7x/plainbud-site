@@ -123,8 +123,6 @@
   --t-cine-chapter-height: 66svh;
   --t-cine-bgtext: linear-gradient(180deg,#FFFFFF 0%,var(--r-sub) 100%);
   --t-cine-fg: transparent;
-  --t-map-home-animation: home 2.6s var(--ease) 3;
-  --t-map-ring-animation: ring 2.2s var(--ease) 3;
   --t-footer-bg: var(--r-void);
   --t-tag-bg: linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt)); --t-tag-fg: #FFFFFF;
   --t-logo-width:96px; --t-logo-mobile:80px; --t-fact-bg:transparent;
@@ -245,8 +243,6 @@
   --t-cine-chapter-height: 100svh;
   --t-cine-bgtext: none;
   --t-cine-fg: #FFFFFF;
-  --t-map-home-animation: none;
-  --t-map-ring-animation: none;
   --t-footer-bg: #0B1218;
   --t-tag-bg:rgba(16,24,32,.88); --t-tag-fg:#FFFFFF;
   --t-logo-width:96px; --t-logo-mobile:80px; --t-fact-bg:transparent;
@@ -555,30 +551,6 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .fact span{font-size:13px;color:#F2F9FF;line-height:1.4}
 
 /* ═══ S07 ГЕОГРАФІЯ ═══ */
-.geo{display:grid;gap:clamp(28px,4vw,56px);align-items:start;max-width:1180px;margin:0 auto}
-@media (min-width:1024px){.geo{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.geo__map{position:sticky;top:112px}}
-.geo__map{min-width:0;position:relative}
-.geo__map svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 20px 40px rgba(6,43,92,.18))}
-.obl{fill:#D6EBFC;stroke:var(--white);stroke-width:1.2;transition:fill .4s}
-.obl.served{fill:var(--sky-500)}
-@media (hover:hover){.obl.served:hover{fill:var(--sky-700)}}
-.obl.home{fill:var(--gold);animation:var(--t-map-home-animation)}
-@keyframes home{0%,100%{fill:var(--gold)}50%{fill:var(--gold-2)}}
-.route{fill:none;stroke:var(--amber);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:var(--len) var(--len);stroke-dashoffset:var(--len);opacity:.9}
-.is-in .route{transition:stroke-dashoffset 1.5s var(--ease) var(--d);stroke-dashoffset:0}
-.beacon{fill:var(--amber);stroke:var(--white);stroke-width:2}
-.beacon-ring{fill:none;stroke:var(--amber);stroke-width:2;transform-origin:center;transform-box:fill-box;animation:var(--t-map-ring-animation)}
-@keyframes ring{from{transform:scale(.4);opacity:1}to{transform:scale(2.8);opacity:0}}
-@media (prefers-reduced-motion:reduce){.obl.home,.beacon-ring{animation:none}.route{stroke-dashoffset:0}}
-.geo__list{display:grid;gap:8px}
-.geo__list li{display:flex;justify-content:space-between;gap:14px;align-items:center;background:var(--white);border-radius:12px;font-size:15px;box-shadow:0 6px 18px rgba(6,43,92,.06)}
-.geo__list li.home{background:var(--grad-gold);font-weight:600}
-.geo__list span{font:600 12px/1 var(--f-m);color:var(--ink-2);letter-spacing:.1em;text-transform:uppercase}
-.geo__list li.home span{color:var(--ink)}
-.geo__base{margin-top:18px;padding:18px 20px;border-radius:12px;background:var(--white);display:grid;gap:6px;font-size:14.5px;color:var(--ink-2);box-shadow:0 6px 18px rgba(6,43,92,.06)}
-.geo__base .num{color:var(--ink);font-weight:500}
-.geo__open{width:100%;margin-bottom:18px}
-.geo__hover{min-height:1.4em;font:600 12px/1.4 var(--f-m);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-top:12px;text-align:center}
 
 /* ═══ S08 ЗАЯВКА ═══ */
 .act{display:grid;gap:clamp(28px,4vw,56px);max-width:1180px;margin:0 auto}
@@ -603,6 +575,10 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 @media (min-width:600px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .form textarea{min-height:110px;resize:vertical}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.quick{display:grid;gap:12px;padding:18px;border-radius:14px;background:var(--sky-50)}
+.quick__lead{margin:0;font:700 16px/1.3 var(--f-b);color:var(--ink)}
+@media (min-width:600px){.quick{grid-template-columns:minmax(0,1fr) auto;align-items:end}.quick__lead{grid-column:1/-1}}
+.quick__or{margin:0;color:var(--ink-3);font-size:14px;text-align:center}
 .form__foot{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 .form__foot small{color:var(--ink-3);font-size:12.5px;max-width:46ch}
 .form__msg{display:none;padding:14px 16px;border-radius:12px;background:#FEF3F2;color:#B42318;font-size:14px;font-weight:500}
@@ -951,7 +927,7 @@ html:has(#passport[open]){overflow:hidden}
 @media (max-width:760px){.pass__grid{grid-template-columns:1fr}.pass__sheet{margin:8px}}
 @media (prefers-reduced-motion:reduce){.pass[open]{animation:none}.unit__bp,.unit__bp::after{transition:none}.unit figure:hover .unit__bp::after{animation:none}}
 [data-motion=paused] .unit__bp,[data-motion=paused] .unit__bp::after{transition:none!important;animation:none!important}
-[data-quality=static] .pass[open],[data-motion=paused] .pass[open],[data-quality=static] .geo__info,[data-motion=paused] .geo__info{animation:none!important}
+[data-quality=static] .pass[open],[data-motion=paused] .pass[open]{animation:none!important}
 @media print{
   body:has(#passport[open]) > :not(#passport){display:none!important}
   .pass{position:static;width:auto;max-height:none;box-shadow:none;background:#FFFFFF;color:#0B1017;overflow:visible}
@@ -964,25 +940,6 @@ html:has(#passport[open]){overflow:hidden}
 }
 
 /*§11*/
-.geo__list li{padding:0;overflow:hidden}
-.geo__pick{display:flex;justify-content:space-between;gap:14px;align-items:center;width:100%;min-height:46px;border-radius:inherit;padding:12px 16px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .25s,color .25s}
-.geo__pick:hover{background:color-mix(in oklab,var(--gold) 16%,transparent)}
-.geo__pick[aria-pressed=true]{background:#0B1017;color:#FFFFFF}
-.geo__list .geo__pick[aria-pressed=true] span{color:var(--gold)}
-.geo__pick:focus-visible{outline:3px solid #0B1017;outline-offset:-3px}
-.geo__pick[aria-pressed=true]:focus-visible{outline-color:var(--gold)}
-.geo.has-sel .route{opacity:.16;transition:opacity .45s}
-.geo .route.is-sel{opacity:1;stroke-width:3.6}
-.obl.is-sel{stroke:var(--gold);stroke-width:2.6;paint-order:stroke}
-.geo__info{margin-top:14px;padding:clamp(18px,2.4vw,26px);background:#0B1017;color:#ECECE7;border-left:4px solid var(--gold);background-image:linear-gradient(rgba(118,202,252,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(118,202,252,.06) 1px,transparent 1px);background-size:20px 20px}
-.geo__info:not([hidden]){animation:pass-in .4s cubic-bezier(.2,.8,.2,1) both}
-.geo__leg{margin:0;font:600 12px/1 var(--f-m);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.geo__km{margin:10px 0 0;font:600 15px/1 var(--f-b);color:#A9B0B8}
-.geo__km b{font:800 clamp(44px,5vw,68px)/.9 var(--f-d);color:#FFFFFF;margin-right:6px}
-.geo__cost{margin:12px 0 0;font:500 14px/1.45 var(--f-b);color:#ECECE7}
-.geo__calc{margin-top:16px}
-.geo__src{margin:14px 0 0;font:400 12px/1.45 var(--f-b);color:#A9B0B8}
-@media (prefers-reduced-motion:reduce){.geo__info:not([hidden]){animation:none}}
 
 /* ═══ ГУСЕНИЦЯ — фірмовий прогрес сторінки («Сталь») ═══ */
 .track{display:none}
@@ -1090,7 +1047,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{font-size:clamp(40px,4vw,64px)}
 
 /* ГЕОГРАФІЯ */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__map svg{filter:none}
 
 /* ЗАЯВКА */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act{border-top:0}
@@ -1120,9 +1076,8 @@ html:has(#passport[open]){overflow:hidden}
 /*§15*/
 /* креслення */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__bp{background-color:#0B1E40}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__info{background-color:#1A3A5D}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .pass{background-color:#1A3A5D}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#1A3A5D}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick[aria-pressed=true]{background:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .pass::backdrop{background:rgba(4,10,22,.8)}
 
 /*§16*/
@@ -1318,21 +1273,17 @@ html:has(#passport[open]){overflow:hidden}
 /* roboty: сонячний час 7, висота Сонця 27.18° */
 /* cina: сонячний час 12, висота Сонця 63.85° */
 /* materialy: сонячний час 16, висота Сонця 36.89° */
-/* geo: сонячний час 18, висота Сонця 17.63° */
 :is(:root[data-theme="sky"],:root:not([data-theme])) #roboty{--a-sky:linear-gradient(180deg,#BCD8FD 0,#BCD8FD var(--a-limb-h),#C8E1FE 34%,#D3E9FF 68%,#DCF2F9 100%);--a-zenith:#BCD8FD}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #cina{--a-sky:linear-gradient(180deg,#BDD8FF 0,#BDD8FF var(--a-limb-h),#C9E0FF 34%,#D5E9FF 68%,#DBF2FE 100%);--a-zenith:#BDD8FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #materialy{--a-sky:linear-gradient(180deg,#BCD8FF 0,#BCD8FF var(--a-limb-h),#C9E0FE 34%,#D4E9FE 68%,#DBF2FC 100%);--a-zenith:#BCD8FF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #geo{--a-sky:linear-gradient(180deg,#BDD9F9 0,#BDD9F9 var(--a-limb-h),#C6E1FF 34%,#D1EAFF 68%,#DDF2F4 100%);--a-zenith:#BDD9F9}
 :is(:root[data-theme="sky"],:root:not([data-theme])){--a-rise:#BCD8FD;--w-ice-0:#F3FBFC;--w-ice:#E2F7FB;--w-ice-2:#CAF0F9;--w-pool:#A8E5F5;--w-deep:#114967;--w-abyss:#032855}
 @media (color-gamut:p3){
 :is(:root[data-theme="sky"],:root:not([data-theme])) #roboty{--a-sky:linear-gradient(180deg,color(display-p3 0.7597 0.8454 0.9791) 0,color(display-p3 0.7597 0.8454 0.9791) var(--a-limb-h),color(display-p3 0.7956 0.8785 0.9985) 34%,color(display-p3 0.8379 0.9129 0.9983) 68%,color(display-p3 0.8778 0.9464 0.9737) 100%);--a-zenith:color(display-p3 0.7597 0.8454 0.9791)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #cina{--a-sky:linear-gradient(180deg,color(display-p3 0.7566 0.8438 0.9928) 0,color(display-p3 0.7566 0.8438 0.9928) var(--a-limb-h),color(display-p3 0.8001 0.8766 0.9989) 34%,color(display-p3 0.8439 0.9105 0.9980) 68%,color(display-p3 0.8724 0.9450 0.9943) 100%);--a-zenith:color(display-p3 0.7566 0.8438 0.9928)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #materialy{--a-sky:linear-gradient(180deg,color(display-p3 0.7582 0.8447 0.9856) 0,color(display-p3 0.7582 0.8447 0.9856) var(--a-limb-h),color(display-p3 0.7980 0.8776 0.9983) 34%,color(display-p3 0.8404 0.9118 0.9990) 68%,color(display-p3 0.8752 0.9458 0.9835) 100%);--a-zenith:color(display-p3 0.7582 0.8447 0.9856)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #geo{--a-sky:linear-gradient(180deg,color(display-p3 0.7628 0.8467 0.9663) 0,color(display-p3 0.7628 0.8467 0.9663) var(--a-limb-h),color(display-p3 0.7946 0.8802 0.9919) 34%,color(display-p3 0.8322 0.9156 0.9967) 68%,color(display-p3 0.8832 0.9475 0.9540) 100%);--a-zenith:color(display-p3 0.7628 0.8467 0.9663)}
 :is(:root[data-theme="sky"],:root:not([data-theme])){--a-rise:color(display-p3 0.7597 0.8454 0.9791);--w-ice-0:color(display-p3 0.9594 0.9820 0.9881);--w-ice:color(display-p3 0.9005 0.9644 0.9825);--w-ice-2:color(display-p3 0.8207 0.9369 0.9724);--w-pool:color(display-p3 0.7088 0.8898 0.9523);--w-deep:color(display-p3 0.1358 0.2812 0.3926);--w-abyss:color(display-p3 0.0566 0.1538 0.3215)}
 }
 /* sky:end */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{background-image:none}
 @media print{:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light,:is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep,:is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-image:none}}
 
 
@@ -1347,7 +1298,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])){--r-void:#111B37;--r-night:#0B255B;--r-indigo:#0B2251;--r-floor:#0D2B73;--r-royal:#173684;--r-rim:#5A6FA9;--r-azure:#0F46CE;--r-icon-a:#4158F1;--r-cobalt:#263FCC;--r-btn-top:#F9FAFF;--r-btn-bot:#E0EBFE;--r-accent:#405DFF;--r-accent-hi:#78A4FF;--r-text:#FFFFFF;--r-sub:#C6CEE8;--a-night:linear-gradient(172deg,#111B37 0%,#0B255B 46%,#0B2251 82%,#0D2B73 100%);--a-royal:linear-gradient(165deg,#111B37 0%,#0B2251 55%,#0D2B73 100%);--a-aurora:radial-gradient(14% 42% at 101% 52%,rgba(15,70,206,0.95),rgba(15,70,206,0.32) 45%,rgba(15,70,206,0) 78%),radial-gradient(46% 20% at 50% 103%,rgba(15,70,206,0.75),rgba(13,43,115,0.35) 50%,rgba(13,43,115,0) 80%);--a-vignette:radial-gradient(80% 70% at 0% 0%,rgba(17,27,55,0.85),rgba(17,27,55,0) 70%);--a-limb-cap:linear-gradient(180deg,#111B37 0%,rgba(11,37,91,0) 100%);--a-grid-d:linear-gradient(transparent,transparent),linear-gradient(transparent,transparent);--a-grid-l:var(--a-grid-d);--a-sun:var(--a-aurora);--a-dusk:none;--a-rise:#0B255B;--w-ice-0:#0B255B;--w-ice:#173684;--w-ice-2:#0B2251;--w-pool:#0B255B;--w-deep:#173684;--w-abyss:#111B37}
 /* ref:end */
 /* 09 */
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__bp,.geo__info){background-image:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__bp){background-image:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])){
   --f-d:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;--f-b:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
   --sky-50:var(--r-night);--sky-100:var(--r-royal);--sky-800:var(--r-accent-hi);
@@ -1387,10 +1338,10 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .eyebrow{color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .lead{border-left:2px solid rgba(100,141,255,.7);padding-left:18px;color:var(--r-sub);max-width:50ch}
 /* скло */
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.unit,.calc,.form,.fact,.channels a,.channels div,.geo__list li,.geo__base,.request-faq details,.mats__note,.done,.fallback){background:var(--v-glass);border:1px solid var(--v-edge);border-radius:24px;box-shadow:var(--v-shadow)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.unit,.calc,.form,.fact,.channels a,.channels div,.request-faq details,.mats__note,.done,.fallback){background:var(--v-glass);border:1px solid var(--v-edge);border-radius:24px;box-shadow:var(--v-shadow)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act :is(.done,.fallback){background-color:var(--r-royal)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.tile,.unit,.calc){overflow:hidden}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__list li,.channels a,.channels div,.request-faq details){border-radius:16px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.channels a,.channels div,.request-faq details){border-radius:16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact:hover{border-color:rgba(150,170,235,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1px rgba(64,93,255,.35),0 34px 70px -30px rgba(15,70,206,.85)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job figure,.unit figure,.tile figure){background:var(--r-night)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .calc__out{background:linear-gradient(180deg,var(--r-royal),var(--r-night));box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
@@ -1423,10 +1374,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__specs dt,.job__b li,.tile__doc,.fact span){color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:none;color:#FFFFFF;-webkit-text-fill-color:currentColor}
 /* карта й області */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{box-shadow:inset 3px 0 0 var(--r-accent-hi),var(--v-shadow)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel{background:linear-gradient(100deg,var(--r-icon-a),var(--r-cobalt));border-color:rgba(150,170,235,.8);color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel span{color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home span{color:var(--r-accent-hi)}
 /*§24*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel figcaption{background:linear-gradient(180deg,transparent 0%,rgba(5,13,39,.62) 38%,rgba(5,13,39,.96) 100%);padding-top:64px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .reel b{color:#FFFFFF;text-shadow:0 1px 2px rgba(0,0,0,.5)}
@@ -1536,7 +1483,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__purpose,.unit__specs dd,.request-steps p,.act__note){font-size:16px;line-height:1.5}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__estimate,.tile__doc,.calc__note,.fact span,.form__foot small){font-size:14px;line-height:1.45}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab){font:600 14px/1.25 var(--f-b);letter-spacing:0;text-transform:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.unit__pass,.tile__group,.geo__pick span,.job__n){letter-spacing:.05em}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.unit__pass,.tile__group,.job__n){letter-spacing:.05em}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{font-size:12px}
 /* «Документи партії» по сітці плиток */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{max-width:none;width:100%;margin:clamp(20px,2vw,28px) 0 0;padding:24px 28px;text-align:left;
@@ -1544,10 +1491,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note b{font:700 18px/1.3 var(--f-d);letter-spacing:-.01em;text-transform:none;color:var(--r-text)}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{grid-template-columns:1fr;padding:20px 22px}}
 /* карта: поза виїздом — блідий синій */
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl{fill:rgba(23,54,132,.72);stroke:rgba(120,142,214,.5);stroke-width:1}
-@media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .obl:not(.served):hover{fill:rgba(23,54,132,.95)}}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served{fill:var(--r-cobalt);stroke:rgba(150,170,235,.75)}
-@media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .obl.served:hover{fill:var(--r-icon-a)}}
 /* прапорець: справжній input, вигляд теми */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex{align-items:center;gap:12px;color:var(--r-sub);font-size:15px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex input[type=checkbox]{-webkit-appearance:none;appearance:none;display:grid;place-items:center;width:20px;height:20px;margin:0;flex:none;cursor:pointer;
@@ -1572,7 +1515,7 @@ html:has(#passport[open]){overflow:hidden}
 /*§30*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) .gauge{display:none}
 /* ритм розділів: один верхній відступ */
-:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#dokaz,#geo,#zapyt){padding-top:clamp(48px,5.5vw,80px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#dokaz,#zapyt){padding-top:clamp(48px,5.5vw,80px)}
 /* схована шапка — visibility:hidden (WCAG 2.5.8) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav{transition:background .4s,transform .5s var(--ease),box-shadow .4s,color .4s,visibility 0s}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-hidden{visibility:hidden;transition:background .4s,transform .5s var(--ease),box-shadow .4s,color .4s,visibility 0s .5s}
@@ -1669,21 +1612,21 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field :is(input,select,textarea),.calc__out){box-shadow:inset 0 1px 0 rgba(214,228,255,.14)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .form{box-shadow:0 0 0 1px var(--v-edge),0 40px 80px -36px rgba(2,7,22,.85)}
 /* шов зрізу і фокус */
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.request-faq details,.geo__list li:not(.home),.form,.geo__base,.mats__note,.channels a,.btn--ghost){border-color:var(--v-edge)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.calc,.form,.fact,.mats__note,.geo__base,.request-faq details,.channels a){position:relative}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.chip,.geo__list li,.seg){position:relative}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.request-faq details,.form,.mats__note,.channels a,.btn--ghost){border-color:var(--v-edge)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.calc,.form,.fact,.mats__note,.request-faq details,.channels a){position:relative}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.chip,.seg){position:relative}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost){background:rgba(5,13,39,.55);box-shadow:inset 0 0 0 1.5px var(--v-edge)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost):hover{background:#FFFFFF;color:var(--r-void);box-shadow:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field select{
   background:linear-gradient(45deg,transparent 50%,#FFFFFF 50%) calc(100% - 22px) 50%/6px 6px no-repeat,linear-gradient(135deg,#FFFFFF 50%,transparent 50%) calc(100% - 16px) 50%/6px 6px no-repeat,var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field :is(input,select,textarea):focus{border-color:var(--seam,var(--v-edge));box-shadow:inset 0 0 0 2px #FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field.is-err :is(input,select,textarea){--seam:rgb(255,143,133)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.geo__pick,.job__go,.unit__pass,.motion-toggle):focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--r-void),inset 0 0 0 4px #FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass,.motion-toggle):focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--r-void),inset 0 0 0 4px #FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .seg label:has(input:focus-visible){outline:0;box-shadow:inset 0 0 0 2px var(--r-void),inset 0 0 0 4px #FFFFFF}
 
 /* ритм і шапка першого екрана (аудит 3) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec,:is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-light,.on-deep) + :is(.on-light,.on-deep,.s-act){border-top:0;box-shadow:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#dokaz,#geo,#zapyt){padding-bottom:clamp(40px,4vw,56px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#dokaz,#zapyt){padding-bottom:clamp(40px,4vw,56px)}
 @media (min-width:700px){
   :is(:root[data-theme="sky"],:root:not([data-theme])) #heroCenter{grid-template-columns:auto minmax(0,1fr);column-gap:20px}
   :is(:root[data-theme="sky"],:root:not([data-theme])) #heroCenter > *{grid-column:1/-1}
@@ -1707,13 +1650,11 @@ html:has(#passport[open]){overflow:hidden}
   user-select:none;padding:.14em 0 .12em}
 
 /* вісь сітки (аудит 5) */
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo,.act){max-width:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick span{white-space:nowrap}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.act){max-width:none}
 /* ≤379 px: дія під ціною */
 @media (max-width:379px){
   :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__body{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "d" "p" "b"}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__order{width:100%}
-  :is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick{font-size:14px}
 }
 
 /* шкала 1,25; мітки ≥12 px; зріз L20/S9 (аудит 6) */
@@ -1740,46 +1681,14 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__water .fill{background:linear-gradient(180deg,transparent,rgba(4,5,7,.94) clamp(44px,11vh,108px))}
 /* схема: зріз */
 @media screen{:is(:root[data-theme="sky"],:root:not([data-theme])) .pass{background:var(--r-void)}}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__pick span,.channels span){font-size:12px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.nav__phone,.brief__terms dd,.geo__base span,.calc__form .brief__flex span){font-size:13px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brief__terms dt,.geo__pick b,.reel b){font-size:16px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.channels span){font-size:12px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.nav__phone,.brief__terms dd,.calc__form .brief__flex span){font-size:13px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brief__terms dt,.reel b){font-size:16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .channels b{font-size:16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav__cta{min-height:44px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.foot p,.foot li,.btn--sm){font-size:13px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details p{font-size:16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brand__name span{font-size:12px}
-.geo__list li{flex-wrap:wrap}
-.geo__list li>.geo__info{flex:1 0 100%;margin:0;border:0;border-top:1px solid rgba(255,255,255,.18)}
-.geo__cap{margin:0 0 10px;font:500 12px/1.4 var(--f-m);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__cap{color:var(--r-sub)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served.is-sel{fill:var(--r-icon-a);stroke:#FFFFFF;stroke-width:2.4;paint-order:stroke}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{background:rgba(5,12,36,.62);clip-path:none;box-shadow:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info::after{display:none}
-.dest circle{fill:#FFFFFF;stroke:var(--r-accent-hi,#0A57C2);stroke-width:3}
-.dest text{font:700 26px/1 var(--f-b);fill:#FFFFFF;stroke:rgba(4,10,30,.88);stroke-width:6px;paint-order:stroke;stroke-linejoin:round}
-@media (max-width:699px){.dest text{font-size:34px}}
-.geo .routes,.geo .dest{pointer-events:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo{--d0:#D9EAFC;--d1:#6BEBD1;--d2:#40D0E0;--d3:#3AB1E8;--d4:#538AE6;--km:#A7E1FC}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="0"]{--band:var(--d0)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="1"]{--band:var(--d1)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="2"]{--band:var(--d2)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="3"]{--band:var(--d3)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo [data-band="4"]{--band:var(--d4)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl{fill:rgba(68,78,91,.42);stroke:#0A1430;stroke-width:1}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served{fill:color-mix(in oklab,var(--band) 74%,#0B1530);stroke:#0A1430}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home{fill:var(--d0);stroke:#FFFFFF;filter:drop-shadow(0 0 10px rgba(217,234,252,.55))}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served.is-sel{fill:var(--band);stroke:#FFFFFF;stroke-width:2.4}
-@media (hover:hover){:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.served:hover{fill:var(--band)}:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl:not(.served):hover{fill:rgba(68,78,91,.62)}}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .route{stroke:var(--band,#FFFFFF)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .beacon,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .beacon-ring{stroke:#0A1430}
-.dest circle{stroke:var(--band,#FFFFFF)}
-.geo__legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;padding:0;list-style:none;font:500 12px/1.2 var(--f-m);letter-spacing:.08em;text-transform:uppercase;color:var(--r-sub,#5B6B80)}
-.geo__legend li{display:flex;align-items:center;gap:8px}
-.geo__legend li::before{content:"";width:16px;height:10px;background:var(--band);clip-path:polygon(3px 0,100% 0,100% calc(100% - 3px),calc(100% - 3px) 100%,0 100%,0 3px)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li,:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home{box-shadow:inset 4px 0 0 var(--band,transparent),var(--v-shadow)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick span{color:var(--r-sub)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick em{font:800 19px/1 var(--st-face);font-style:normal;letter-spacing:.01em;color:var(--km);margin-right:2px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.home span{color:var(--d0)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel{background:linear-gradient(100deg,color-mix(in oklab,var(--band) 34%,#0B1530),color-mix(in oklab,var(--band) 10%,#0B1530));border-color:var(--band)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel span{color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info{border-top-color:var(--band)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li>.geo__info .geo__leg{color:var(--band)}
 /*§К7*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep){--a-night:linear-gradient(352deg,#06122E 0%,#091F4A 24%,#093067 50%,#024680 78%,#18578B 100%);--a-aurora:radial-gradient(14% 560px at 101% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep):nth-of-type(even){--a-night:linear-gradient(172deg,#06122E 0%,#091F4A 24%,#093067 50%,#024680 78%,#18578B 100%);--a-aurora:radial-gradient(14% 560px at -1% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
@@ -1788,7 +1697,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go),:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):is(:hover,:focus-visible){
   background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 44%),linear-gradient(180deg,#3D7EFC 0%,#2366E9 52%,#154FC3 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -2px 0 rgba(6,16,72,.4)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{
-  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 52%),linear-gradient(135deg,#2366E9,#154FC3);box-shadow:inset 0 1px 0 rgba(255,255,255,.38);color:#FFFFFF}
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 52%),linear-gradient(135deg,#1B58D2,#1446AE);box-shadow:inset 0 1px 0 rgba(255,255,255,.38);color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .fact b{background:linear-gradient(180deg,#FFFFFF 30%,#A7D2FF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-act .request-steps .num{color:#BFE0FF;background:linear-gradient(180deg,#BFE0FF,#4E9BFF);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 /*§К8*/
@@ -1801,12 +1710,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])){scrollbar-color:#2366E9 #06122E}
 :is(:root[data-theme="sky"],:root:not([data-theme])) ::selection{background:#2366E9;color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .dock{background:linear-gradient(180deg,#0A1E48,#050E26);box-shadow:inset 0 1px 0 rgba(120,180,255,.35),0 -10px 28px rgba(2,8,40,.55)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li{background:linear-gradient(100deg,#0B2152,#081843)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__list li.is-sel em{color:#FFFFFF}
 /*§К9*/
 :is(:root[data-theme="sky"],:root:not([data-theme])){--r-icon-a:#2366E9;--r-cobalt:#154FC3;--r-accent:#2073EE;--r-accent-hi:#6DACF9;--sh-gold:0 10px 28px -10px rgba(35,102,233,.7)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home.is-sel{fill:var(--d0)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo .obl.home{--gold:var(--d0);--gold-2:var(--km)}
 /*§К10*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.tile,.job) :is(.btn.btn--sm,.unit__pass,.job__go),:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.chip,.seg label){min-height:44px;box-sizing:border-box}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#zapyt,#cina) .btn:not(.btn--sm){min-height:48px}
@@ -1843,9 +1748,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go,.unit .unit__pass,.chips .chip){min-height:44px;font:600 14px/1 var(--f-b);letter-spacing:0;text-transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.foot .foot__cta .btn,#zapyt .btn:not(.btn--sm),#cina .btn:not(.btn--sm)){min-height:52px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm)::before{order:2}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.geo__list li,.geo__pick,.unit__cat,.tile__group,.job__n,.field :is(input,select,textarea),.motion-toggle){border-radius:var(--r-ctl)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass,.geo__pick,.motion-toggle):focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .geo__pick:focus-visible{outline-offset:-3px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.fact,.calc,.form,.reel .proof-card,.mats__note,.geo__info,.geo__base,.request-faq details,.channels a){border-radius:var(--r-card)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.tile__group,.job__n,.field :is(input,select,textarea),.motion-toggle){border-radius:var(--r-ctl)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.job__go,.unit__pass,.motion-toggle):focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.fact,.calc,.form,.reel .proof-card,.mats__note,.request-faq details,.channels a){border-radius:var(--r-card)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.reel .proof-card){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-variant-numeric:lining-nums proportional-nums;letter-spacing:-.02em}
