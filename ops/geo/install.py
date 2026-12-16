@@ -22,7 +22,7 @@ import urllib.request
 REPO = 'neuron7x/plainbud-site'
 ROOT = Path(__file__).resolve().parents[2]
 FILES = ('ukraine.pmtiles', 'valhalla_tiles.tar', 'places.json', 'route-check.json', 'restrictions.json', 'admin.json')
-LAYERS = ('roads.sqlite',)      # шари, яких немає в релізах до geo-20261210-13 включно: ставляться, коли маніфест їх називає
+LAYERS = ('roads.sqlite', 'barriers.json')      # шари, яких немає в старих релізах: ставляться, коли маніфест їх називає
 SYSTEM_DIR = Path('/var/lib/pbt-site/geo')   # StateDirectory=pbt-site юнітів ops/systemd/system: сайт читає DATA/geo
 USER_DIR = Path.home() / '.local/share/plainbud-site/geo'
 
