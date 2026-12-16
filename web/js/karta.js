@@ -77,11 +77,26 @@ function setRole(role) {
   $('ktPointTo').setAttribute('aria-pressed', String(role === 'to'));
   $('ktPointFrom').setAttribute('aria-pressed', String(role === 'pickup'));
 }
-$('ktPointTo').addEventListener('click', () => setRole('to'));
-$('ktPointFrom').addEventListener('click', () => setRole('pickup'));
+/* Телефон: панель заявки перекриває карту. «Місце робіт» / «Звідки забрати» ховає панель і показує підказку; дотик
+   карти ставить точку й повертає панель (16.12: клієнт на телефоні не бачив карти й застрягав на кроці 2). */
+const phone = matchMedia('(max-width:820px)');
+function sheet(open) {
+  const side = $('ktSide');
+  side.classList.toggle('is-open', open);
+  $('ktGrip').setAttribute('aria-expanded', String(open));
+}
+function pickOnMap(role) {
+  setRole(role);
+  if (!phone.matches) return;
+  sheet(false);
+  $('ktMapHint').hidden = false;
+}
+$('ktPointTo').addEventListener('click', () => pickOnMap('to'));
+$('ktPointFrom').addEventListener('click', () => pickOnMap('pickup'));
 
 async function setPoint(role, lat, lon, name) {
   markers[role].setLngLat([lon, lat]).addTo(map);
+  if (!$('ktMapHint').hidden) { $('ktMapHint').hidden = true; sheet(true); }
   state[role] = { lat, lon, place: name || '', region: '' };
   const valEl = role === 'to' ? $('ktToVal') : $('ktFromVal');
   valEl.textContent = name || 'Визначаємо місце…';
@@ -207,7 +222,7 @@ function resetFunnel() {   // спільний пристрій: нова зая
   markers.to.remove(); markers.pickup.remove();
   for (const b of svcBox.children) b.setAttribute('aria-checked', 'false');
   $('ktPointFrom').hidden = true; $('ktToVal').textContent = 'Торкніться карти або знайдіть місто'; $('ktFromVal').textContent = 'Торкніться карти';
-  setRole('to'); applyUnitDefault();
+  setRole('to'); applyUnitDefault(); $('ktMapHint').hidden = true;
   form.reset(); updateNote();
 }
 $('ktAgain').addEventListener('click', () => { $('ktDone').hidden = true; form.hidden = false; resetFunnel(); });
