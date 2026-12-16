@@ -81,7 +81,7 @@ step "7. Карта: геодані з релізу geo-* (≈ 2,2 ГБ)"
 
 step "8. Зовні: cutover_check → GO"
 args=(--domain "$DOMAIN" --ip "$IP" --skip canonical); [ -n "$IPV6" ] && args+=(--ip "$IPV6"); [ "$WWW" = 1 ] && args+=(--www)
-echo "canonical пропущено до PR з url у config/business.json (docs/LAUNCH_MORNING.md, «Після GO» п.1); після нього — повний cutover_check" 
+echo "canonical пропущено до PR з url у config/business.json (docs/LAUNCH_MORNING.md, «Після GO» п.1); після нього — повний cutover_check"
 for i in $(seq 1 20); do python3 "$HERE/ops/deploy/cutover_check.py" "${args[@]}" && break; [ "$i" = 20 ] && fail cutover "NO-GO після 10 хв (сертифікат/DNS)"; sleep 30; done
 
 step "ГОТОВО: https://$DOMAIN — $(( ($(date +%s) - t0) / 60 )) хв"
