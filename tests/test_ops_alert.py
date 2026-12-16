@@ -62,3 +62,13 @@ def test_health_failure_starts_restart_and_owner_alert_units():
     assert 'OnFailure=pbt-site-restart.service pbt-site-alert@restart.service' in unit
     template = (ROOT / 'ops/systemd/system/pbt-site-alert@.service').read_text(encoding='utf-8')
     assert 'ExecStart=/usr/bin/python3 ops/alert.py %i' in template and 'DynamicUser=yes' in template
+
+
+def test_vps_outbox_health_alerts_owner_when_leads_stall():
+    path = ROOT / 'ops/systemd/system/pbt-site-outbox-health.service'
+    assert path.is_file(), 'на VPS немає нагляду за доставкою заявок'
+    unit = path.read_text(encoding='utf-8')
+    assert 'OnFailure=pbt-site-alert@outbox.service' in unit
+    assert '--max-pending-age-s 3600 --max-failed 0' in unit and 'DynamicUser=yes' in unit and 'PrivateNetwork=yes' in unit
+    assert 'OnUnitActiveSec=15min' in (ROOT / 'ops/systemd/system/pbt-site-outbox-health.timer').read_text(encoding='utf-8')
+    assert 'CRM' in _alert().TEXT['outbox']

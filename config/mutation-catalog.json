@@ -3101,6 +3101,21 @@
    "note": "requeue ВИДАЛЯЄ застряглі заявки замість повертати в чергу — втрата заявки (аудит А в1)."
   },
   {
+   "id": "M-OUTBOX-alert-unwired",
+   "task": "OUTBOX-A.T",
+   "edits": [
+    {
+     "file": "ops/systemd/system/pbt-site-outbox-health.service",
+     "find": "OnFailure=pbt-site-alert@outbox.service",
+     "replace": "Documentation=man:systemd"
+    }
+   ],
+   "oracle": [
+    "tests/test_ops_alert.py::test_vps_outbox_health_alerts_owner_when_leads_stall"
+   ],
+   "note": "Заявки годинами не доходять до CRM, а власник не отримує жодного сигналу."
+  },
+  {
    "id": "M-OUTBOX-backoff-off-by-one",
    "task": "OUTBOX-BACKOFF",
    "edits": [
