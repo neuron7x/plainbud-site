@@ -101,9 +101,13 @@ def temporal(path, n):
 
 
 def still(path, n, w, h, out):
+    """Стоп-кадр 1:1 (кроп центру) у JPEG. Невдача не валить метрики, а повертається як False — звіт її показує.
+    16.12 прогін 1: на картках mjpeg-енкодер відмовив («Error while opening encoder») — явний yuvj420p і перевірка,
+    що кадр справді вийшов."""
     cw, ch = min(w, 640), min(h, 640)
-    run(FF + ['-i', str(path), '-vf', f"select='eq(n\\,{n})',crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2", '-frames:v', '1', '-q:v', '2',
-              str(out)])
+    done = subprocess.run(FF + ['-i', str(path), '-vf', f"select='eq(n\\,{n})',crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})/2,format=yuvj420p",
+                                '-frames:v', '1', '-q:v', '2', str(out)], capture_output=True, text=True)
+    return done.returncode == 0 and out.is_file() and out.stat().st_size > 0
 
 
 def main(argv=None):
@@ -149,17 +153,20 @@ def main(argv=None):
                 chosen.append(i)
             if len(chosen) == 3:
                 break
+        chosen = [i for i in chosen if 0 <= i < n]
+        missing = []
         for i in chosen:
-            still(ref, i, w, h, o.out / f'{tag}-f{i}-еталон.jpg')
-            for name, path in candidates:
-                still(path, i, w, h, o.out / f'{tag}-f{i}-{name}.jpg')
+            for name, path in [('еталон', ref), *candidates]:
+                if not still(path, i, w, h, o.out / f'{tag}-f{i}-{name}.jpg'):
+                    missing.append(f'f{i}-{name}')
             if w <= 1280 and h <= 1280:            # «чесний 720p без SR»: оригінал, той самий проміжок
                 orig = o.out / f'{tag}-original.mp4'
                 if not orig.exists():
                     run(FF + ['-ss', str(start), '-to', str(end), '-i', str(o.field / original), '-c:v', 'libx264', '-crf', '12',
                               '-an', str(orig)])
-                still(orig, i, w, h, o.out / f'{tag}-f{i}-720-оригінал-без-SR.jpg')
-        report['sizes'].append({'size': f'{w}x{h}', 'frames': n, 'stills': chosen, 'rows': rows})
+                if not still(orig, i, w, h, o.out / f'{tag}-f{i}-720-оригінал-без-SR.jpg'):
+                    missing.append(f'f{i}-720-оригінал')
+        report['sizes'].append({'size': f'{w}x{h}', 'frames': n, 'stills': chosen, 'stills_missing': missing, 'rows': rows})
         for f in o.out.glob(f'{tag}-ref.mkv'):
             f.unlink()                                  # еталон без втрат великий; майстри в артефактах не лишаються
     (o.out / f'{o.clip}.json').write_text(json.dumps(report, ensure_ascii=False, indent=1))
