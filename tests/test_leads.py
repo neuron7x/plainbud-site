@@ -330,6 +330,20 @@ def test_per_channel_state_no_resend_of_delivered_channel(srv):
     assert s.rows('SELECT delivered FROM leads') == [('telegram,webhook',)]
 
 
+def test_telegram_notice_by_default_carries_no_client_data(srv):
+    """Telegram — поза нашими серверами: без TELEGRAM_DETAIL=full лише «нова заявка №, вид» — без телефону, теми, імені."""
+    tg = Stub()
+    s = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42', TELEGRAM_API_BASE=tg.url)
+    code, j = s.post({**LEAD, 'name': 'Олена Коваль', 'comment': 'Кур’єр після 18:00'}, 'k-tg-ping-0001')[:2]
+    assert code == 201
+    wait_for(lambda: tg.hits or None)
+    tg.close()
+    text = json.loads(tg.hits[0][1])['text']
+    assert f"№{int(j['ref'][4:]):06d}" in text and 'оренда техніки' in text, text
+    for private in ('067', '123 45 67', 'Екскаватор', 'Олена', 'Кур’єр', '16'):
+        assert private not in text, (private, text)
+
+
 def test_webhook_without_secret_creates_no_outbox_job(srv):
     s = srv(LEAD_WEBHOOK_URL='http://127.0.0.1:9/hook')
     assert s.post(LEAD, 'k-nosecret-001')[0] == 201
