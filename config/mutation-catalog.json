@@ -1373,6 +1373,21 @@
    "note": "Відкат довший за бюджет 300 с звітує OK і код 0: порушення цілі відновлення не видно."
   },
   {
+   "id": "M-DOCK-focus-subject",
+   "task": "DOCK.T",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "(b.dataset.focus === 'contact' ? contact : subject)",
+     "replace": "subject"
+    }
+   ],
+   "oracle": [
+    "tests/test_request_navigation.py::test_request_subject_is_visible_at_the_moment_it_receives_focus"
+   ],
+   "note": "Нижня панель телефону знову веде до теми, а не до номера — довший шлях до заявки."
+  },
+  {
    "id": "M-ENV-file-path-ignored",
    "task": "TEST-ISOLATION",
    "edits": [
@@ -1613,6 +1628,21 @@
     "tests/test_meta_evidence_gate.py::test_a_short_soak_certifies_a_pull_request_only_when_the_verifier_itself_finds_nothing_it_measures"
    ],
    "note": "Квитанція сама обирає профіль: PR зі змінами сервера доводиться 8-секундною витримкою."
+  },
+  {
+   "id": "M-FUNNEL-callback-as-form",
+   "task": "FUNNEL.T",
+   "edits": [
+    {
+     "file": "tools/funnel_report.py",
+     "find": "    if p.get('subject') == CALLBACK:\n        return 'callback'\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_funnel_report.py::test_weeks_visitors_and_entries_are_counted_from_existing_records_only"
+   ],
+   "note": "Заявки «Передзвоніть мені» зараховуються як форма — гіпотезу про одне поле не спростувати."
   },
   {
    "id": "M-GEO-engine-calls-queue-instead-of-refusal",

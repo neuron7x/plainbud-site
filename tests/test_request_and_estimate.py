@@ -89,7 +89,7 @@ def test_request_navigation_preserves_draft_and_focuses_subject(page_factory, se
     expect(page.locator('#lead input[value="material"]')).to_be_checked()
     expect(subject).to_have_value("Щебінь для під’їзду")
     expect(page.locator("#hours")).to_have_value("12")
-    expect(subject).to_be_focused()
+    expect(page.locator("#contact") if selector.startswith("#dock") else subject).to_be_focused()
     assert page.url.endswith("#zapyt")
 
 
