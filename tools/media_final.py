@@ -275,14 +275,14 @@ def main(argv=None):
     best = hi if o.smoke else None                    # smoke: фінал і всі ворота проходять ланцюжок, навіть якщо ціль не досягнута
     while lo <= hi:                                  # найбільший CRF, що досягає цілі (бісекція, preset 6 — пошук)
         mid = (lo + hi) // 2
-        probe = o.out / f'{tag}-probe.mp4'
-        encode(src, o.codec, mid, n, probe, 6)
-        m = measure(probe, src, phone, o.out / f'{tag}-probe.json')
+        trial = o.out / f'{tag}-probe.mp4'
+        encode(src, o.codec, mid, n, trial, 6)
+        m = measure(trial, src, phone, o.out / f'{tag}-probe.json')
         if passes(m):
             best, lo = mid, mid + 1
         else:
             hi = mid - 1
-        probe.unlink()
+        trial.unlink()
     report = {'clip': o.clip, 'codec': o.codec, 'size': f'{w}x{h}', 'loop_frame': k, 'loop_s': round(k / FPS, 3),
               'loop_ssim_to_frame0': k_ssim, 'fade_s': fade, 'seam_src_before': before, 'seam_src': after_src, 'crf': best}
     if best is not None:
