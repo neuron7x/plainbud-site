@@ -61,15 +61,43 @@ def encode(src, codec, q, out):
 
 
 def vmaf(dist, ref, log):
+    """VMAF v0.6.1 і NEG (без «виграшу» від підрізкості), float_ssim, CAMBI (смуги: 0 — немає, ≈5 — помітно) по кадрах."""
+    models = 'version=vmaf_v0.6.1\\:name=vmaf|version=vmaf_v0.6.1neg\\:name=vmaf_neg'
     graph = ('[0:v]format=yuv420p10le,setpts=PTS-STARTPTS[d];[1:v]format=yuv420p10le,setpts=PTS-STARTPTS[r];'
-             f'[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:feature=name=float_ssim')
+             f"[d][r]libvmaf=log_fmt=json:log_path={log}:n_threads=4:model='{models}':feature='name=float_ssim|name=cambi'")
     run(FF + ['-i', str(dist), '-i', str(ref), '-lavfi', graph, '-f', 'null', '-'])
     per = json.loads(Path(log).read_text())['frames']
     v = sorted(f['metrics']['vmaf'] for f in per)
+    neg = [f['metrics']['vmaf_neg'] for f in per]
     s = [f['metrics']['float_ssim'] for f in per]
+    cambi = [f['metrics']['cambi'] for f in per]
     motion = [f['metrics'].get('integer_motion2', 0.0) for f in per]
     return {'vmaf_mean': round(statistics.fmean(v), 2), 'vmaf_p1': round(v[max(0, len(v) // 100 - 1)], 2),
-            'vmaf_min': round(v[0], 2), 'ssim_mean': round(statistics.fmean(s), 4), 'frames': len(per)}, motion
+            'vmaf_min': round(v[0], 2), 'vmaf_neg_mean': round(statistics.fmean(neg), 2), 'ssim_mean': round(statistics.fmean(s), 4),
+            'cambi_mean': round(statistics.fmean(cambi), 2), 'cambi_max': round(max(cambi), 2), 'frames': len(per)}, motion
+
+
+def keyframes(path):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=key_frame', '-of', 'csv=p=0',
+                          str(path)], capture_output=True, text=True, check=True).stdout.split()
+    return [i for i, k in enumerate(out) if k.startswith('1')]
+
+
+def pair_ssim(path, i, j):
+    graph = (f"[0:v]select='eq(n\\,{i})',setpts=PTS-STARTPTS[a];[1:v]select='eq(n\\,{j})',setpts=PTS-STARTPTS[b];[a][b]ssim=stats_file=-")
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-i', str(path), '-i', str(path), '-filter_complex', graph,
+                          '-frames:v', '1', '-f', 'null', '-'], capture_output=True, text=True, check=True).stdout
+    return float(out.split('All:')[1].split()[0])
+
+
+def temporal(path, n):
+    """«Пульсація» на ключових кадрах і стик циклу: SSIM переходу / медіана SSIM сусідніх переходів (1,0 — непомітно).
+    16.12 на сайті: межі GOP 0,886/0,906 при сусідах ≈0,97 (ratio ≈0,92) — звідси стеля стику #222."""
+    ratios = []
+    for k in (k for k in keyframes(path) if 1 < k < n - 1):
+        ratios.append(pair_ssim(path, k - 1, k) / statistics.median([pair_ssim(path, k - 2, k - 1), pair_ssim(path, k, k + 1)]))
+    seam = pair_ssim(path, n - 1, 0) / statistics.median([pair_ssim(path, n - 2, n - 1), pair_ssim(path, 0, 1)])
+    return {'gop_ratio_min': round(min(ratios), 3) if ratios else None, 'seam_ratio': round(seam, 3)}
 
 
 def still(path, n, w, h, out):
@@ -110,6 +138,7 @@ def main(argv=None):
                 rows.append({'name': name, 'note': f'кадрів {frames(path)} ≠ {n} еталона — не порівнюється'})
                 continue
             m, mot = vmaf(path, ref, o.out / f'{tag}-{name}.vmaf.json')
+            m.update(temporal(path, n))
             motion = motion or mot
             size = path.stat().st_size
             rows.append({'name': name, **m, 'bytes': size, 'mbps': round(size * 8 / dur / 1e6, 2)})
