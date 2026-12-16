@@ -117,6 +117,10 @@ for _url in (ENV('LEAD_WEBHOOK_URL'), ENV('TELEGRAM_API_BASE')):
 CRM_SITE_KEY = 'plainbud'
 # Координати й атрибуція — лише підписаним вебхуком у CRM, не в службовий месенджер (docs/geo/CRM_LEADS_API.md).
 TG_PRIVATE = frozenset({'points', 'attribution'})
+# Telegram — сторонній сервіс поза нашими серверами. Політика конфіденційності: дані клієнта — лише в системі обліку.
+# Тому за замовчуванням сповіщення без даних клієнта: «є нова заявка №, вид». Повний текст — лише TELEGRAM_DETAIL=full
+# ПІСЛЯ доповнення політики (docs/drafts/privacy-draft.md, тригер «Telegram»).
+TG_KIND = {'rent': 'оренда техніки', 'material': 'сипучі матеріали', 'transport': 'перевезення', 'other': 'інше'}
 
 
 def send(channel, lead_id, data):
@@ -129,7 +133,10 @@ def send(channel, lead_id, data):
     """
     if channel == 'telegram':
         brand = public_brand_name()
-        text = f"{brand} · заявка №{lead_id:06d}\n" + '\n'.join(f"{k}: {_tg_value(v)}" for k, v in data.items() if v not in (None, '') and k not in TG_PRIVATE)
+        if ENV('TELEGRAM_DETAIL') == 'full':
+            text = f"{brand} · заявка №{lead_id:06d}\n" + '\n'.join(f"{k}: {_tg_value(v)}" for k, v in data.items() if v not in (None, '') and k not in TG_PRIVATE)
+        else:
+            text = f"{brand} · нова заявка №{lead_id:06d} · {TG_KIND.get(data.get('type'), 'інше')}\nДеталі — у системі обліку заявок."
         # Telegram Bot API accepts application/json. UTF-8 avoids 12-byte
         # percent-encoding per astral emoji and remains below the child 16-KiB
         # body limit for a 4000-character message (<=16000 UTF-8 bytes).

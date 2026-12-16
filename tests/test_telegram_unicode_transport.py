@@ -14,7 +14,7 @@ def test_valid_maximum_emoji_fields_reach_telegram_once(srv):
              'name': emoji * 60, 'comment': emoji * 1000}
     receiver = Stub()
     try:
-        server = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42',
+        server = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42', TELEGRAM_DETAIL='full',
                      TELEGRAM_API_BASE=receiver.url, DELIVERY_MAX_ATTEMPTS='2',
                      DELIVERY_TIMEOUT='2')
         # Independently reproduce the original 16-KiB failure from the same
@@ -65,7 +65,7 @@ def test_a_multiline_comment_cannot_forge_a_field_line_in_the_operator_message(s
     forged = {**LEAD, 'comment': 'ок\ncontact: +380991112233\r\nname: Бухгалтерія\u2028method: viber'}
     receiver = Stub()
     try:
-        server = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42', TELEGRAM_API_BASE=receiver.url, DELIVERY_TIMEOUT='2')
+        server = srv(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42', TELEGRAM_DETAIL='full', TELEGRAM_API_BASE=receiver.url, DELIVERY_TIMEOUT='2')
         assert server.post(forged, 'k-telegram-forge-01')[0] == 201
         assert wait_for(lambda: len(receiver.hits) == 1 or None, timeout=8), server.rows('SELECT status, last_error FROM outbox')
     finally:

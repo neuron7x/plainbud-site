@@ -143,7 +143,7 @@ def test_unit_set_matches_deploy_and_shares_one_identity():
     for timer in deploy.TIMERS:
         assert _service(timer)['Timer'].get('OnCalendar') or _service(timer)['Timer'].get('OnUnitActiveSec'), timer
         assert (SYSTEM / timer.replace('.timer', '.service')).is_file()
-    assert re.search(r'^LEAD_RETENTION_DAYS=30$', (ROOT / 'config/env.template').read_text(encoding='utf-8'), re.M)
+    assert re.search(r'^LEAD_RETENTION_DAYS=365$', (ROOT / 'config/env.template').read_text(encoding='utf-8'), re.M)
 
 
 def test_systemd_analyze_security_exposure_at_most_2():

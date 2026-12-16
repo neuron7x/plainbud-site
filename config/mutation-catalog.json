@@ -3326,6 +3326,21 @@
    "note": "Рядок коментаря «contact: …» у повідомленні оператору виглядає як окреме поле заявки (CWE-117)."
   },
   {
+   "id": "M-TG-ping-leaks-client-data",
+   "task": "TG.T",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "if ENV('TELEGRAM_DETAIL') == 'full':",
+     "replace": "if ENV('TELEGRAM_DETAIL') != 'never':"
+    }
+   ],
+   "oracle": [
+    "tests/test_leads.py::test_telegram_notice_by_default_carries_no_client_data"
+   ],
+   "note": "Сповіщення Telegram без дозволу несе телефон і тему клієнта на сторонній сервіс — суперечить політиці."
+  },
+  {
    "id": "M-UPTIME-new-issue-every-probe",
    "task": "OPS-ALERT",
    "edits": [
