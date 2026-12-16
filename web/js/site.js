@@ -1034,7 +1034,10 @@
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if ($('#send').disabled) return;
-    const p = payload(); const err = validate(p);
+    // «Передзвоніть мені»: досить контакту; тема — сигнал диспетчеру, решту уточнить телефоном.
+    const quick = !!e.submitter && e.submitter.id === 'sendQuick';
+    const p = payload(); if (quick && p.subject.length < 2) p.subject = 'Передзвоніть мені';
+    const err = validate(p);
     ['subject', 'hours', 'km', 'date', 'contact', 'comment'].forEach(k => setErr(k, err[k]));
     msg.classList.remove('is-on');
     if (Object.keys(err).length) { const first = form.querySelector('.is-err input, .is-err textarea'); if (first) first.focus(); return; }
@@ -1043,7 +1046,7 @@
       return;
     }
     const h = JSON.stringify(p);
-    const btn = $('#send'); btn.disabled = true; btn.textContent = 'Надсилаю…';
+    const btn = quick ? $('#sendQuick') : $('#send'), label = quick ? 'Передзвоніть мені' : 'Надіслати заявку'; btn.disabled = true; btn.textContent = 'Надсилаю…';
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort(), 15000);
     try {
@@ -1065,7 +1068,7 @@
       else { msg.textContent = 'Сервер не прийняв заявку. Спробуйте ще раз або зателефонуйте — номери поруч.'; msg.classList.add('is-on'); }
     } catch {
       showLeadFallback(p);
-    } finally { clearTimeout(deadline); btn.disabled = false; btn.textContent = 'Надіслати заявку'; }
+    } finally { clearTimeout(deadline); btn.disabled = false; btn.textContent = label; }
   });
   if (offlineLead) {
     $('#requestLeadDescription').textContent = 'Підготуйте текст заявки та повідомте деталі диспетчеру.';
@@ -1076,6 +1079,7 @@
     $('#fallbackDetail').textContent = 'Скопіюйте текст або зателефонуйте диспетчеру.';
   }
   $('#send').disabled = false;
+  $('#sendQuick').disabled = false;
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {
     const t = $('#fbText').textContent; const b = $('#fbCopy');
