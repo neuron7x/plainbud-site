@@ -252,3 +252,25 @@ def test_on_a_phone_picking_the_place_reveals_the_map_and_returns_to_the_form(br
         assert not pg.errors, pg.errors
     finally:
         c.close()
+
+
+def test_the_map_funnel_sends_leads_v1_fields_on_the_wire(browser, srv, tmp_path):
+    """CRM «готова» (16.12): заявка з карти несе service/quantity/unit/points/source — за контрактом leads/v1
+    (docs/geo/CRM_LEADS_API.md). Сервер без LEADS_V1=1 їх відкидає (test_leads_v1) — порядок увімкнення безпечний."""
+    c, pg = open_map(browser, srv, tmp_path)
+    try:
+        sent = []
+        pg.on('request', lambda r: sent.append(r.post_data_json) if r.url.endswith('/api/lead') and r.method == 'POST' else None)
+        _fill_min(pg, 'bulk')
+        pg.locator('#ktQty').fill('20')
+        pg.locator('#ktSubmit').click()
+        pg.wait_for_function("() => !document.getElementById('ktDone').hidden", timeout=30000)
+        assert len(sent) == 1, sent
+        body = sent[0]
+        assert body.get('service') == 'bulk' and body.get('source') == 'map', body
+        assert body.get('quantity') == 20 and body.get('unit') == 't', body
+        pts = body.get('points') or []
+        assert len(pts) == 1 and pts[0]['role'] == 'to' and 44.0 <= pts[0]['lat'] <= 52.4 and 22.0 <= pts[0]['lon'] <= 40.3, pts
+        assert body.get('type') == 'material' and body.get('subject') == 'Пісок, щебінь, ЩПС'      # старі поля лишаються
+    finally:
+        c.close()
