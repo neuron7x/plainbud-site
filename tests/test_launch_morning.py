@@ -25,6 +25,7 @@ def test_launch_refuses_before_touching_any_host_without_inputs_or_with_open_sec
 
 
 def test_every_launch_step_is_present_with_a_measured_check():
+    assert LAUNCH.is_file() and DOC.is_file(), 'launch.sh або LAUNCH_MORNING.md відсутні'
     src = LAUNCH.read_text(encoding='utf-8')
     for needle in ('getent ahostsv4', 'VERSION_ID', 'MemTotal', 'harden.sh', 'deploy.py check', 'deploy.py install --sha',
                    'rollback --to', 'ops/geo/install.py --system', 'cutover_check.py', '--skip canonical', 'shred -u',
@@ -38,6 +39,7 @@ def test_every_launch_step_is_present_with_a_measured_check():
 
 
 def test_harden_is_fail_closed_without_a_root_key_and_checks_each_control():
+    assert HARDEN.is_file(), 'harden.sh відсутній'
     src = HARDEN.read_text(encoding='utf-8')
     assert 'exit 2' in src and '/root/.ssh/authorized_keys' in src
     assert src.index('/root/.ssh/authorized_keys') < src.index('PasswordAuthentication no')   # перевірка ключа — до змін
