@@ -159,7 +159,7 @@ Workflows: `pr-quality.yml` (гейт, база, мутанти, red-on-base, х
 | Асистент | `server/assistant.py`, `web/js/assistant.js` | `tests/test_assistant.py` | `docs/ASSISTANT.md` |
 | Карта | `server/geo.py`, `web/js/karta.js`, ядра `karta-*.mjs`, `ops/geo/` | `tests/test_geo_api.py`, `tests/test_karta_page.py`, `tests/karta_norms.test.cjs`, `tests/karta_road.test.cjs`, `tests/karta_travel.test.cjs` | `docs/geo/SPEC.md` |
 | Вигляд, рух, теми | `web/css/site.css`, `web/js/site.js`, `web/js/physics.js` | `tests/test_site.py`, `tests/test_themes.py`, `tests/motion_physics.test.cjs` | `docs/DESIGN.md`, `docs/design/CSS_RATIONALE.md`, `docs/design/JS_NOTES.md`, `docs/design/KINEMATICS.md` |
-| Деплой, бекап | `ops/deploy/deploy.py`, `ops/backup.py`, `ops/restore.py` | `tests/test_deploy_procedure.py`, `tests/test_backup_safety.py`, `tests/test_local_autodeploy.py` | `docs/DEPLOY_RUNBOOK.md` |
+| Деплой, бекап | `ops/deploy/deploy.py`, `ops/deploy/cutover_check.py`, `ops/backup.py`, `ops/restore.py` | `tests/test_deploy_procedure.py`, `tests/test_cutover_check.py`, `tests/test_backup_safety.py`, `tests/test_local_autodeploy.py` | `docs/DEPLOY_RUNBOOK.md` |
 | Гейти | `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py` | `tests/test_red_on_base.py`, `tests/test_junit_ratchet.py`, `tests/test_mutation_runner.py`, `tests/test_mutant_tool.py` | цей файл, розділ 9 |
 
 ## 11. Словник

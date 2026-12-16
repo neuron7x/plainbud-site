@@ -1018,6 +1018,21 @@
    "note": "Тест Trusted Types з вимкненим CSP проходить завжди — вироджений доказ; сторож мусить це побачити."
   },
   {
+   "id": "M-CUTOVER-short-cert-go",
+   "task": "PRR.T",
+   "edits": [
+    {
+     "file": "ops/deploy/cutover_check.py",
+     "find": "MIN_CERT_DAYS = 30 ",
+     "replace": "MIN_CERT_DAYS = 0 "
+    }
+   ],
+   "oracle": [
+    "tests/test_cutover_check.py::test_each_single_defect_turns_the_verdict_into_no_go"
+   ],
+   "note": "Сертифікат, що спливає за 12 днів, дає GO — зламане автооновлення TLS непомітне до відмови сайту."
+  },
+  {
    "id": "M-DATA-catalog-carries-price",
    "task": "WEB-07.T",
    "edits": [

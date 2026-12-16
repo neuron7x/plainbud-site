@@ -100,6 +100,19 @@ ufw default deny incoming && ufw allow <ssh-порт>/tcp && ufw allow 80/tcp &&
 - **Перевірка каналу (B3).** Одна контрольна заявка через форму сайту за погодженням із CRM; `outbox` → `delivered`.
   Перший прохід — 16.12.2026 11:29 (ноутбук): site id=1 → CRM site_lead id=1, attempts=1, ≈100 мс.
 
+### 3б. Перемикання DNS і рішення Go / No-Go (PRR)
+
+1. За добу (або щойно домен куплено): у панелі реєстратора — A-запис `<домен>` → IPv4 VPS (і AAAA → IPv6, лише якщо VPS
+   його має), для `www` — той самий A (тоді `PBT_WWW_REDIRECT=1` у `deploy.env`), **TTL 300 с** на час перемикання;
+   CAA `0 issue "letsencrypt.org"` (сертифікат випускає лише Let's Encrypt — той, що бере Caddy).
+2. `deploy.py install` (або автодеплой) → Caddy сам отримує сертифікат, щойно DNS вказує на хост (порти 80/443 відкриті).
+3. З будь-якої машини: `python3 ops/deploy/cutover_check.py --domain <домен> --ip <IPv4> [--ip <IPv6>] --www`.
+   **GO** (код 0) — лише коли пройдено все: DNS лише на наш хост, ланцюг TLS і ≥ 30 днів сертифіката (SAN з www),
+   HTTP→HTTPS 301/308, HSTS ≥ 1 рік, `/api/health` 200, заголовки безпеки, `/api/lead` досяжний (GET → 405, заявка
+   не створюється), canonical `https://<домен>/`, www → домен зі шляхом. Будь-яка вада — **NO-GO**: відкат за розділом 5.
+4. Після GO: `config/business.json` `url` = `https://<домен>` → `tools/contacts_build.py --write` (canonical, og:url,
+   robots.txt з Sitemap, sitemap.xml) — окремим PR; TTL повернути до 3600 с.
+
 ## 4. Перевірки
 
 | Що | Команда | Очікування |

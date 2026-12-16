@@ -15,6 +15,7 @@
     PBT_AUTHORIZED_SHA  SHA, який власник дозволив розгорнути (D1). install --sha мусить збігтися.
     PBT_ACME_EMAIL      необов'язково: адреса для ACME-акаунта.
     PBT_REPO_URL        необов'язково: джерело (типово канонічний репозиторій).
+    PBT_WWW_REDIRECT    необов'язково: 1 — www.<домен> постійно переадресовується на <домен> (потрібен DNS-запис www).
     PBT_AUTODEPLOY      необов'язково: green-main — постійний дозвіл D1 на кожен SHA main із зеленим CI (follow).
 Секрети каналу доставки — /etc/pbt-site/env (шаблон config/env.template); цей інструмент їх лише створює
 порожніми, якщо файла немає, і ніколи не перезаписує.
@@ -134,6 +135,10 @@ def render_caddyfile(template, facts):
     options = ([f'\temail {email}'] if email else []) + ([f'\tdefault_bind {bind}'] if bind else [])
     global_block = '{\n' + '\n'.join(options) + '\n}\n' if options else ''
     out = template.replace('@@GLOBAL@@', global_block).replace('@@DOMAIN@@', facts['PBT_DOMAIN'])
+    if facts.get('PBT_WWW_REDIRECT') == '1':
+        # www.<домен> → https://<домен> (308, шлях і запит зберігаються); Caddy випускає сертифікат і для www — тому
+        # DNS-запис www мусить вказувати на той самий хост (docs/DEPLOY_RUNBOOK.md, перемикання).
+        out += f"\nwww.{facts['PBT_DOMAIN']} {{\n\tredir https://{facts['PBT_DOMAIN']}{{uri}} permanent\n}}\n"
     if '@@' in out:
         raise Refusal('у шаблоні Caddyfile лишився незаповнений плейсхолдер')
     return out
