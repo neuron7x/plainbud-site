@@ -27,7 +27,10 @@ KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 PubkeyAuthentication yes
 CONF
-sshd -t || fail "sshd -t відхилив конфіг"
+# Свіжий образ (раннер CI, деякі VPS) може не мати ключів хоста чи /run/sshd — без них sshd -t падає не через наш файл.
+install -d -m 0755 /run/sshd
+ssh-keygen -A >/dev/null
+err=$(sshd -t 2>&1) || fail "sshd -t відхилив конфіг: $err"
 [ "$(sshd -T | awk '/^passwordauthentication /{print $2}')" = no ] || fail "PasswordAuthentication не no"
 [ "$(sshd -T | awk '/^permitrootlogin /{print $2}')" = without-password ] || fail "PermitRootLogin не prohibit-password"
 systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
