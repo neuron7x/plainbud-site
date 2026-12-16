@@ -266,6 +266,16 @@ def test_P12_text_assets_gzip_etag_and_no_escape(server):
     assert code5 == 200 and 'Content-Encoding' not in h5 and b':root' in b5
 
 
+def test_static_gzip_uses_maximum_level_for_the_critical_path(server):
+    """Статика стискається раз і кешується — тож найвищий рівень: CSS/JS/HTML не більші за gzip -8 (−0,7 КБ критичного
+    шляху проти рівня 6; config/network-budget.json, critical ≤ 110000 B)."""
+    import gzip
+    for path in ('/css/site.css', '/js/site.js', '/'):
+        code, h, body = _get(server['base'], path, {'Accept-Encoding': 'gzip'})
+        raw = gzip.decompress(body)
+        assert code == 200 and len(body) <= len(gzip.compress(raw, 8, mtime=0)), (path, len(body))
+
+
 VECTORS = json.loads((Path(__file__).parent / 'contracts' / 'lead_vectors.json').read_text(encoding='utf-8'))['vectors']
 
 
