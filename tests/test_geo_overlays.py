@@ -30,3 +30,41 @@ def test_admin_polygons_keep_name_code_and_shape_within_the_simplification_toler
     out = h['polygons'][0][0]
     assert out[0] == out[-1] == [34.0, 49.0] and 4 <= len(out) <= 8          # зубці в 1 м зникли, кути лишились
     assert [34.2, 49.2] in out and [34.0, 49.2] in out
+
+
+def test_barriers_extract_concrete_blocks_and_mark_hard_access():
+    """Воєнні бетонні плити мапляться barrier=block/jersey_barrier; завал — debris. access=no/private → жорстка (непроїзно).
+    Крауд-джерело: шар лише позначає перешкоду, вільність не доводить (fail-closed)."""
+    assert hasattr(O, 'barriers'), 'шару бар’єрів немає'
+    node = lambda props, lon, lat: json.dumps({'type': 'Feature', 'properties': props, 'geometry': {'type': 'Point', 'coordinates': [lon, lat]}}, ensure_ascii=False)
+    way = lambda props, coords: json.dumps({'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': coords}}, ensure_ascii=False)
+    lines = [
+        node({'barrier': 'block', 'access': 'no'}, 34.551234567, 49.588765432),         # жорсткий блок
+        node({'barrier': 'jersey_barrier'}, 30.5, 50.4),                                 # бетонний роздільник, без access → 0
+        node({'barrier': 'jersey_barrier', 'access': 'private'}, 30.6, 50.5),            # приватний → жорсткий
+        way({'barrier': 'debris'}, [[31.0, 49.0], [31.2, 49.2], [31.4, 49.4]]),          # завал на лінії → середина
+        node({'barrier': 'gate'}, 32, 48),                                               # не наш вид — пропустити
+        node({'barrier': 'block', 'access': 'no'}, 34.551234567, 49.588765432),          # дубль — один рядок
+    ]
+    rows = O.barriers(lines)
+    assert rows == [
+        ('block', 1, 49.58877, 34.55123),
+        ('debris', 0, 49.2, 31.2),
+        ('jersey', 0, 50.4, 30.5),
+        ('jersey', 1, 50.5, 30.6),
+    ], rows
+
+
+def test_barriers_main_fails_closed_below_floor(tmp_path, capsys):
+    assert hasattr(O, 'barriers'), 'шару бар’єрів немає'
+    import sys
+    node = lambda props, lon, lat: json.dumps({'type': 'Feature', 'properties': props, 'geometry': {'type': 'Point', 'coordinates': [lon, lat]}}, ensure_ascii=False)
+    out = tmp_path / 'barriers.json'
+    sys.stdin = type('S', (), {'__iter__': lambda s: iter([node({'barrier': 'block'}, 30, 50)])})()
+    try:
+        rc = O.main(['barriers', '--out', str(out), '--min-barriers', '5'])    # 1 < 5 → fail-closed
+    finally:
+        sys.stdin = sys.__stdin__
+    assert rc == 1                                                             # замало — не зелене
+    data = json.loads(out.read_text(encoding='utf-8'))
+    assert data['fields'] == ['kind', 'hard', 'lat', 'lon'] and 'звірте на місці' in data['source']
