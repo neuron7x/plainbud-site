@@ -1,0 +1,10 @@
+[Unit]
+Description=PBT autodeploy: green main every 5 min
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target
