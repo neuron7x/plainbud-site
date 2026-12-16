@@ -119,6 +119,16 @@ def test_caddyfile_renders_domain_and_duplicates_no_application_header():
     assert 'email' not in deploy.render_caddyfile(template, GOOD).split('# Access log')[-1]
 
 
+def test_www_redirect_is_rendered_only_on_request_and_keeps_path():
+    template = _exists(ROOT / 'ops/deploy/Caddyfile.template').read_text(encoding='utf-8')
+    plain = deploy.render_caddyfile(template, GOOD)
+    assert 'www.' not in plain                                  # без запису www у DNS — без блоку (ACME не смикається)
+    out = deploy.render_caddyfile(template, {**GOOD, 'PBT_WWW_REDIRECT': '1'})
+    domain = GOOD['PBT_DOMAIN']
+    assert f'www.{domain} {{\n\tredir https://{domain}{{uri}} permanent\n}}' in out
+    assert out.count('reverse_proxy') == plain.count('reverse_proxy')   # www лише переадресовує, застосунок не обслуговує
+
+
 # ── юніти системного менеджера ──────────────────────────────
 def _service(name):
     parser = configparser.ConfigParser(strict=False, interpolation=None, delimiters=('=',))
