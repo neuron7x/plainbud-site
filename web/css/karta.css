@@ -180,3 +180,10 @@ body{display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:va
   .kt-grip::before{background:#B5C0D3}
   .kt-funnel{padding:12px 14px 22px}
 }
+/* Тиша замість шуму (власник 16.12: «нічого зайвого»): один гротеск без розрядки й моноширинного; без пунктиру. */
+.kt-side .kt-point__k{font:500 12px/1.2 var(--f-b);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.kt-side #ktFunnelNote{font:400 13px/1.45 var(--f-b);letter-spacing:0}
+.kt-side .kt-here{border:0;background:transparent;padding:6px 2px;text-align:left;font:600 14px/1.3 var(--f-b)}
+.kt-side .kt-here:hover{text-decoration:underline}
+.kt-side .kt-submit{font:600 16px/1 var(--f-b);letter-spacing:0}
+.kt-brand span{letter-spacing:0;text-transform:none;font:500 13px/1 var(--f-b)}
