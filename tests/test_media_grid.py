@@ -72,3 +72,9 @@ def test_vmaf_pairs_frames_by_index_not_by_container_timestamps():
     src = (ROOT / 'tools/media_grid.py').read_text(encoding='utf-8')
     assert src.count('setpts=N/30/TB') == 2 and 'setpts=PTS-STARTPTS[d]' not in src
     assert "'-fps_mode', 'passthrough'" in src
+
+
+def test_original_720_still_is_scaled_to_target_and_alignment_gated():
+    src = (ROOT / 'tools/media_grid.py').read_text(encoding='utf-8')
+    assert "f'scale={w}:{h}:flags=lanczos'" in src and 'ALIGN_MIN = 0.7' in src and 'img_ssim(shot, ref_shot) < ALIGN_MIN' in src
+    assert 'if w <= 1280 and h <= 1280' not in src        # оригінал — для кожної роздільності, у координатах цілі

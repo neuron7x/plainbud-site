@@ -103,6 +103,15 @@ def temporal(path, n):
     return {'gop_ratio_min': round(min(ratios), 3) if ratios else None, 'seam_ratio': round(seam, 3)}
 
 
+ALIGN_MIN = 0.7
+
+
+def img_ssim(a, b):
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-i', str(a), '-i', str(b), '-lavfi', '[0:v][1:v]ssim=stats_file=-',
+                          '-f', 'null', '-'], capture_output=True, text=True, check=True).stdout
+    return float(out.split('All:')[1].split()[0])
+
+
 def still(path, n, w, h, out):
     """Стоп-кадр 1:1 (кроп центру) у JPEG. Невдача не валить метрики, а повертається як False — звіт її показує.
     16.12 прогін 1: на картках mjpeg-енкодер відмовив («Error while opening encoder») — явний yuvj420p і перевірка,
@@ -162,13 +171,19 @@ def main(argv=None):
             for name, path in [('еталон', ref), *candidates]:
                 if not still(path, i, w, h, o.out / f'{tag}-f{i}-{name}.jpg'):
                     missing.append(f'f{i}-{name}')
-            if w <= 1280 and h <= 1280:            # «чесний 720p без SR»: оригінал, той самий проміжок
-                orig = o.out / f'{tag}-original.mp4'
-                if not orig.exists():
-                    run(FF + ['-ss', str(start), '-to', str(end), '-i', str(o.field / original), '-c:v', 'libx264', '-crf', '12',
-                              '-an', str(orig)])
-                if not still(orig, i, w, h, o.out / f'{tag}-f{i}-720-оригінал-без-SR.jpg'):
-                    missing.append(f'f{i}-720-оригінал')
+            # «Чесний 720p без SR»: оригінал того самого проміжку, масштабований до ЦІЛІ (lanczos) — той самий прямокутник,
+            # що в еталона; вирівнювання перевіряється (SSIM кропу з еталоном ≥ ALIGN_MIN), інакше кадр не йде у звіт
+            # (прогін 1, f102 hero-wide: інша ділянка й масштаб — порівняння 1:1 було невалідним).
+            orig = o.out / f'{tag}-original.mp4'
+            if not orig.exists():
+                run(FF + ['-ss', str(start), '-to', str(end), '-i', str(o.field / original), '-vf', f'scale={w}:{h}:flags=lanczos',
+                          '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '12', '-an', str(orig)])
+            shot, ref_shot = o.out / f'{tag}-f{i}-720-оригінал-без-SR.jpg', o.out / f'{tag}-f{i}-еталон.jpg'
+            if not still(orig, i, w, h, shot):
+                missing.append(f'f{i}-720-оригінал')
+            elif ref_shot.is_file() and img_ssim(shot, ref_shot) < ALIGN_MIN:
+                shot.unlink()
+                missing.append(f'f{i}-720-оригінал (не вирівняний з еталоном, SSIM < {ALIGN_MIN})')
         report['sizes'].append({'size': f'{w}x{h}', 'frames': n, 'stills': chosen, 'stills_missing': missing, 'rows': rows})
         for f in o.out.glob(f'{tag}-ref.mkv'):
             f.unlink()                                  # еталон без втрат великий; майстри в артефактах не лишаються
