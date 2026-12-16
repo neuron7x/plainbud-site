@@ -1874,6 +1874,21 @@
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
   },
   {
+   "id": "M-KARTA-honeypot-overflow",
+   "task": "KARTA.T",
+   "edits": [
+    {
+     "file": "web/css/karta.css",
+     "find": "width:1px!important;height:1px!important;padding:0!important;",
+     "replace": "width:1px;height:1px;"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_funnel_panel_has_no_horizontal_overflow_and_steps_align_with_cards"
+   ],
+   "note": "Пастка для ботів знову розтягує панель: горизонтальна прокрутка, кроки з’їжджають з карток."
+  },
+  {
    "id": "M-KARTA-norms-road-train-length",
    "task": "KARTA-NORMS",
    "edits": [

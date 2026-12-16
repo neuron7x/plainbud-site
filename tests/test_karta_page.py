@@ -211,3 +211,21 @@ def test_here_button_sets_the_point_from_the_device_only_inside_ukraine(browser,
         assert not pg.errors, pg.errors
     finally:
         c.close()
+
+
+@pytest.mark.parametrize('w,h', [(363, 900), (390, 844), (1280, 800)], ids=['narrow', 'phone', 'desktop'])
+def test_funnel_panel_has_no_horizontal_overflow_and_steps_align_with_cards(browser, srv, tmp_path, w, h):
+    """Пастка для ботів (.kt-vh) не розтягує панель: без горизонтальної прокрутки; кружки кроків — на лінії карток."""
+    c, pg = open_map(browser, srv, tmp_path, viewport={'width': w, 'height': h})
+    try:
+        m = pg.evaluate("""() => { const s = document.getElementById('ktSide'), r = s.getBoundingClientRect();
+          const left = sel => Math.round(document.querySelector(sel).getBoundingClientRect().left);
+          return { side: [s.scrollWidth, s.clientWidth], doc: [document.documentElement.scrollWidth, innerWidth],
+                   badge: left('#ktStepService legend b'), card: left('.kt-svc'), point: left('#ktPointTo'), phone: left('#ktPhone'),
+                   right: Math.round(r.right - document.querySelector('.kt-svc').getBoundingClientRect().right), pad: left('.kt-svc') - Math.round(r.left) }; }""")
+        assert m['side'][0] <= m['side'][1], m
+        assert m['doc'][0] <= m['doc'][1], m
+        assert m['badge'] == m['card'] == m['point'] == m['phone'], m          # одна вертикаль лівого краю
+        assert abs(m['right'] - m['pad']) <= 1 and m['pad'] >= 12, m          # симетричні поля зліва й справа
+    finally:
+        c.close()
