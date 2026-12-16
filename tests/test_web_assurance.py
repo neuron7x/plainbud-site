@@ -86,8 +86,11 @@ def test_error_state_moves_focus_and_names_the_problem(browser, server, theme):
         page.locator('#send').focus()
         page.keyboard.press('Enter')
         state = page.evaluate("""() => { const e = document.activeElement, ids = (e.getAttribute('aria-describedby') || '').split(/\\s+/);
-          return { id: e.id, invalid: e.getAttribute('aria-invalid'), text: ids.map(i => document.getElementById(i)?.textContent || '').join(' ').trim() }; }""")
-        assert state['id'] == 'subject' and state['invalid'] == 'true' and len(state['text']) > 5
+          const bad = [...document.querySelectorAll('#lead [aria-invalid="true"]')].map(x => x.id);
+          return { id: e.id, invalid: e.getAttribute('aria-invalid'), bad, text: ids.map(i => document.getElementById(i)?.textContent || '').join(' ').trim() }; }""")
+        # Фокус — на ПЕРШОМУ невалідному полі в порядку документа; порожня повна заявка має щонайменше тему й контакт.
+        assert {'subject', 'contact'} <= set(state['bad']), state
+        assert state['id'] == state['bad'][0] and state['invalid'] == 'true' and len(state['text']) > 5, state
     finally:
         ctx.close()
 

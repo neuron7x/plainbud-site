@@ -36,7 +36,7 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
 })(document.documentElement)
 </script>
 <link rel="stylesheet" href="css/fonts.css?v=43301bfc5464">
-<link rel="stylesheet" href="css/site.css?v=6323d31ce3eb">
+<link rel="stylesheet" href="css/site.css?v=7e6c29ac66b5">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LocalBusiness","name":"ТОВ «ПЛЕЙНБУД»","alternateName":"PLAINBUD","telephone":["+380675550317"],"email":"plainbud@gmail.com","identifier":{"@type":"PropertyValue","propertyID":"ЄДРПОУ","value":"45318076"},"address":{"@type":"PostalAddress","streetAddress":"вул. Небесної сотні, буд. 69 Б","addressLocality":"Полтава","postalCode":"36022","addressCountry":"UA","addressRegion":"Полтавська область"},"areaServed":["Полтавська область","Черкаська область","Дніпропетровська область","Харківська область","Запорізька область","Київська область","Кіровоградська область","Чернігівська область","Житомирська область"],"makesOffer":{"@type":"Offer","itemOffered":{"@type":"Service","name":"Оренда спецтехніки з оператором"}},"legalName":"ТОВ «ПЛЕЙНБУД»"}
 </script>
@@ -263,6 +263,12 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
       </aside>
       <div class="rv rv--scale">
         <form class="form" id="lead" method="post" action="/api/lead" novalidate autocomplete="on">
+          <div class="quick">
+            <p class="quick__lead">Лише номер — передзвонимо й уточнимо самі</p>
+            <div class="field" data-field="contact"><label for="contact">Номер або @нік</label><input id="contact" name="contact" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="067 000 00 00" required><p class="err" aria-live="polite"></p></div>
+            <button class="btn quick__go" type="submit" id="sendQuick" disabled>Передзвоніть мені</button>
+          </div>
+          <p class="quick__or">або опишіть завдання — розрахуємо швидше</p>
           <fieldset class="field" data-field="type"><legend class="lab">Що потрібно</legend>
             <div class="seg">
               <label><input type="radio" name="type" value="rent" checked><span>Оренда техніки</span></label>
@@ -284,7 +290,6 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
             <div class="field" data-field="name"><label for="name">Ім’я</label><input id="name" name="name" maxlength="60" autocomplete="name" placeholder="Як до вас звертатися"><p class="err" aria-live="polite"></p></div>
             <div class="field" data-field="method"><label for="method">Спосіб зв’язку</label><select id="method" name="method"><option value="phone">Телефон</option><option value="viber">Viber</option><option value="telegram">Telegram</option><option value="whatsapp">WhatsApp</option></select></div>
           </div>
-          <div class="field" data-field="contact"><label for="contact">Номер або @нік</label><input id="contact" name="contact" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="067 000 00 00" required><p class="err" aria-live="polite"></p></div>
           <div class="field" data-field="comment"><label for="comment">Коментар</label><textarea id="comment" name="comment" maxlength="1000" placeholder="Опишіть об’єкт: тип ґрунту, чи є під’їзд для трала"></textarea><p class="err" aria-live="polite"></p></div>
           <div class="hp" aria-hidden="true"><label for="website">Сайт</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
           <p class="form__msg" id="formMsg" role="alert"></p>
@@ -340,6 +345,6 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
 <script src="js/dom.js?v=478de80a997b"></script>
 <script src="js/physics.js?v=5b552e127316"></script>
 <script src="js/clock.js?v=7c292e66e170"></script>
-<script src="js/site.js?v=9476a70b23cb"></script>
+<script src="js/site.js?v=d44c32c3d309"></script>
 </body>
 </html>

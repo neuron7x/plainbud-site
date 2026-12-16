@@ -91,3 +91,31 @@ def test_request_navigation_preserves_draft_and_focuses_subject(page_factory, se
     expect(page.locator("#hours")).to_have_value("12")
     expect(subject).to_be_focused()
     assert page.url.endswith("#zapyt")
+
+
+@pytest.mark.parametrize("width,height,mobile", [(390, 844, True), (1440, 900, False)], ids=["mobile", "desktop"])
+def test_callback_needs_only_a_phone_and_keeps_full_form_strict(page_factory, width, height, mobile):
+    """«Передзвоніть мені»: лише номер → 201 з темою-сигналом; повна заявка без теми й далі відхиляється."""
+    page = page_factory(width, height, mobile=mobile, reduced=True)
+    posted = []
+    page.on("request", lambda request: posted.append(request) if request.url.endswith("/api/lead") else None)
+    quick = page.locator("#sendQuick")
+    expect(quick).to_be_enabled()
+
+    page.locator("#send").click()                       # повна заявка без теми — помилка, нічого не надіслано
+    expect(page.locator('[data-field="subject"]')).to_have_class(re.compile(r"\bis-err\b"))
+    assert not posted
+
+    quick.click()                                       # без номера — помилка контакту, нічого не надіслано
+    expect(page.locator('[data-field="contact"]')).to_have_class(re.compile(r"\bis-err\b"))
+    assert not posted
+
+    page.locator("#contact").fill("0675550317")
+    with page.expect_response(lambda response: response.url.endswith("/api/lead")) as receipt:
+        quick.click()
+    assert receipt.value.status == 201, receipt.value.text()
+    assert len(posted) == 1
+    body = posted[0].post_data_json
+    assert body["subject"] == "Передзвоніть мені" and body["contact"] == "0675550317" and body["method"] == "phone", body
+    expect(page.locator("#done")).to_be_visible()
+    expect(quick).to_have_text("Передзвоніть мені")
