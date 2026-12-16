@@ -46,12 +46,11 @@ def test_keyboard_focus_ring_is_not_clipped(page_factory):
 
 
 def test_focus_ring_survives_every_clipping_ancestor(page_factory):
-    """Рецензія PR 130 (P2): `.geo__list li{overflow:hidden}` зрізав зовнішнє кільце `.geo__pick` (outline-offset:3px).
+    """Рецензія PR 130 (P2): предок з overflow:hidden зрізав зовнішнє кільце фокуса контрола (outline-offset:3px).
     Геометричний оракул: якщо контрол цілком уміщається в предка, що обрізає, кільце фокуса теж мусить уміщатися."""
     page = page_factory(1440, 900, reduced=True)
-    page.wait_for_selector('#geoList .geo__pick', state='attached')
     faults = page.evaluate("""(() => { const out = [];
-      for (const sel of ['#geoList .geo__pick', '.chip', '.job__go', '.unit__pass', '#hero .btn']) {
+      for (const sel of ['.chip', '.job__go', '.unit__pass', '#hero .btn']) {
         const el = [...document.querySelectorAll(sel)].find(e => e.offsetParent !== null && !e.disabled);
         if (!el) { out.push([sel, 'absent']); continue }
         el.focus();

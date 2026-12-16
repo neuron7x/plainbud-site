@@ -2375,21 +2375,6 @@
    "note": "Відео не зважає на кнопку паузи: рух > 5 с без засобу паузи (WCAG 2.2.2)."
   },
   {
-   "id": "M-MOTION-beacon-infinite",
-   "task": "MOTION-50",
-   "edits": [
-    {
-     "file": "web/css/site.css",
-     "find": "--t-map-ring-animation: ring 2.2s var(--ease) 3;",
-     "replace": "--t-map-ring-animation: ring 2.2s var(--ease) infinite;"
-    }
-   ],
-   "oracle": [
-    "tests/test_calm_periphery.py::test_beacons_are_finite_and_no_flicker_band"
-   ],
-   "note": "Маяк карти пульсує вічно (аудит п.50б)."
-  },
-  {
    "id": "M-MOTION-belt-ignores-texstep",
    "task": "MOTION-47",
    "edits": [

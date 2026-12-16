@@ -88,7 +88,7 @@ def test_changing_the_email_and_identity_reaches_markup_and_json_ld(tmp_path):
     assert ld['email'] == 'office@example.org' and ld['identifier']['value'] == '00000001'
     assert ld['address'] == {'@type': 'PostalAddress', 'streetAddress': 'вул. Перша, буд. 1', 'addressLocality': 'Київ', 'postalCode': '01001', 'addressCountry': 'UA',
                              'addressRegion': 'Київська область'}   # аудит 2: регіон теж із джерела
-    assert after.count('01001, м. Київ, вул. Перша, буд. 1') == 3 and 'ЄДРПОУ 00000001' in after
+    assert after.count('01001, м. Київ, вул. Перша, буд. 1') == 2 and 'ЄДРПОУ 00000001' in after   # футер + JSON-LD; блок адреси бази в гео-секції прибрано 15.12
 
 
 def test_json_ld_keeps_the_offer_list_and_takes_identity_from_the_source():
