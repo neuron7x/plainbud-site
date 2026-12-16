@@ -1141,7 +1141,8 @@
     e.preventDefault();
     navigateTo('#zapyt');
     if (b.hasAttribute('data-request-nav')) {
-      focusRequest(form.hidden ? (done.classList.contains('is-on') ? done : fallback) : subject);
+      // Нижня панель телефону веде одразу до поля номера («Передзвоніть мені»), решта входів — до теми.
+      focusRequest(form.hidden ? (done.classList.contains('is-on') ? done : fallback) : (b.dataset.focus === 'contact' ? contact : subject));
       return;
     }
     if (!$('#send').disabled) {
