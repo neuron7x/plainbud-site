@@ -5,6 +5,7 @@ Never interpret these measurements as production traffic, live CRM, real-user
 INP or unlimited reliability. No external network calls; all inputs are synthetic.
 """
 import argparse
+import contextlib
 from collections import Counter
 import hashlib
 import hmac
@@ -188,6 +189,16 @@ def stop(proc):
         proc.wait(timeout=6)
 
 
+@contextlib.contextmanager
+def _stopped_before_cleanup(current):
+    """Вихід із блоку зупиняє процес сервера до того, як TemporaryDirectory прибирає теку (контексти виходять у
+    зворотному порядку: цей — першим)."""
+    try:
+        yield
+    finally:
+        stop(current())
+
+
 def lead(base, n):
     data = {
         'type': 'rent', 'subject': 'Синтетична тестова заявка',
@@ -332,7 +343,9 @@ def exercise(profile, seconds, source_sha, cfg):
     crm = SyntheticCRM()
     proc = None
     try:
-        with tempfile.TemporaryDirectory(prefix='pbt-runtime-soak-') as temp:
+        # Сервер зупиняється ВСЕРЕДИНІ with: інакше `return report` спершу видаляє тимчасову теку, а живий сервер ще пише
+        # в неї (WAL SQLite) — OSError «Directory not empty» (CI #275, 17.12.2026; трасування — завдяки #266).
+        with tempfile.TemporaryDirectory(prefix='pbt-runtime-soak-') as temp, _stopped_before_cleanup(lambda: proc):
             tmp = Path(temp)
             db = tmp / 'leads.db'
             backups = tmp / 'backups'
