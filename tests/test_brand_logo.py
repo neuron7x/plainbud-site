@@ -20,7 +20,7 @@ def test_manifest_matches_every_generated_file_and_generator():
         data = (LOGO / name).read_bytes()
         assert hashlib.sha256(data).hexdigest() == item['sha256'], name
         assert len(data) == item['bytes'], name
-    for name in ('plainbud-wordmark.svg', 'plainbud-lockup.svg', 'plainbud-mark.svg', 'plainbud-logo-nav-ink.webp'):
+    for name in ('plainbud-wordmark.svg', 'plainbud-lockup.svg', 'plainbud-mark.svg', 'plainbud-nav.svg'):
         assert name in MANIFEST['outputs'], name
 
 
@@ -35,30 +35,39 @@ def test_icons_are_opaque_ink_tiles_without_black_corners():
                 assert sum(abs(a - b) for a, b in zip(rgb.getpixel(corner), ink)) <= 2, (name, corner)   # рендер дає 0; 12 пропускав старе чорнило #062B5C
 
 
-def test_nav_lockups_share_geometry_and_differ_only_in_wordmark_colour():
-    with Image.open(LOGO / 'plainbud-logo-nav.webp') as gold, Image.open(LOGO / 'plainbud-logo-nav-ink.webp') as ink:
-        assert gold.size == ink.size and gold.size[1] == 62
-        alpha_gold, alpha_ink = gold.getchannel('A'), ink.getchannel('A')
-        assert alpha_gold.tobytes() == alpha_ink.tobytes()
+def test_header_logo_is_exactly_the_generated_inline_svg_and_footer_keeps_its_raster():
+    """Знак шапки 17.12.2026 — вбудований SVG із генератора (tools/logo.py → plainbud-nav.svg), без ручних правок;
+    підвал — та сама геометрія растром 62 px (2× слоту 31 px) з правильними пропорціями (без зсуву розкладки)."""
+    html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
+    header = html[html.index('<header class="nav" id="nav">'):html.index('</a>', html.index('<header class="nav"'))]
+    assert (LOGO / 'plainbud-nav.svg').is_file(), 'генератор не записав знак шапки'
+    assert (LOGO / 'plainbud-nav.svg').read_text(encoding='utf-8').strip() in header
+    with Image.open(LOGO / 'plainbud-logo-nav.webp') as nav:
+        assert nav.size[1] == 62
+        footer = html[html.index('<footer'):]
+        width = int(footer.split('plainbud-logo-nav.webp', 1)[1].split('width="', 1)[1].split('"', 1)[0])
+        assert abs(width - nav.size[0] / 2) <= 1, (width, nav.size)
 
 
 def test_header_carries_the_name_once():
     html = (ROOT / 'web/index.html').read_text(encoding='utf-8')
     header = html[html.index('<header class="nav" id="nav">'):html.index('</a>', html.index('<header class="nav"'))]
     assert 'data-brand' not in header and 'ПЛЕЙНБУД</b>' not in header
-    assert 'plainbud-logo-nav.webp' in header and 'plainbud-logo-nav-ink.webp' in header
+    assert header.count('<svg class="brand__logo"') == 1 and 'aria-hidden="true"' in header and '<img' not in header
+
+
+FILLS = "[...document.querySelectorAll('#nav .brand__logo .pw, #nav .brand__logo .pt')].map(e => getComputedStyle(e).fill)"
 
 
 def test_solid_light_header_swaps_to_ink_lockup(page_factory):
-    """«Графіт»: суцільна шапка світла — знак перемикається на чорнильний."""
+    """«Графіт»: суцільна шапка світла — слово й плитка знака перефарбовуються в чорнило (#0B255B), Б лишається золотою."""
     page = page_factory(1440, 900, reduced=True)
     use_theme(page, 'precision')
     assert page.locator('#nav .brand__logo').is_visible()
-    assert not page.locator('#nav .brand__ink').is_visible()
+    assert 'rgb(11, 37, 91)' not in page.evaluate(FILLS)
     page.evaluate("document.getElementById('nav').classList.add('is-solid')")
-    assert not page.locator('#nav .brand__logo').is_visible()
-    assert page.locator('#nav .brand__ink').is_visible()
-    assert page.evaluate("document.querySelector('#nav .brand__ink').naturalWidth") > 0
+    assert set(page.evaluate(FILLS)) == {'rgb(11, 37, 91)'}
+    assert page.evaluate("getComputedStyle(document.querySelector('#nav .brand__logo .lb')).fill") == 'rgb(253, 197, 1)'
 
 
 def test_solid_steel_header_keeps_light_lockup(page_factory):
@@ -67,7 +76,8 @@ def test_solid_steel_header_keeps_light_lockup(page_factory):
     use_theme(page, 'sky')
     page.evaluate("document.getElementById('nav').classList.add('is-solid')")
     assert page.locator('#nav .brand__logo').is_visible()
-    assert not page.locator('#nav .brand__ink').is_visible()
+    fills = page.evaluate(FILLS)
+    assert fills and 'rgb(11, 37, 91)' not in fills                           # світлий знак на темній шапці
     bg = page.evaluate("getComputedStyle(document.getElementById('nav')).backgroundColor")
     rgb = [int(x) for x in bg[bg.index('(') + 1:bg.index(')')].split(',')[:3]]
     assert max(rgb) < 40, bg
@@ -84,3 +94,21 @@ def test_phone_first_screen_has_no_second_logo_and_skips_its_animation(page_fact
     assert page.evaluate("document.getElementById('logoAnim').getAttribute('src')") is None
     desktop = page_factory(1440, 900)
     assert desktop.locator('.logo-hero').is_visible()
+
+
+WAVE = "[...document.querySelectorAll('#nav .brand__logo .lw')].map(e => getComputedStyle(e).animationName)"
+
+
+def test_header_logo_waves_and_every_motion_switch_stops_it(page_factory):
+    """Хвиля знака шапки (рішення власника 17.12.2026): 10 груп (П, Б, 8 літер) з анімацією pb-wave й затримками, що
+    зростають зліва направо; prefers-reduced-motion і data-quality=static — без анімації; кнопка паузи її зупиняє."""
+    page = page_factory(1440, 900)
+    assert page.evaluate(WAVE) == ['pb-wave'] * 10
+    delays = page.evaluate("[...document.querySelectorAll('#nav .brand__logo .lw')].map(e => parseFloat(getComputedStyle(e).animationDelay))")
+    assert delays == sorted(delays) and delays[-1] - delays[0] > .5, delays
+    page.evaluate("document.documentElement.dataset.motion = 'paused'")
+    assert set(page.evaluate("[...document.querySelectorAll('#nav .brand__logo .lw')].map(e => getComputedStyle(e).animationPlayState)")) == {'paused'}
+    still = page_factory(1440, 900, reduced=True)
+    assert set(still.evaluate(WAVE)) == {'none'}
+    page.evaluate("delete document.documentElement.dataset.motion; document.documentElement.dataset.quality = 'static'")
+    assert set(page.evaluate(WAVE)) == {'none'}
