@@ -7,10 +7,14 @@ percentile is a bounded screenshot estimate, not a worst-pixel guarantee.
 import io
 import json
 import re
+import sys
+from pathlib import Path
 
 import pytest
 from PIL import Image
 from conftest import use_theme, inject_css
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 
 
 def luminance(rgb):
@@ -106,8 +110,15 @@ def screenshot(page):
     return Image.open(io.BytesIO(page.screenshot())).convert('RGB')
 
 
+# Ті самі 6 в'юпортів, що й незалежні візуальні докази (tools/visual_contract.py): кадр героя кадрується по-різному
+# на 320, 820 і 1366×650, тож контраст тексту на реальних кадрах — у кожному (мета-задача #21, PRODUCT).
+from visual_contract import VIEWPORTS as _VISUAL  # noqa: E402
+
+CONTRAST_VIEWPORTS = [pytest.param(w, h, m, id=name) for name, w, h, m, _sections in _VISUAL]
+
+
 @pytest.mark.parametrize('theme', ['sky', 'precision'])
-@pytest.mark.parametrize('w,h,mobile', [(1440, 900, False), (390, 844, True)], ids=['desktop', 'phone'])
+@pytest.mark.parametrize('w,h,mobile', CONTRAST_VIEWPORTS)
 def test_hero_text_contrast_on_sampled_video_frames(page_factory, theme, w, h, mobile):
     page = page_factory(w, h, mobile=mobile)
     use_theme(page, theme)
