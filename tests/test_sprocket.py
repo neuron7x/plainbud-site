@@ -2,6 +2,9 @@
 import math
 import re
 from pathlib import Path
+# Змінні кадру гусениці (17.12.2026) живуть на своїх власниках: --tx/--tp/--smear/--tw — .track__belt, --rot/--spin/--tp/--tw —
+# .track__sprocket; запис на корінь #track інвалідував стиль усього піддерева на кожен кадр (docs/design/KINEMATICS.md).
+
 
 import tools.sprocket as sp
 
@@ -46,7 +49,7 @@ def test_every_layer_is_served_as_svg_and_painted(page_factory):
 def test_only_teeth_rotate_light_and_round_parts_stay_still(page_factory):
     page = page_factory(reduced=True)
     got = page.evaluate("""(() => {
-        document.getElementById('track').style.setProperty('--rot', '33deg');
+        document.querySelector('.track__sprocket').style.setProperty('--rot', '33deg');
         const sp = document.querySelector('.track__sprocket'), tr = e => getComputedStyle(e).transform;
         return { svg: tr(sp), rot: [...sp.querySelectorAll('.rot')].map(tr),
                  still: [...sp.querySelectorAll('.spr-blur, .spr-body, .spr-hub')].map(tr) };
@@ -102,7 +105,7 @@ def test_teeth_mesh_with_the_track_and_rotation_is_a_compositor_transform(page_f
     pg.wait_for_timeout(1500)
     got = pg.evaluate("""async () => {
         const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r)), P = window.PBTPhysics.PHYS.pitch;
-        const v = n => parseFloat(t.style.getPropertyValue(n)), tw = t.clientWidth, R = 9 * P / (2 * Math.PI);
+        const v = n => parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))(n)), tw = t.clientWidth, R = 9 * P / (2 * Math.PI);
         const wrap = (d, m) => ((d % m) + 1.5 * m) % m - m / 2;
         let tx = v('--tx'), rot = v('--rot'), tp = v('--tp'), chain = 0, centre = 0, turn = 0;
         const sample = () => { const x = v('--tx'), r = v('--rot'), p = v('--tp');
@@ -111,7 +114,7 @@ def test_teeth_mesh_with_the_track_and_rotation_is_a_compositor_transform(page_f
         // 120, далі доки ланцюг не пройде 80 px (до 600 кадрів). CI 12.12 (прогін 48970808126): за 120 кадрів під навантаженням
         // ланцюг пройшов лише 44 px — зуб і ланцюг збіглись до 0,03 px, але перевірка «справді котилося» (> 60) не пройшла.
         for (let i = 0; i < 600 && (i < 120 || Math.abs(chain) <= 80); i++) { scrollBy(0, 2); await f(); sample(); }
-        for (let i = 0; i < 300 && t.style.getPropertyValue('--smear') !== '0'; i++) { await f(); sample(); }
+        for (let i = 0; i < 300 && (n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--smear') !== '0'; i++) { await f(); sample(); }
         for (let i = 0; i < 60; i++) { await f(); sample(); }
         const sp = t.querySelector('.track__sprocket');
         return { chain, centre, tooth: centre + R * turn * Math.PI / 180, turn,
@@ -131,7 +134,7 @@ def test_sprocket_spins_with_the_real_chain_on_a_fast_scroll(page_factory):
     pg.wait_for_timeout(1500)
     got = pg.evaluate("""async () => {
         const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
-        const v = n => parseFloat(t.style.getPropertyValue(n) || '0'), wrap = (d, m) => ((d % m) + 1.5 * m) % m - m / 2;
+        const v = n => parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))(n) || '0'), wrap = (d, m) => ((d % m) + 1.5 * m) % m - m / 2;
         /* межа рушія — 15° на кадр 16,7 мс і масштабується тривалістю кадру: lim = 15·min(dt, dtMax)/16,7 (site.js, roll).
            Пропущений кадр на завантаженому раннері (dt = 33,3 мс) дає чесний крок 29,9° — CI 48863435463 упав саме так.
            Тому крок міряємо в частках межі для фактичного кадру; зірочка оновлюється до або після цього зворотного
@@ -144,7 +147,7 @@ def test_sprocket_spins_with_the_real_chain_on_a_fast_scroll(page_factory):
         for (let i = 0; i < 40; i++) { scrollTo({top: scrollY + 60, behavior: 'instant'}); const now = await f(), dt = now - at, r = v('--rot'), d = wrap(r - rot, 360);
           const lim = 15 * Math.min(Math.max(dt, gap, 16.7), dtMax) / 16.7;
           turn += d; rot = r; at = now; gap = dt; maxStep = Math.max(maxStep, Math.abs(d) / lim * 15); if (Math.abs(d) >= 12) fast++; blur = Math.max(blur, v('--spin')); }
-        for (let i = 0; i < 200 && (t.style.getPropertyValue('--smear') !== '0'); i++) await f();
+        for (let i = 0; i < 200 && ((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--smear') !== '0'); i++) await f();
         for (let i = 0; i < 30; i++) await f();
         const bl = t.querySelector('.spr-blur');
         return { turn, maxStep, fast, blur, rest: v('--spin'), blurOpacity: bl ? getComputedStyle(bl).opacity : 'absent' }; }""")
@@ -160,12 +163,12 @@ def test_sprocket_rest_frame_depends_on_scroll_not_on_history(page_factory):
     pg = page_factory(390, 844, mobile=True)
     got = pg.evaluate("""async () => {
         const t = document.getElementById('track'), f = () => new Promise(r => requestAnimationFrame(r));
-        const rest = async () => { for (let i = 0; i < 400 && (t.style.getPropertyValue('--smear') !== '0' || t.style.getPropertyValue('--spin') !== '0'); i++) await f();
-          for (let i = 0; i < 20; i++) await f(); return parseFloat(t.style.getPropertyValue('--rot')); };
+        const rest = async () => { for (let i = 0; i < 400 && ((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--smear') !== '0' || (n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--spin') !== '0'); i++) await f();
+          for (let i = 0; i < 20; i++) await f(); return parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--rot')); };
         scrollTo({top: 1200, behavior: 'instant'}); const a = await rest();
         for (let i = 0; i < 40; i++) { scrollTo({top: scrollY + 70, behavior: 'instant'}); await f(); }   // кидок
-        let tail = 0; for (let i = 0; i < 400 && t.style.getPropertyValue('--smear') !== '0'; i++) await f();
-        for (let r = parseFloat(t.style.getPropertyValue('--rot')), i = 0; i < 200; i++) { await f(); const n = parseFloat(t.style.getPropertyValue('--rot')); if (n !== r) tail = i + 1; r = n; }
+        let tail = 0; for (let i = 0; i < 400 && (n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--smear') !== '0'; i++) await f();
+        for (let r = parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--rot')), i = 0; i < 200; i++) { await f(); const n = parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--rot')); if (n !== r) tail = i + 1; r = n; }
         for (let i = 0; i < 30; i++) { scrollTo({top: scrollY - 50, behavior: 'instant'}); await f(); }
         scrollTo({top: 1200, behavior: 'instant'}); const b = await rest();
         return { a, b, tail }; }""")

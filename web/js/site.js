@@ -337,11 +337,15 @@
     $$('.gauge__stops li').forEach(li => { const id = li.firstElementChild.getAttribute('href').slice(1), s = secTops.find(x => x.id === id); if (s) li.style.top = (clamp(s.top / docMax, 0, 1) * 100).toFixed(2) + '%'; });
     trackStations();
     if (doc.style.getPropertyValue('--nav-h') !== navH) doc.style.setProperty('--nav-h', navH);   // лише за зміни: змінна кореня інвалідує документ
-    if (track && track.style.getPropertyValue('--tw') !== tw) track.style.setProperty('--tw', tw);   // зірочка їде transform, не left
+    if (spr && spr.style.getPropertyValue('--tw') !== tw) { spr.style.setProperty('--tw', tw); tv(belt, '--tw', tw); }   // зірочка й вікно пройденого їдуть transform
     oilSize(ow, oh);
   }
   /* ───── ГУСЕНИЦЯ: прогрес сторінки як гусеничний ланцюг; траки й зірочка котяться за скролом з інерцією ───── */
   const track = $('#track'), trackStops = $('#trackStops');
+  /* Змінні кадру — лише на елементи, що їх читають (не на корінь .track): запис на корінь інвалідував стиль усього
+     піддерева (зупинки, підказки, canvas) на кожен кадр (вимір CPU ×6 — docs/design/KINEMATICS.md, «Ціна кадру»). */
+  const belt = track && track.querySelector('.track__belt'), spr = track && track.querySelector('.track__sprocket');
+  const tv = (node, k, v) => { if (node) node.style.setProperty(k, v); };
   const { PHYS, approach, texStep, oilAdvance } = window.PBTPhysics;   // web/js/physics.js
   /* ланцюг з інерцією; зірочка котиться без ковзання: θ = −(beltTx + X)/R — docs/design/KINEMATICS.md */
   const TURN = 9 * PHYS.pitch;
@@ -352,12 +356,12 @@
      (9 зубів, 3 стики), тож борг понад 120°, недокручений на кидку через межу 15°/кадр, списується цілими SYM —
      зображення спокою те саме за тієї ж прокрутки, а докрутка після кидка ≤ 8 кадрів. docs/design/KINEMATICS.md */
   const SYM = 120, ang = () => -(beltPos * PHYS.beltRatio + trackP * trackW) / TURN * 360 + spinOff;
-  const putRot = () => track.style.setProperty('--rot', `${(spin % 360).toFixed(2)}deg`);
+  const putRot = () => tv(spr, '--rot', `${(spin % 360).toFixed(2)}deg`);
   const roll = dt => {   // доганяє ang() не швидше 15°/кадр; true — ще доганяє
     const lim = 15 * Math.min(dt, PHYS.dtMax) / 16.7, w = ang() - spin, st = Math.max(-lim, Math.min(lim, w)), r = w - st;
     spin += st; if (Math.abs(r) >= SYM) spinOff -= r - r % SYM; putRot();
     const b = Math.max(0, Math.min(1, (Math.abs(w) / lim - .6) / 1.4));    // змаз вінця: з 9°/кадр, повний — з 30°
-    if (Math.abs(b - spinBlur) > .03 || (b === 0) !== (spinBlur === 0)) { spinBlur = b; track.style.setProperty('--spin', b.toFixed(2)); }
+    if (Math.abs(b - spinBlur) > .03 || (b === 0) !== (spinBlur === 0)) { spinBlur = b; tv(spr, '--spin', b.toFixed(2)); }
     return Math.abs(r) > .01;
   };
   function beltStep(now) {
@@ -368,26 +372,26 @@
     let sm = smear;
     beltTx = (beltTx + step) % TURN;
     beltV = dt > 0 ? step / Math.min(dt, PHYS.dtMax) : 0;               // краплі їдуть з видимим ланцюгом, не зі справжнім
-    track.style.setProperty('--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
+    tv(belt, '--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
     const lag = roll(dt);
-    if (beltPos === target && !lag) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; if (spinBlur) { spinBlur = 0; track.style.setProperty('--spin', '0'); } }   // ланцюг став — краплі не їдуть, змаз зник
+    if (beltPos === target && !lag) { beltRaf = 0; beltV = 0; beltT = 0; sm = 0; if (spinBlur) { spinBlur = 0; tv(spr, '--spin', '0'); } }   // ланцюг став — краплі не їдуть, змаз зник
     else beltRaf = clock.request(beltStep);
-    if (sm !== beltSmear && (sm === 0 || Math.abs(sm - beltSmear) > .005)) { beltSmear = sm; track.style.setProperty('--smear', sm.toFixed(3)); }
+    if (sm !== beltSmear && (sm === 0 || Math.abs(sm - beltSmear) > .005)) { beltSmear = sm; tv(belt, '--smear', sm.toFixed(3)); }
   }
   function trackRender(p) {
     if (!track) return;
     trackP = p;
-    track.style.setProperty('--tp', p.toFixed(4));
+    const tp = p.toFixed(4); tv(belt, '--tp', tp); tv(spr, '--tp', tp);
     if (Number.isNaN(spin)) { spin = ang(); putRot(); }                    // старт посеред сторінки — одразу кут спокою, без докрутки
     if (!motion()) {
       clock.cancel(beltRaf);
       beltRaf = 0; beltT = 0; beltV = 0; beltPos = sy;
-      if (beltSmear) { beltSmear = 0; track.style.setProperty('--smear', '0'); }
+      if (beltSmear) { beltSmear = 0; tv(belt, '--smear', '0'); }
       /* пауза/менше руху: без інерції й змазу, але ланцюг і зірочка прив'язані до прокрутки — котиться як шестерня (власник 11.12) */
       beltTx = (sy * PHYS.beltRatio) % TURN;
-      track.style.setProperty('--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
+      tv(belt, '--tx', `${(-(beltTx % PHYS.pitch)).toFixed(2)}px`);
       spin = ang(); putRot();
-      if (spinBlur) { spinBlur = 0; track.style.setProperty('--spin', '0'); }
+      if (spinBlur) { spinBlur = 0; tv(spr, '--spin', '0'); }
     } else if (!beltRaf && (beltPos !== sy || Math.abs(ang() - spin) > .01)) {
       beltRaf = clock.request(beltStep);
     }

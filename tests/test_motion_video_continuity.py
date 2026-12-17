@@ -89,7 +89,7 @@ def test_paused_track_is_a_pure_function_of_scroll(page_factory, reduced):
     if not reduced:
         page.locator("#motionToggle").click()
     track = page.locator("#track")
-    state = "() => ['--tx', '--rot', '--tp'].map(name => document.querySelector('#track').style.getPropertyValue(name))"
+    state = "() => ['--tx', '--rot', '--tp'].map(name => document.querySelector(name === '--rot' ? '.track__sprocket' : '.track__belt').style.getPropertyValue(name))"
     # Кадр після прокрутки — за подією, а не за 130 мс: рендер іде з requestAnimationFrame обробника scroll, і на
     # завантаженому раннері кадр може запізнитись, тоді читався б старий стан. Чекаємо scroll і два кадри після нього.
     go = lambda y: page.evaluate("""async y => { const y0 = scrollY, moved = new Promise(r => addEventListener('scroll', r, {once: true}));
@@ -102,6 +102,7 @@ def test_paused_track_is_a_pure_function_of_scroll(page_factory, reduced):
     px = lambda v: float((v or '0').removesuffix('px'))
     deg = lambda v: float((v or '0').removesuffix('deg'))
     wrap = lambda d, m=360: (d + m / 2) % m - m / 2
+    assert all(still) and all(first), (still, first)                  # змінні кадру є на власниках (.track__belt/.track__sprocket)
     assert float(still[2]) > float(first[2])
     assert abs(wrap(px(still[0]) - px(first[0]) + 517 * ratio, pitch)) < .02, (still, first)   # ланцюг іде за прокруткою
     expected = -(517 * ratio + (float(still[2]) - float(first[2])) * tw) / (9 * pitch) * 360
@@ -116,5 +117,5 @@ def test_paused_track_is_a_pure_function_of_scroll(page_factory, reduced):
         page.wait_for_timeout(100)
         assert page.evaluate(state)[:2] == again[:2]
         page.evaluate("scrollTo({top: 867, behavior: 'instant'})")
-        page.wait_for_function("(previous) => document.querySelector('#track').style.getPropertyValue('--rot') !== previous", arg=still[1])
+        page.wait_for_function("(previous) => document.querySelector('.track__sprocket').style.getPropertyValue('--rot') !== previous", arg=still[1])
     assert track.get_attribute("aria-hidden") == "true"
