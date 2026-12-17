@@ -3176,17 +3176,32 @@
    "note": "requeue ВИДАЛЯЄ застряглі заявки замість повертати в чергу — втрата заявки (аудит А в1)."
   },
   {
+   "id": "M-OUTBOX-alert-late",
+   "task": "OUTBOX-A2.T",
+   "edits": [
+    {
+     "file": "ops/outbox_alert.py",
+     "find": "    if n and age >= after:",
+     "replace": "    if n and age >= after * 4:"
+    }
+   ],
+   "oracle": [
+    "tests/test_ops_alert.py::test_outbox_alert_fires_after_15_min_with_count_repeats_hourly_and_says_delivered"
+   ],
+   "note": "Тривога про недоставлені заявки приходить через годину замість 15 хв."
+  },
+  {
    "id": "M-OUTBOX-alert-unwired",
    "task": "OUTBOX-A.T",
    "edits": [
     {
-     "file": "ops/systemd/system/pbt-site-outbox-health.service",
-     "find": "OnFailure=pbt-site-alert@outbox.service",
-     "replace": "Documentation=man:systemd"
+     "file": "ops/systemd/system/pbt-site-outbox-alert.service",
+     "find": "ExecStart=/usr/bin/python3 ops/outbox_alert.py --db %S/pbt-site/leads.db --state %S/pbt-site-outbox-alert",
+     "replace": "ExecStart=/bin/true"
     }
    ],
    "oracle": [
-    "tests/test_ops_alert.py::test_vps_outbox_health_alerts_owner_when_leads_stall"
+    "tests/test_ops_alert.py::test_vps_outbox_alert_unit_runs_the_count_alert_and_health_no_longer_double_alerts"
    ],
    "note": "Заявки годинами не доходять до CRM, а власник не отримує жодного сигналу."
   },
