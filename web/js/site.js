@@ -464,7 +464,7 @@
   }
   function trackStations() {
     if (!trackStops) return;
-    const names = { roboty: 'Роботи', tekhnika: 'Техніка', cina: 'Ціна', materialy: 'Матеріали', dokaz: 'Кадри', geo: 'Де працюємо', zapyt: 'Заявка' };
+    const names = { roboty: 'Роботи', tekhnika: 'Техніка', cina: 'Ціна', materialy: 'Матеріали', ukryttia: 'Укриття', dokaz: 'Кадри', geo: 'Де працюємо', zapyt: 'Заявка' };
     const list = secTops.filter(s => names[s.id]);
     trackStops.replaceChildren(...list.map((s, i) => {
       const li = document.createElement('li'), a = document.createElement('a');

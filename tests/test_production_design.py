@@ -45,7 +45,7 @@ def test_section_headings_have_one_moderate_top_rhythm(page_factory, w, h, mobil
     page = page_factory(w, h, mobile=mobile, reduced=True)
     gaps = page.evaluate("""() => [...document.querySelectorAll('main > section')].filter(s => s.querySelector(':scope .sec-head'))
       .map(s => Math.round(s.querySelector('.sec-head').getBoundingClientRect().top - s.getBoundingClientRect().top))""")
-    assert len(gaps) == 6, gaps                                                        # 6 секцій після прибрання «Де працюємо»
+    assert len(gaps) == 7, gaps                                                        # 6 після прибрання «Де працюємо» + «Укриття» (17.12)
     assert max(gaps) <= limit and max(gaps) - min(gaps) <= 2, gaps
 
 

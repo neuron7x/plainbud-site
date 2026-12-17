@@ -1518,7 +1518,7 @@ html:has(#passport[open]){overflow:hidden}
 /*§30*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) .gauge{display:none}
 /* ритм розділів: один верхній відступ */
-:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#dokaz,#zapyt){padding-top:clamp(48px,5.5vw,80px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#ukryttia,#dokaz,#zapyt){padding-top:clamp(48px,5.5vw,80px)}
 /* схована шапка — visibility:hidden (WCAG 2.5.8) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav{transition:background .4s,transform .5s var(--ease),box-shadow .4s,color .4s,visibility 0s}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-hidden{visibility:hidden;transition:background .4s,transform .5s var(--ease),box-shadow .4s,color .4s,visibility 0s .5s}
@@ -1629,7 +1629,7 @@ html:has(#passport[open]){overflow:hidden}
 
 /* ритм і шапка першого екрана (аудит 3) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec,:is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-light,.on-deep) + :is(.on-light,.on-deep,.s-act){border-top:0;box-shadow:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#dokaz,#zapyt){padding-bottom:clamp(40px,4vw,56px)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main > section.sec:is(#roboty,#tekhnika,#cina,#materialy,#ukryttia,#dokaz,#zapyt){padding-bottom:clamp(40px,4vw,56px)}
 @media (min-width:700px){
   :is(:root[data-theme="sky"],:root:not([data-theme])) #heroCenter{grid-template-columns:auto minmax(0,1fr);column-gap:20px}
   :is(:root[data-theme="sky"],:root:not([data-theme])) #heroCenter > *{grid-column:1/-1}

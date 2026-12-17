@@ -51,7 +51,7 @@ def test_every_section_heading_has_a_label_above_it():
     from pathlib import Path
     html = (Path(__file__).resolve().parent.parent / 'web' / 'index.html').read_text(encoding='utf-8')
     heads = re.findall(r'<div class="sec-head[^"]*">\s*(.*?)<h2', html, re.S)
-    assert len(heads) == 6, len(heads)                                                 # 6 секцій після 15.12
+    assert len(heads) == 7, len(heads)                                                 # 6 секцій після 15.12 + «Укриття» (17.12)
     assert all(re.fullmatch(r'\s*<p class="eyebrow">[^<]+</p>\s*', h) for h in heads), heads
 
 

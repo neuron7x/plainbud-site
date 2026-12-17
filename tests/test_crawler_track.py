@@ -20,7 +20,7 @@ def test_track_reports_true_progress_and_stations(page_factory):
     pg = page_factory(1440, 900, reduced=True)
     s = pg.evaluate(STATE)
     assert s['display'] == 'block' and s['hidden'] == 'true'
-    assert s['stops'] == ['#roboty', '#tekhnika', '#cina', '#materialy', '#dokaz', '#zapyt']   # #geo прибрано 15.12
+    assert s['stops'] == ['#roboty', '#tekhnika', '#cina', '#materialy', '#ukryttia', '#dokaz', '#zapyt']   # #geo прибрано 15.12; #ukryttia — 17.12
     for frac in (.25, .5, .9):
         pg.evaluate(f"scrollTo(0, (document.scrollingElement.scrollHeight - innerHeight) * {frac})")
         for _ in range(40):                                               # кадр рендера під навантаженням може запізнитись — чекаємо стан, не час
