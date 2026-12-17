@@ -52,8 +52,9 @@ def test_blueprint_layer_in_the_page(page_factory, width, height, mobile):
     page = page_factory(width, height, mobile=mobile, reduced=True)
     got = page.evaluate(PROBE)
     assert 'media/deco/reach.svg?v=' in got['arc'], got['arc']                          # (1)
-    nums = [re.search(r'"арк\. " counter\(sec, decimal-leading-zero\) / ""', m) for m in got['marks']]
-    assert len(nums) == 6 and all(nums), got['marks']                                   # рівно 6 секцій: «Де працюємо» прибрано 15.12                                   # (2) приховано від AT
+    # (2) Власник 16.12: «нічого зайвого» — номер аркуша «арк. NN» над заголовками секцій прибрано (тиша); дуга (1) і
+    # смуга (3) лишаються. Спростування: будь-який з шести заголовків знову показує «арк.».
+    assert len(got['marks']) == 6 and all(m in ('none', 'normal') for m in got['marks']), got['marks']
     for b in got['band']:                                                               # (3)
         assert b['content'] == '""' and b['h'] >= 4, b
         cs = [tuple(int(v) for v in m) for m in re.findall(r'rgba?\((\d+), (\d+), (\d+)', b['bg'])]
