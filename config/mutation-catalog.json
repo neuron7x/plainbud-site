@@ -3542,6 +3542,21 @@
    "note": "Квитанцію new:false на досиланні не прийнято — заявка без квитанції шлеться щодня вічно (рецензія PR 284, п.1)."
   },
   {
+   "id": "M-REQUEUE-receipt-as-first-attempt",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/outbox_requeue.py",
+     "find": "            requeue_sql = (\"UPDATE outbox SET status='pending', attempts=1, next_at=?, last_error='receipt_missing' \"\n                           \"WHERE channel='webhook' AND status='delivered' AND crm_ref IS NULL\")",
+     "replace": "            requeue_sql = (\"UPDATE outbox SET status='pending', attempts=0, next_at=?, last_error='receipt_missing' \"\n                           \"WHERE channel='webhook' AND status='delivered' AND crm_ref IS NULL\")"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py::test_an_old_lead_without_a_receipt_has_a_manual_way_out"
+   ],
+   "note": "Ручне досилання як «перша спроба» — new:false CRM не стає квитанцією, заявка застрягає (шоста рецензія PR 284, M1)."
+  },
+  {
    "id": "M-RET-delete-while-pending",
    "task": "STORE-1712",
    "edits": [
@@ -3622,12 +3637,12 @@
    "edits": [
     {
      "file": "ops/retention.py",
-     "find": "      AND lead_id IN (SELECT id FROM leads WHERE created >= :cutoff)\"\"\"",
+     "find": "      AND delivered_at >= :cutoff\"\"\"",
      "replace": "      AND :cutoff IS NOT NULL\"\"\""
     },
     {
      "file": "ops/retention.py",
-     "find": "                          \"AND delivered_at < ? AND lead_id IN (SELECT id FROM leads WHERE created >= ?)\", (day, cutoff)).fetchone()[0]",
+     "find": "                          \"AND delivered_at < ? AND delivered_at >= ?\", (day, cutoff)).fetchone()[0]",
      "replace": "                          \"AND delivered_at < ? AND ? IS NOT NULL\", (day, cutoff)).fetchone()[0]"
     }
    ],

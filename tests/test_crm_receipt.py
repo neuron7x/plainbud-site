@@ -183,3 +183,29 @@ def test_a_fresh_lead_is_not_queued_behind_resends(srv):  # noqa: F811
     rcv.close()
     first = [json.loads(h)['id'] for h in rcv.hits[:4]]
     assert fresh in first, (fresh, first)
+
+
+def test_an_old_lead_without_a_receipt_has_a_manual_way_out(srv):  # noqa: F811
+    """Шоста рецензія PR 284 (M1): заявка, доставлена голим 2xx давніше за вікно автодосилання, не мала виходу —
+    requeue/redrive чіпали лише failed, а WARN радив непрацюючу дію. Тепер: ops/outbox_requeue.py --receipt (attempts=1
+    — повтор, тож «new: false» CRM стає квитанцією)."""
+    import subprocess
+    from datetime import datetime, timedelta, timezone
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from ops.retention import run
+    crm = IdempotentCRM()
+    s = srv(LEAD_WEBHOOK_URL=crm.url, LEAD_WEBHOOK_SECRET='sec')
+    s.post(LEAD, 'k-receipt-old-1')
+    wait_for(lambda: s.rows("SELECT 1 FROM outbox WHERE status='delivered'"), timeout=10)
+    assert 'crm_ref' in {r[1] for r in s.rows('PRAGMA table_info(outbox)')}, 'номер CRM не зберігається'
+    import sqlite3
+    old = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
+    with sqlite3.connect(s.db) as c:
+        c.execute('UPDATE outbox SET delivered_at=?', (old,)); c.execute('UPDATE leads SET created=?', (old,))
+    assert run(s.db, 30, apply=True)['receipt_requested'] == 0                # поза вікном — автоматично не дошле
+    out = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'ops/outbox_requeue.py'),
+                          '--receipt', '--apply', '--db', str(s.db)], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0 and json.loads(out.stdout)['requeued'] == 1, out.stdout + out.stderr
+    row = wait_for(lambda: s.rows("SELECT status, crm_ref FROM outbox WHERE crm_ref IS NOT NULL"), timeout=10)
+    crm.srv.shutdown()
+    assert row == [('delivered', 555)], s.rows('SELECT status, crm_ref, attempts, last_error FROM outbox')

@@ -51,11 +51,11 @@ MARK_DOOMED = """CREATE TEMP TABLE doomed AS SELECT l.id FROM leads l
       AND NOT EXISTS (SELECT 1 FROM lead_tombstones t WHERE t.id = l.id)"""
 # Доставлено голим 2xx (без квитанції) понад добу тому — дослати ще раз: CRM ідемпотентна за id сайту й відповість
 # квитанцією {"ok":true,"id":N,"new":false}. Раз на запуск (щодня) — не частіше (рецензія PR 284, H1).
-# Лише для заявок, молодших за LEAD_RETENTION_DAYS: хибний URL, що завжди дає голий 2xx, не отримує тіло з даними
-# клієнта вічно (рецензія PR 284) — далі заявка лежить ціла з WARN і кодом 3.
+# Лише впродовж LEAD_RETENTION_DAYS після доставки: хибний URL, що завжди дає голий 2xx, не отримує тіло з даними
+# клієнта вічно (рецензія PR 284); далі — WARN і код 3, ручний вихід — ops/outbox_requeue.py --receipt (нове вікно).
 REQUEST_RECEIPT = """UPDATE outbox SET status = 'pending', attempts = 1, next_at = 0, last_error = 'receipt_missing'
     WHERE channel = 'webhook' AND status = 'delivered' AND crm_ref IS NULL AND delivered_at < :day
-      AND lead_id IN (SELECT id FROM leads WHERE created >= :cutoff)"""
+      AND delivered_at >= :cutoff"""
 # Номер CRM, що повторюється (в іншої заявки чи в надгробку) — видалення заблоковано; рахуємо для WARN/коду 3.
 COUNT_SUSPECT = """SELECT count(DISTINCT w.lead_id) FROM outbox w WHERE w.channel = 'webhook' AND w.crm_ref IS NOT NULL
     AND (EXISTS (SELECT 1 FROM outbox x WHERE x.crm_ref = w.crm_ref AND x.lead_id != w.lead_id AND x.channel = 'webhook')
@@ -104,7 +104,7 @@ def run(db_path, days, apply, now=None):
             day = (now - timedelta(days=1)).isoformat()
             asked = c.execute(REQUEST_RECEIPT, {'day': day, 'cutoff': cutoff}).rowcount if apply else \
                 c.execute("SELECT count(*) FROM outbox WHERE channel = 'webhook' AND status = 'delivered' AND crm_ref IS NULL "
-                          "AND delivered_at < ? AND lead_id IN (SELECT id FROM leads WHERE created >= ?)", (day, cutoff)).fetchone()[0]
+                          "AND delivered_at < ? AND delivered_at >= ?", (day, cutoff)).fetchone()[0]
             suspect = c.execute(COUNT_SUSPECT).fetchone()[0]
             waiting = c.execute(COUNT_UNDELIVERED).fetchone()[0]
             old = c.execute(COUNT_UNDELIVERED_OLD, {'cutoff': cutoff}).fetchone()[0]
@@ -142,7 +142,8 @@ def main(argv=None):
               f"звірте з CRM (dev і live в одній CRM?)", file=sys.stderr)
     if r['undelivered_old']:
         print(f"retention WARN: без квитанції CRM старших за {days} дн.: {r['undelivered_old']} — failed: "
-              f"ops/outbox_requeue.py --apply; доставлені без квитанції дошлються самі (щодня); перевірте LEAD_WEBHOOK_URL",
+              f"відмови — ops/outbox_requeue.py --apply; доставлені голим 2xx — ops/outbox_requeue.py --receipt --apply "
+              f"(автоматично — лише {days} дн. після доставки); перевірте LEAD_WEBHOOK_URL",
               file=sys.stderr)
     if r['undelivered_old'] or r['suspect_receipts']:
         return 3   # робота виконана, але юніт — «failed»: застряглі заявки видно (systemctl --failed)
