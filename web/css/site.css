@@ -975,8 +975,12 @@ html:has(#passport[open]){overflow:hidden}
     linear-gradient(color-mix(in srgb,var(--pin) 10%,rgba(4,10,22,.15)),color-mix(in srgb,var(--pin) 10%,rgba(4,10,22,.15))),
     linear-gradient(180deg,rgba(255,255,255,0) 44%,rgba(255,255,255,.22) 50%,rgba(255,255,255,0) 56%),
     linear-gradient(180deg,var(--s1) 0,var(--s2) 38%,var(--s3) 62%,var(--s4) 100%)}
-.track__gold{clip-path:inset(0 calc((1 - var(--tp,0)) * (100% - 32px) + 16px + var(--tx,0px)) 0 0)}
-.track__belt::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,#FDC501 calc(var(--tp,0) * 100%),rgba(0,0,0,0) 0)}
+/* Пройдене — вікно, що зсувається трансформацією (композитор), а не clip-path (перемальовка смуги на кожен кадр):
+   вікно їде на (tp − 1)·W, траки всередині — назад на (1 − tp)·W + tx, тож межа золота стоїть рівно на tp·W, як і
+   була. Лінія пройденого — scaleX, а не градієнт від --tp. Вимір CPU ×6 — docs/design/KINEMATICS.md, «Ціна кадру». */
+.track__goldwin{position:absolute;inset:0;overflow:hidden;transform:translateX(calc((var(--tp,0) - 1) * var(--tw,100vw)));will-change:transform}
+.track__goldwin .track__gold{transform:translateX(calc((1 - var(--tp,0)) * var(--tw,100vw) + var(--tx,0px)))}
+.track__belt::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:#FDC501;transform:scaleX(var(--tp,0));transform-origin:0 50%}
 /* Зірочка: tools/sprocket.py, обертається лише .rot */
 .track__sprocket{position:absolute;top:-1px;left:0;width:34px;height:34px;transform:translate3d(calc(var(--tp,0) * var(--tw,100vw) - 17px),0,0);will-change:transform}
 .track__sprocket::before{content:"";position:absolute;inset:3px 0 -3px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.28) 72%,rgba(0,0,0,0))}
@@ -990,8 +994,8 @@ html:has(#passport[open]){overflow:hidden}
 .track__stops a::before{content:"";position:absolute;left:5px;top:2px;width:2px;height:12px;background:#E8EFF8;opacity:.55}
 .track__stops a::after{content:attr(data-n) " · " attr(data-name);position:absolute;top:18px;left:50%;transform:translate(-50%,-4px);padding:5px 8px;background:#FDC501;color:#08142A;font:700 12px/1 var(--f-m);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 @media (pointer:fine){.track__stops a:hover::after{opacity:1;transform:translate(-50%,0)}.track__stops a:hover::before{opacity:1;background:#FDC501}}
-@media (prefers-reduced-motion:reduce){.track{transition:none}.track__shoes,.track__gold{will-change:auto}}
-[data-quality=static] .track__shoes,[data-quality=static] .track__gold{will-change:auto}
+@media (prefers-reduced-motion:reduce){.track{transition:none}.track__shoes,.track__gold,.track__goldwin{will-change:auto}}
+[data-quality=static] .track__shoes,[data-quality=static] .track__gold,[data-quality=static] .track__goldwin{will-change:auto}
 @media print{.track{display:none!important}}
 
 /* ═══ «СТАЛЬ І ЗОЛОТО» (24.11.2026) — шар теми за замовчуванням ═══ */

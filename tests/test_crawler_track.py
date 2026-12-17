@@ -4,13 +4,16 @@
 reduced-motion — без інерції; у «Графіті» й у друку гусениці немає; декор недоступний для читачів екрана.
 """
 import math
+# Змінні кадру гусениці (17.12.2026) живуть на своїх власниках: --tx/--tp/--smear/--tw — .track__belt, --rot/--spin/--tp/--tw —
+# .track__sprocket; запис на корінь #track інвалідував стиль усього піддерева на кожен кадр (docs/design/KINEMATICS.md).
+
 
 import pytest
 from conftest import use_theme
 
 
 STATE = """() => { const t = document.getElementById('track'), cs = getComputedStyle(t), sp = t.querySelector('.track__sprocket').getBoundingClientRect();
-  return {display: cs.display, tp: parseFloat(t.style.getPropertyValue('--tp') || '0'), tx: t.style.getPropertyValue('--tx'),
+  return {display: cs.display, tp: parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--tp') || '0'), tx: (n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--tx'),
           up: t.classList.contains('is-up'), top: t.getBoundingClientRect().top, sprocket: sp.left + sp.width / 2,
           p: scrollY / (document.scrollingElement.scrollHeight - innerHeight), w: innerWidth,
           hidden: t.getAttribute('aria-hidden'), stops: [...t.querySelectorAll('#trackStops a')].map(a => a.getAttribute('href'))} }"""
@@ -105,13 +108,13 @@ def test_no_oil_under_reduced_motion(page_factory):
 
 
 FLING = """async () => {
-  const t = document.getElementById('track'), tx = () => parseFloat(t.style.getPropertyValue('--tx') || '0'),
-        sm = () => parseFloat(t.style.getPropertyValue('--smear') || '0'), frame = () => new Promise(r => requestAnimationFrame(r));
+  const t = document.getElementById('track'), tx = () => parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--tx') || '0'),
+        sm = () => parseFloat((n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--smear') || '0'), frame = () => new Promise(r => requestAnimationFrame(r));
   await frame(); await frame();
   let last = tx(), steps = [], smear = 0; const P = window.PBTPhysics.PHYS.pitch;
   scrollTo({top: scrollY + 6000, behavior: 'instant'});                    // кидок: 6000 px за кадр
   for (let i = 0; i < 90; i++) { await frame(); const x = tx(); steps.push(((x - last + 1.5 * P) % P) - P / 2); last = x; smear = Math.max(smear, sm()); }
-  for (let i = 0; i < 200 && t.style.getPropertyValue('--smear') !== '0'; i++) await frame();
+  for (let i = 0; i < 200 && (n => t.querySelector(['--rot', '--spin'].includes(n) ? '.track__sprocket' : '.track__belt').style.getPropertyValue(n))('--smear') !== '0'; i++) await frame();
   return {maxStep: Math.max(...steps.map(Math.abs)), smear, rest: sm(), pitch: P}; }"""
 
 
@@ -152,7 +155,7 @@ def test_track_is_plainbud_gold_and_raw_steel_without_blue(page_factory):
                     for (const m of (s[p] || '').matchAll(/rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?\)/g))
                         if ((m[4] === undefined ? 1 : +m[4]) >= .05) out.push([+m[1], +m[2], +m[3]]); } }
         return {all: out, gold: v('.track__gold', '--s2'), steel: v('.track__shoes', '--s2'),
-                belt: getComputedStyle(t.querySelector('.track__belt'), '::after').backgroundImage};
+                belt: (s => s.backgroundColor + ' ' + s.backgroundImage)(getComputedStyle(t.querySelector('.track__belt'), '::after'))};   // лінія пройденого — колір + scaleX (17.12), раніше градієнт
     })()""")
     assert len(got['all']) > 10, got
     blue = [c for c in got['all'] if _oklab(c)[1] >= 0.03 and 215 <= _oklab(c)[2] <= 295]
@@ -162,3 +165,26 @@ def test_track_is_plainbud_gold_and_raw_steel_without_blue(page_factory):
     assert got['gold'].upper() == '#FDC501' and C > .15 and 80 <= h <= 95, got['gold']
     assert _oklab(hexrgb(got['steel']))[1] < 0.03, got['steel']
     assert 'rgb(253, 197, 1)' in got['belt'], got['belt']
+
+
+def test_frame_writes_stay_on_owners_and_progress_is_composited(page_factory):
+    """Ціна кадру (docs/design/KINEMATICS.md, 17.12.2026): змінні кадру — на .track__belt/.track__sprocket, не на корені
+    #track (інакше стиль усього піддерева перераховується щокадру); пройдене — трансформації без clip-path, і межа
+    золота стоїть рівно на tp·W (геометрія не змінилася)."""
+    pg = page_factory(1440, 900)
+    pg.mouse.move(700, 450)
+    for _ in range(8):
+        pg.mouse.wheel(0, 300)
+        pg.wait_for_timeout(60)
+    pg.wait_for_timeout(900)
+    got = pg.evaluate("""() => { const t = document.getElementById('track'), belt = t.querySelector('.track__belt'),
+        win = t.querySelector('.track__goldwin'), gold = t.querySelector('.track__gold'), sp = t.querySelector('.track__sprocket');
+        if (!win) return {own: [...t.style].filter(k => k.startsWith('--')), win: false};
+        const own = [...t.style].filter(k => k.startsWith('--'));
+        const tp = parseFloat(belt.style.getPropertyValue('--tp')), w = belt.getBoundingClientRect();
+        return {own, tp, rot: sp.style.getPropertyValue('--rot'), clip: getComputedStyle(gold).clipPath,
+                edge: win.getBoundingClientRect().right - w.left, width: w.width}; }""")
+    assert got.get('win', True), got                                 # пройдене — вікно-трансформація (.track__goldwin)
+    assert got['own'] == [], got                                     # корінь без змінних кадру
+    assert got['clip'] == 'none' and got['rot'], got
+    assert 0 < got['tp'] < 1 and abs(got['edge'] - got['tp'] * got['width']) <= 1.5, got   # межа золота = tp·W
