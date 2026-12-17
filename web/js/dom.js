@@ -30,7 +30,7 @@
   /* Білий список імен (fail-closed): лише атрибути, які сайт реально вживає, плюс data-* і aria-* (не виконуються).
      Невідоме ім'я не ставиться (вбудований документ, formaction, action, xlink:href, ping, data) — так само, як on*. */
   const ATTR_NAMES = new Set(['alt', 'decoding', 'height', 'href', 'id', 'loading', 'poster', 'rel', 'scope', 'src', 'srcset',
-    'tabindex', 'target', 'type', 'value', 'width']);
+    'tabindex', 'target', 'type', 'value', 'width', 'lang']);   // lang — WCAG 3.1.2 (назви кадрів іншою мовою)
   function attrOk(k, v) {
     const name = k.toLowerCase();
     if (!ATTR_NAMES.has(name) && !/^(?:data|aria)-[a-z][a-z0-9-]*$/.test(name)) return false;

@@ -7,6 +7,7 @@ window.PBT_CINE = {
    "line": "Пісок і щебінь — з кар’єру на об’єкт без посередників.",
    "credit": {
     "title": "2025-06-12 Steinbruch Werbach - Arbeiten mit Planierraupe",
+    "title_lang": "de",
     "author": "Triplec85",
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -19,6 +20,7 @@ window.PBT_CINE = {
    "line": "Котлован, траншея, відвал — за одну зміну, з оператором.",
    "credit": {
     "title": "Excavators - Kanagawa - 2026 Jan 16",
+    "title_lang": "en",
     "author": "Nesnad",
     "license": "CC BY 4.0",
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
@@ -31,6 +33,7 @@ window.PBT_CINE = {
    "line": "Ковш за ковшем у самоскид — без простою машин.",
    "credit": {
     "title": "Excavator digging land and loading truck",
+    "title_lang": "en",
     "author": "KEmel49",
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -43,6 +46,7 @@ window.PBT_CINE = {
    "line": "Гусениця йде там, де колесо застрягне.",
    "credit": {
     "title": "Dumptruck - Kanagawa - 2024 Jan 26",
+    "title_lang": "en",
     "author": "Nesnad",
     "license": "CC BY-SA 4.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -55,6 +59,7 @@ window.PBT_CINE = {
    "line": "Розвантаження за хвилину — і знову в рейс.",
    "credit": {
     "title": "Articulated hauler dump truck",
+    "title_lang": "en",
     "author": "Wikideas1",
     "license": "CC0",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -67,6 +72,7 @@ window.PBT_CINE = {
    "line": "Гідроножиці розбирають бетон шар за шаром.",
    "credit": {
     "title": "Neugestaltung östliche Domumgebung - Bagger mit Abbruchzange",
+    "title_lang": "de",
     "author": "Raimond Spekking",
     "license": "CC BY-SA 3.0",
     "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",

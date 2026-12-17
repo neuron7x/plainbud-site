@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / 'web'
 DIGITS = 12
-PAGES = ('index.html', '404.html', 'ukryttia/index.html')
+PAGES = ('index.html', '404.html', 'ukryttia/index.html', 'privacy/index.html', 'karta/index.html')   # аудит 17.12: privacy з застарілими ?v, karta без
 STYLES = ('css/fonts.css', 'css/site.css')
 ATTR = re.compile(r'\b(src|href|poster|srcset)="([^"]*)"')
 REF = re.compile(r'(/?(?:media|fonts|css|js)/[A-Za-z0-9._/-]+?)(?:\?v=[0-9a-f]+)?(?=[\s,"]|$)')   # аудит 13.12 Ф3: і css/, js/
