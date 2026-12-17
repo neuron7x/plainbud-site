@@ -95,7 +95,8 @@ def test_json_ld_keeps_the_offer_list_and_takes_identity_from_the_source():
     business = json.loads((ROOT / 'config/business.json').read_text(encoding='utf-8'))
     ld = _json_ld((ROOT / 'web/index.html').read_text(encoding='utf-8'))
     assert ld['@type'] == 'LocalBusiness' and ld['makesOffer']
-    assert ld['name'] == business['legalName'] and ld['telephone'][0] == business['contacts']['phone']
+    assert ld['name'] == business['brand']['name'] != ld['legalName'] == business['legalName']   # бренд ≠ юр. назва (аудит 17.12)
+    assert ld['telephone'][0] == business['contacts']['phone']
     assert ld['areaServed'] == [f'{r} область' for r in business['regions']]
 
 

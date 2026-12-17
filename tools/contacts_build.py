@@ -119,7 +119,9 @@ def json_ld(current, business, f):
     if len(parts) < 3 or not re.fullmatch(r'\d{5}', parts[0]):
         raise ContactsError(f'адреса {f["address"]!r}: очікується «індекс, місто, вулиця…»')
     phones = [f['contacts.phone']] + ([business['contacts']['phone2']] if business['contacts'].get('phone2') else [])
-    data.update({'name': f['legalName'], 'alternateName': business['brand']['alternateName'], 'telephone': phones, 'email': f['contacts.email'],
+    # name — назва, яку бачить клієнт (бренд), legalName — юридична (Google LocalBusiness: name «as it appears in the
+    # real world», юридична — legalName; аудит вебплатформи 17.12). Обидва — лише з config/business.json.
+    data.update({'name': business['brand']['name'], 'alternateName': business['brand']['alternateName'], 'telephone': phones, 'email': f['contacts.email'],
                  'areaServed': [f'{region} область' for region in business['regions']]})
     data['identifier']['value'] = f['edrpou']
     data['address'].update({'streetAddress': ', '.join(parts[2:]), 'addressLocality': f['city'], 'postalCode': parts[0]})
