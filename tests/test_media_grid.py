@@ -87,4 +87,4 @@ def test_owner_preview_shows_both_loop_variants_with_the_seam_and_stays_phone_si
     for needle in ('А: як зараз', 'плавний стик, 25 fps', 'Оригінал без SR', '← стик циклу', "'+faststart'", "'yuv420p'"):
         assert needle in src, needle
     wf = (ROOT / '.github/workflows/media.yml').read_text(encoding='utf-8')
-    assert 'if: inputs.preview' in wf and "if: ${{ !inputs.preview }}" in wf
+    assert 'if: inputs.preview' in wf and "if: ${{ !inputs.preview && !inputs.clean }}" in wf
