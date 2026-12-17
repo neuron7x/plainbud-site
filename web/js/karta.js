@@ -157,7 +157,7 @@ map.on('move', scale); scale();
 
 /* ── нижня панель на телефоні ── */
 const side = $('ktSide'), grip = $('ktGrip');
-grip.addEventListener('click', () => { const on = !side.classList.contains('is-open'); side.classList.toggle('is-open', on); grip.setAttribute('aria-expanded', String(on)); });
+grip.addEventListener('click', () => sheet(!side.classList.contains('is-open')));   // один шлях стану панелі — sheet()
 
 /* ── валідація й підказка кроку ── */
 function missing() {
