@@ -2475,6 +2475,36 @@
    "note": "Порт приймає не-ASCII цифри (\\d Python ширший за \\d JS): «٣» стає обмеженням 3 т."
   },
   {
+   "id": "M-LOGO-wave-ignores-typing",
+   "task": "BRAND-1",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "[data-typing] .brand__logo .lw,[data-typing] .brand__logo .lb,.nav.is-hidden .brand__logo .lw,.nav.is-hidden .brand__logo .lb{animation-play-state:paused}",
+     "replace": ".nav.is-hidden .brand__logo .lw,.nav.is-hidden .brand__logo .lb{animation-play-state:paused}"
+    }
+   ],
+   "oracle": [
+    "tests/test_brand_logo.py::test_header_wave_stands_still_while_typing_even_with_the_header_shown"
+   ],
+   "note": "Хвиля знака шапки біжить, поки людина заповнює форму при видимій шапці — порушення спокою периферії (аудит п.50)."
+  },
+  {
+   "id": "M-LOGO-wave-runs-hidden",
+   "task": "BRAND-1",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "[data-typing] .brand__logo .lw,[data-typing] .brand__logo .lb,.nav.is-hidden .brand__logo .lw,.nav.is-hidden .brand__logo .lb{animation-play-state:paused}",
+     "replace": "[data-typing] .brand__logo .lw,[data-typing] .brand__logo .lb{animation-play-state:paused}"
+    }
+   ],
+   "oracle": [
+    "tests/test_calm_periphery.py::test_loops_off_screen_are_paused"
+   ],
+   "note": "Хвиля знака шапки біжить, коли шапку сховано прокруткою — цикл поза в’юпортом."
+  },
+  {
    "id": "M-MEDIA-cine-ignores-power",
    "task": "MEDIA-444",
    "edits": [

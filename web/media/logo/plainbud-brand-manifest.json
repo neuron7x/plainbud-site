@@ -10,7 +10,7 @@
     "sha256": "717684b09fd7c875416b30e168f51256ebc7cf811c908218fae6182069e41f01"
   },
   "generation_command": "python3 tools/logo.py",
-  "generator_sha256": "079f0ea1e664ac4fac02c57924c2e62426d0e886b6e4a3bbdf43f7d5264bfbc6",
+  "generator_sha256": "71bd10477f3f959ef212bb55205e197abdd179f6edf7152b013bd3c91cd281e2",
   "outputs": {
     "apple-touch-icon.png": {
       "bytes": 957,
@@ -34,10 +34,10 @@
       "width": 512
     },
     "og-plainbud.jpg": {
-      "bytes": 79672,
+      "bytes": 80612,
       "height": 630,
       "mode": "RGB",
-      "sha256": "70dc7d0730e567d3d3064ac12fde7fc29a1d39aefdfdde62ada880f59e02ff29",
+      "sha256": "86f7474a30c5f99a82066c4f66da9320b11796410ff6e4564f5867cb91b70571",
       "width": 1200
     },
     "plainbud-lockup.svg": {

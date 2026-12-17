@@ -204,7 +204,7 @@ def share_card(lk_svg):
     business = json.loads((ROOT / 'config/business.json').read_text(encoding='utf-8'))
     phone = business['contacts']['phone']
     phone = f'{phone[3:6]} {phone[6:9]} {phone[9:11]} {phone[11:13]}'
-    line, _ = text_svg('Оренда спецтехніки з оператором', 500, 40, _R['text'], 0, 0)
+    line, _ = text_svg('Спецтехніка · матеріали · трал · укриття', 500, 40, _R['text'], 0, 0)   # усі 4 напрямки (власник 17.12)
     region, _ = text_svg(f'Полтава · {len(business["regions"])} областей', 400, 30, _R['sub'], 0, 0)
     tel, tel_w = text_svg(phone, 700, 34, _R['text'], 0, 0, tracking=.02)
     body = (f'<g transform="translate(118,440)">{line}</g><g transform="translate(118,488)">{region}</g>'

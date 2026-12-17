@@ -112,3 +112,15 @@ def test_header_logo_waves_and_every_motion_switch_stops_it(page_factory):
     assert set(still.evaluate(WAVE)) == {'none'}
     page.evaluate("delete document.documentElement.dataset.motion; document.documentElement.dataset.quality = 'static'")
     assert set(page.evaluate(WAVE)) == {'none'}
+
+
+def test_header_wave_stands_still_while_typing_even_with_the_header_shown(page_factory):
+    """Спокій периферії (аудит п.50) для знака шапки: поки людина друкує у формі ([data-typing]), хвиля стоїть — і
+    тоді, коли шапка видима (прокрутка вгору під час набору). Окремо від «шапка схована прокруткою», яке теж зупиняє
+    хвилю: без цього тесту правило набору не мало б доказу (мутант M-LOGO-wave-ignores-typing жив, 17.12.2026)."""
+    page = page_factory(1440, 900)
+    states = "[...document.querySelectorAll('#nav .brand__logo .lw')].map(e => getComputedStyle(e).animationPlayState)"
+    assert page.evaluate("!document.getElementById('nav').classList.contains('is-hidden')")
+    assert set(page.evaluate(states)) == {'running'}
+    page.evaluate("document.documentElement.toggleAttribute('data-typing', true)")
+    assert set(page.evaluate(states)) == {'paused'}

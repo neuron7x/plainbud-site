@@ -328,6 +328,8 @@ svg.brand__logo{overflow:visible}
 @keyframes pb-glint{0%,24%,100%{fill:#FDC501}8%{fill:#FFE68A}}
 @media (prefers-reduced-motion:reduce){.brand__logo .lw,.brand__logo .lb{animation:none}}
 [data-quality=static] .brand__logo .lw,[data-quality=static] .brand__logo .lb{animation:none}
+/* Спокій периферії (test_calm_periphery): людина заповнює форму або шапка схована прокруткою — хвиля стоїть. */
+[data-typing] .brand__logo .lw,[data-typing] .brand__logo .lb,.nav.is-hidden .brand__logo .lw,.nav.is-hidden .brand__logo .lb{animation-play-state:paused}
 .brand__name{display:grid;gap:4px}
 .brand b{font:700 13px/1 var(--f-d);letter-spacing:.06em;text-transform:uppercase}
 .brand span{font:500 12px/1.15 var(--f-m);letter-spacing:.12em;text-transform:uppercase;opacity:.82}
