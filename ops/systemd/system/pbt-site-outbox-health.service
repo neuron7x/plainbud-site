@@ -1,10 +1,9 @@
 # Lead delivery health (ops/outbox_health.py, read-only aggregates): a lead pending > 1 h, any failed delivery, or an
-# unreadable state fails the unit → OnFailure owner alert (Telegram, no client data). Same identity as pbt-site.service.
+# unreadable state fails the unit (journal). Owner alert — pbt-site-outbox-alert (15 min, with count). Same identity.
 # Installed by ops/deploy/deploy.py.
 [Unit]
 Description=PBT outbox (lead delivery) health
 After=pbt-site.service
-OnFailure=pbt-site-alert@outbox.service
 
 [Service]
 Type=oneshot

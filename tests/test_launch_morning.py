@@ -29,7 +29,8 @@ def test_every_launch_step_is_present_with_a_measured_check():
     src = LAUNCH.read_text(encoding='utf-8')
     for needle in ('getent ahostsv4', 'VERSION_ID', 'MemTotal', 'harden.sh', 'deploy.py check', 'deploy.py install --sha',
                    'rollback --to', 'ops/geo/install.py --system', 'cutover_check.py', '--skip canonical', 'shred -u',
-                   'https://pbt.taile5d24a.ts.net/api/v1/site/leads'):
+                   'https://pbt.taile5d24a.ts.net/api/v1/site/leads', '--tailscale-key', 'auth-key=file:', 'shred -u /root/.tskey',
+                   'LOGISTICS_SECRET'):
         assert needle in src, needle
     assert 'cat "$SECRETS"' not in src and 'echo "$LEAD' not in src         # значення секрету не виводиться
     assert 'scp -q -o BatchMode=yes "$SECRETS"' in src                     # секрет їде лише файлом, і знищується на VPS
