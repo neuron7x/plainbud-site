@@ -196,6 +196,11 @@
    "id": "tests.test_ukryttia::test_price_adds_up_and_json_ld_states_the_same_price_with_vat",
    "kind": "removed",
    "reason": "Поглинуто test_every_approved_claim_traces_to_the_passport_requisites_or_editorial_list: арифметика ПДВ і JSON-LD фіксованої форми (рівно один блок, ціна 1575000 UAH з ПДВ у offers і priceSpecification, без інших чисел)"
+  },
+  {
+   "id": "tests.test_brand_logo::test_nav_lockups_share_geometry_and_differ_only_in_wordmark_colour",
+   "kind": "removed",
+   "reason": "Рішення власника 17.12.2026 (новий знак): окремої «чорнильної» картинки шапки більше немає — знак шапки вбудований SVG, перефарбування на світлій шапці робить CSS. Замінено test_header_logo_is_exactly_the_generated_inline_svg_and_footer_keeps_its_raster і test_solid_light_header_swaps_to_ink_lockup (обчислений fill)"
   }
  ]
 }

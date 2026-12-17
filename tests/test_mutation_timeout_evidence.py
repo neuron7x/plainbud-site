@@ -10,7 +10,9 @@ import mutation_run  # noqa: E402
 
 def test_a_hanging_oracle_leaves_its_stack_as_evidence(tmp_path):
     (tmp_path / 'test_hang.py').write_text('import time\n\ndef test_hang():\n    time.sleep(60)\n', encoding='utf-8')
-    code, tail = mutation_run.run_oracle(tmp_path, ['test_hang.py::test_hang'], timeout=5)
+    # 12 с, а не 5: дамп faulthandler — через 1 с від старту ТЕСТУ, а запуск pytest під паралельним навантаженням
+    # забирав > 4 с — процес вбивався до дампу (повний локальний прогін -n 2, 17.12.2026); окремо тест був зелений.
+    code, tail = mutation_run.run_oracle(tmp_path, ['test_hang.py::test_hang'], timeout=12)
     assert code == 'TIMEOUT'
     assert tail.startswith('Timeout ('), tail[:300]                             # дамп faulthandler, не порожній рядок
     assert 'test_hang.py", line 4 in test_hang' in tail, tail[:600]              # рядок, де висить оракул
@@ -23,5 +25,5 @@ def test_project_frames_survive_a_deep_library_stack(tmp_path):
     tests.mkdir()
     (tests / 'test_deep.py').write_text('import time\n\ndef deep(n):\n    return deep(n - 1) if n else time.sleep(60)\n\n'
                                         'def test_deep():\n    deep(40)\n', encoding='utf-8')
-    code, tail = mutation_run.run_oracle(tmp_path, ['tests/test_deep.py::test_deep'], timeout=5)
+    code, tail = mutation_run.run_oracle(tmp_path, ['tests/test_deep.py::test_deep'], timeout=12)   # див. вище
     assert code == 'TIMEOUT' and 'test_deep.py", line 7 in test_deep' in tail, tail[-800:]
