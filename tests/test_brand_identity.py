@@ -80,13 +80,16 @@ def test_supplied_iban_has_valid_ukrainian_length_and_checksum():
 def test_unconfirmed_domain_and_social_accounts_are_not_inherited():
     source = business()
     assert source.get('url') is None
+    # Підтверджені власником акаунти — рівно ці (знімок профілю й вказівка «підтягнути на сайт», 17.12.2026);
+    # решта — null, доки власник не підтвердить: успадковані з PBT чи вигадані адреси не з'являються.
+    confirmed = {'instagram': 'https://www.instagram.com/plainbud.ua/'}
     for field in ('phone2', 'telegram', 'viber', 'whatsapp', 'instagram', 'tiktok', 'facebook', 'youtube'):
-        assert source['contacts'].get(field) is None, field
+        assert source['contacts'].get(field) == confirmed.get(field), field
     doc = Document((ROOT / 'web/index.html').read_text(encoding='utf-8'))
     for entry in doc.jsonld:
         if entry.get('@type') == 'LocalBusiness':
             assert not entry.get('url')
-            assert not entry.get('sameAs')
+            assert entry.get('sameAs') == list(confirmed.values())             # лише підтверджені, нічого понад
     links = [attrs.get('href', '') for tag, attrs in doc.nodes if tag in ('a', 'link')]
     assert not any('pbt-spectehnika.com.ua' in value for value in links)
 
