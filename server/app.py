@@ -329,6 +329,12 @@ class Handler(SimpleHTTPRequestHandler):
                       '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
                       '.mjs': 'text/javascript', '.pbf': 'application/x-protobuf'}
 
+    def guess_type(self, path):
+        """Текстові типи — завжди з charset=utf-8, на будь-якій гілці відповіді (з gzip і без; аудит ASVS 17.12, Д4):
+        без charset браузер вгадує кодування — український текст може стати кракозябрами."""
+        ctype = super().guess_type(path)
+        return ctype + '; charset=utf-8' if ctype.startswith('text/') or ctype in ('application/javascript', 'image/svg+xml', 'application/json') else ctype
+
     timeout = float(ENV('REQUEST_TIMEOUT') or 20)   # S7: bounded per-socket inactivity
     header_timeout = float(ENV('HEADER_TIMEOUT') or 10)   # SEC-1: absolute total header budget
     body_timeout = float(ENV('REQUEST_BODY_DEADLINE') or 10)  # R1: absolute body budget
@@ -379,6 +385,10 @@ class Handler(SimpleHTTPRequestHandler):
     def parse_request(self):
         ok = super().parse_request()
         self._disarm()                        # тіло (POST) читається вже з поштучним timeout, не з бюджетом заголовків
+        if ok and self._malformed_header():   # аудит ASVS 17.12 (Д3): RFC 9112 §5 — obs-fold, NUL/CR/LF, пробіл перед «:»
+            self.close_connection = True
+            self.send_json(400, {'ok': False, 'error': 'header'})
+            return False
         if ok and self.behind_trusted_proxy():   # за проксі всі з'єднання з loopback: ідентичність — лише із заголовків
             who = rate_identity(self.client_ip())
             if not _conns.acquire(who):
@@ -388,6 +398,20 @@ class Handler(SimpleHTTPRequestHandler):
                 return False
             self._conn_who = who              # звільняє finally в handle_one_request
         return ok
+
+    def _malformed_header(self):
+        """RFC 9112 §5.1–5.2: ім'я поля без пробілів і керівних символів; значення без NUL/CR/LF (obs-fold заборонено —
+        саме ним ховали Transfer-Encoding). Сервер і так читає один запит на з'єднання, але десинхронізація з проксі
+        спереду неможлива лише тоді, коли сумнівний запит відкидається, а не тлумачиться."""
+        # Лише дефекти САМИХ заголовків: рядок без «:» / «Name : v» обриває розбір (решта заголовків губиться), перший
+        # рядок-продовження. Дефекти тіла (multipart без boundary тощо) — не сюди: це справа 415 (рецензія PR 278).
+        if any(type(d).__name__ in ('MissingHeaderBodySeparatorDefect', 'FirstHeaderLineIsContinuationDefect')
+               for d in getattr(self.headers, 'defects', ())):
+            return True
+        for name, value in self.headers.raw_items():
+            if not name or any(ch in name for ch in ' \t\x00\r\n:') or any(ch in value for ch in '\x00\r\n'):
+                return True
+        return False
 
     def send_response_only(self, code, message=None):
         self._status = code                   # SEC-3: Cache-Control залежить від статусу
@@ -644,7 +668,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get('If-None-Match') == etag:
             self.send_response(304); self.send_header('ETag', etag); self.end_headers(); return True
         self.send_response(200)
-        self.send_header('Content-Type', self.guess_type(path) + ('; charset=utf-8' if ext in ('.html', '.css', '.js', '.txt') else ''))
+        self.send_header('Content-Type', self.guess_type(path))
         self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(body))); self.send_header('ETag', etag)
         self.end_headers()
@@ -781,7 +805,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not isinstance(req, dict) or not isinstance(req.get('message'), str) or not req['message'].strip():
                 raise ValueError('message')
             out = _assist.turn(req)
-        except (UnicodeDecodeError, ValueError, TypeError, AttributeError):
+        except (UnicodeDecodeError, ValueError, TypeError, AttributeError, RecursionError):   # RecursionError — глибока вкладеність
             return self.send_json(400, {'ok': False, 'error': 'json'})
         except Exception as e:  # noqa: BLE001 — запобіжник: жоден вхід не валить обробник
             log.error('assist crashed ip_hash=%s err=%s', _ip_hash(ip), type(e).__name__)
@@ -820,11 +844,17 @@ class Handler(SimpleHTTPRequestHandler):
             self.close_connection = True
             return self.send_json(400, {'ok': False, 'error': 'json'})
         if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):
-            log.warning('logistics refused: signature ip_hash=%s', _ip_hash(ip))
+            # Квота лише НЕВДАЛИХ підписів (аудит ASVS 17.12, Д1). Правильний підпис обслуговується завжди: інакше
+            # чужі невдачі з тієї самої ідентичності (127.0.0.1 за тунелем) блокували б справжній CRM (рецензія PR 278).
+            # HMAC-SHA256 не перебрати — квота обмежує не перебір, а потік 401 одному джерелу; кожна відмова в журналі.
+            limited = not rate_ok(ip, 'sigfail')
+            log.warning('logistics refused: signature%s ip_hash=%s', ' (rate)' if limited else '', _ip_hash(ip))
+            if limited:
+                return self.send_json(429, {'ok': False, 'error': 'signature_rate'}, headers=(('Retry-After', '600'),))
             return self.send_json(401, {'ok': False, 'error': 'signature'})
         try:
             body = json.loads(raw.decode('utf-8'))
-        except (UnicodeDecodeError, ValueError):
+        except (UnicodeDecodeError, ValueError, RecursionError):   # RecursionError — глибока вкладеність (аудит ASVS 17.12, В2)
             return self.send_json(400, {'ok': False, 'error': 'json'})
         who = rate_identity(ip)
         if not _geo_clients.acquire(who):                     # квоти рушія спільні з /api/geo/*: CRM не витіснить карту
@@ -894,7 +924,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(400, {'ok': False, 'error': 'json'})
         try:
             body = json.loads(raw.decode('utf-8'))
-        except (UnicodeDecodeError, ValueError):
+        except (UnicodeDecodeError, ValueError, RecursionError):   # RecursionError — глибока вкладеність (аудит ASVS 17.12, В2)
             return self.send_json(400, {'ok': False, 'error': 'json'})
         try:
             data, err = validate(body, v1=LEADS_V1)
@@ -1250,7 +1280,8 @@ class Server(ThreadingHTTPServer):
         if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
             log.info('client closed the connection mid-response')
             return
-        super().handle_error(request, client_address)
+        # Без super(): stdlib пише в stderr «…from ('IP', port)» — сира адреса в журналі (аудит ASVS 17.12, В2).
+        log.error('request handler crashed: %s', type(sys.exc_info()[1]).__name__, exc_info=True)
 
 
 def acquire_single_process_guard():
