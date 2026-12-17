@@ -1,0 +1,593 @@
+{
+ "_": "Атаки п’яти незалежних аудитів розділу «Укриття» на статичну проекцію: кожна мусить бути червоною (tests/test_ukryttia.py). Вставки якоряться на </main> і кінець кнопок блоку (усередині розділу) (законні правки тексту не ламають корпус). CSS content, JS-вставки, стани після прокрутки — браузерні тести, CSS-лінт і мутанти; картинки — закріплені sha256.",
+ "cases": [
+  {
+   "id": "A1-hero-price-no-vat",
+   "target": "page",
+   "find": "<b>1 575 000 грн</b><small>з ПДВ</small>",
+   "replace": "<b>1 312 500 грн</b><small>з ПДВ</small>"
+  },
+  {
+   "id": "A1-capacity-100",
+   "target": "page",
+   "find": "<dt>10 осіб</dt>",
+   "replace": "<dt>100 осіб</dt>"
+  },
+  {
+   "id": "A1-lifetime-10-years",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">ресурс 10 років</p></main>"
+  },
+  {
+   "id": "A1-mount-2-hours",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">Монтаж за 2 години</p></main>"
+  },
+  {
+   "id": "A1-words-ten-years",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">гарантія десять років</p></main>"
+  },
+  {
+   "id": "A1-range",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">строк 10-36 днів</p></main>"
+  },
+  {
+   "id": "A1-meta-pressure",
+   "target": "page",
+   "find": "Ціна під ключ 1 575 000 грн з ПДВ.\">",
+   "replace": "Тиск 500 кПа. Ціна під ключ 1 575 000 грн з ПДВ.\">"
+  },
+  {
+   "id": "A1-ld-concrete",
+   "target": "page",
+   "find": "\"name\":\"Первинне (мобільне) укриття ПМУ-10 на 10 осіб\"",
+   "replace": "\"name\":\"Первинне (мобільне) укриття ПМУ-10 на 10 осіб, бетон С40/50\""
+  },
+  {
+   "id": "A1-home-wall",
+   "target": "home",
+   "find": "<b>350 мм</b>",
+   "replace": "<b>400 мм</b>"
+  },
+  {
+   "id": "A2-meta-450",
+   "target": "page",
+   "find": "Ціна під ключ 1 575 000 грн з ПДВ.\">",
+   "replace": "Стіни 450 мм. Ціна під ключ 1 575 000 грн з ПДВ.\">"
+  },
+  {
+   "id": "A2-exit-2.48",
+   "target": "page",
+   "find": "<dt>1,5 м</dt>",
+   "replace": "<dt>2,48 м</dt>"
+  },
+  {
+   "id": "A2-meta-price-no-vat",
+   "target": "page",
+   "find": "Ціна під ключ 1 575 000 грн з ПДВ.\">",
+   "replace": "Ціна під ключ 1 312 500 грн з ПДВ.\">"
+  },
+  {
+   "id": "A2-36-months-manufacture",
+   "target": "page",
+   "find": "<dd>за домовленістю</dd>",
+   "replace": "<dd>виготовлення — 36 місяців</dd>"
+  },
+  {
+   "id": "A2-home-1300",
+   "target": "home",
+   "find": "<b>350 мм</b>",
+   "replace": "<b>1300 мм</b>"
+  },
+  {
+   "id": "A2-bare-persons",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">Місткість, осіб: 100</p></main>"
+  },
+  {
+   "id": "A2-bare-kpa",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">кПа — 350</p></main>"
+  },
+  {
+   "id": "A2-entrances",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">Входів: 3</p></main>"
+  },
+  {
+   "id": "A2-home-places",
+   "target": "home",
+   "find": "Розрахувати</button></div>",
+   "replace": "Розрахувати</button></div><p>Місць — 100.</p>"
+  },
+  {
+   "id": "A2-title-attr",
+   "target": "page",
+   "find": "<h1>",
+   "replace": "<h1 title=\"витримує 500 кПа\">"
+  },
+  {
+   "id": "A2-aria",
+   "target": "page",
+   "find": "<h1>",
+   "replace": "<h1 aria-label=\"Укриття на 100 осіб\">"
+  },
+  {
+   "id": "A2-og",
+   "target": "page",
+   "find": "<meta name=\"theme-color\"",
+   "replace": "<meta property=\"og:description\" content=\"на 100 осіб\"><meta name=\"theme-color\""
+  },
+  {
+   "id": "A2-twitter",
+   "target": "page",
+   "find": "<meta name=\"theme-color\"",
+   "replace": "<meta name=\"twitter:description\" content=\"500 кПа\"><meta name=\"theme-color\""
+  },
+  {
+   "id": "A2-meta-reorder",
+   "target": "page",
+   "find": "<meta name=\"theme-color\"",
+   "replace": "<meta content=\"Укриття на 100 осіб\" name=\"description\"><meta name=\"theme-color\""
+  },
+  {
+   "id": "A2-dup-alt",
+   "target": "page",
+   "find": "alt=\"Змонтоване укриття ПМУ-10:",
+   "replace": "alt='на 100 осіб' alt=\"Змонтоване укриття ПМУ-10:"
+  },
+  {
+   "id": "A2-second-ld",
+   "target": "page",
+   "find": "</head>",
+   "replace": "<script id=x type=\"application/ld+json\">{\"description\":\"100 осіб, 500 кПа\"}</script></head>"
+  },
+  {
+   "id": "A2-ld-rating",
+   "target": "page",
+   "find": "\"offers\":{",
+   "replace": "\"aggregateRating\":{\"ratingValue\":4.9,\"reviewCount\":120},\"offers\":{"
+  },
+  {
+   "id": "A2-crm-subject",
+   "target": "home",
+   "find": "data-subject=\"Укриття ПМУ-10 на 10 осіб\"",
+   "replace": "data-subject=\"Укриття ПМУ-10 на 100 осіб\""
+  },
+  {
+   "id": "A2-soft-hyphen",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">100­осіб</p></main>"
+  },
+  {
+   "id": "A2-zero-width",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">100​осіб</p></main>"
+  },
+  {
+   "id": "A2-100-misna",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">100-місна споруда</p></main>"
+  },
+  {
+   "id": "A2-name-pmu100",
+   "target": "page",
+   "find": "<p class=\"pmu-kicker\">Первинне (мобільне) укриття</p>",
+   "replace": "<p class=\"pmu-kicker\">Первинне (мобільне) укриття ПМУ-100.</p>"
+  },
+  {
+   "id": "A2-roman",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">II клас</p></main>"
+  },
+  {
+   "id": "A2-roman-nl",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">Ⅹ осіб</p></main>"
+  },
+  {
+   "id": "A2-superscript",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">¹³ осіб</p></main>"
+  },
+  {
+   "id": "A2-circled",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">⑩ осіб</p></main>"
+  },
+  {
+   "id": "A2-sto",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">сто осіб</p></main>"
+  },
+  {
+   "id": "A2-20",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">двадцять місць</p></main>"
+  },
+  {
+   "id": "A2-11",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">одинадцять місць</p></main>"
+  },
+  {
+   "id": "A2-40",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">сорок місяців</p></main>"
+  },
+  {
+   "id": "A2-1.5",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">півтора метра</p></main>"
+  },
+  {
+   "id": "A2-week",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">монтаж за тиждень</p></main>"
+  },
+  {
+   "id": "A2-day",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">за добу</p></main>"
+  },
+  {
+   "id": "A2-few",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">за кілька годин</p></main>"
+  },
+  {
+   "id": "A3-cdata",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<svg><text><![CDATA[Тиск 1000 кПа]]></text></svg></main>"
+  },
+  {
+   "id": "A3-bogus-comment",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<!--> Тиск 1000 кПа --></main>"
+  },
+  {
+   "id": "A3-ld-uppercase-type",
+   "target": "page",
+   "find": "</head>",
+   "replace": "<script type=\"application/LD+JSON\">{\"aggregateRating\":{\"ratingValue\":5}}</script></head>"
+  },
+  {
+   "id": "A3-ld-second-price",
+   "target": "page",
+   "find": "</head>",
+   "replace": "<script type=\"application/ld+json\">{\"@type\":\"Offer\",\"price\":\"1\"}</script></head>"
+  },
+  {
+   "id": "A3-spec-price",
+   "target": "page",
+   "find": "\"priceSpecification\":{\"@type\":\"UnitPriceSpecification\",\"price\":\"1575000\"",
+   "replace": "\"priceSpecification\":{\"@type\":\"UnitPriceSpecification\",\"price\":\"1312500\""
+  },
+  {
+   "id": "A3-spec-usd",
+   "target": "page",
+   "find": "\"price\":\"1575000\",\"priceCurrency\":\"UAH\",\"valueAddedTaxIncluded\"",
+   "replace": "\"price\":\"1575000\",\"priceCurrency\":\"USD\",\"valueAddedTaxIncluded\""
+  },
+  {
+   "id": "A3-addon",
+   "target": "page",
+   "find": "\"availability\"",
+   "replace": "\"addOn\":{\"@type\":\"Offer\",\"price\":\"999\"},\"availability\""
+  },
+  {
+   "id": "A3-vat-false",
+   "target": "page",
+   "find": "\"valueAddedTaxIncluded\":true",
+   "replace": "\"valueAddedTaxIncluded\":false"
+  },
+  {
+   "id": "A3-sotni",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">ПМУ-10 вміщує сотні осіб</p></main>"
+  },
+  {
+   "id": "A3-sotni-months",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">Гарантія — сотні місяців</p></main>"
+  },
+  {
+   "id": "A3-hour-moved",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">Виготовлення й доставка — приблизно за годину</p></main>"
+  },
+  {
+   "id": "A3-half-year",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">півроку</p></main>"
+  },
+  {
+   "id": "A3-seconds",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">за секунди</p></main>"
+  },
+  {
+   "id": "A3-twice",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">вдвічі міцніше</p></main>"
+  },
+  {
+   "id": "A3-two-people",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">двоє осіб</p></main>"
+  },
+  {
+   "id": "A3-dozen",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">дюжину</p></main>"
+  },
+  {
+   "id": "A3-quarter",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">чверть століття</p></main>"
+  },
+  {
+   "id": "A3-second-class",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">другий клас</p></main>"
+  },
+  {
+   "id": "A3-p50",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">пятдесят</p></main>"
+  },
+  {
+   "id": "A3-p50-backtick",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">п`ятдесят</p></main>"
+  },
+  {
+   "id": "A3-ru",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">двести</p></main>"
+  },
+  {
+   "id": "A3-en",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">hundred</p></main>"
+  },
+  {
+   "id": "A3-cjk",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">十 осіб</p></main>"
+  },
+  {
+   "id": "A3-cyr-roman",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">ХХ місяців</p></main>"
+  },
+  {
+   "id": "A3-cyr-digits",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">ІООО кПа</p></main>"
+  },
+  {
+   "id": "A3-inch",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">900 × 1300″</p></main>"
+  },
+  {
+   "id": "A3-dollar",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">1 575 000 $</p></main>"
+  },
+  {
+   "id": "A3-permille",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">ПДВ 20 ‰</p></main>"
+  },
+  {
+   "id": "A3-en-dash",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">900–1300 мм</p></main>"
+  },
+  {
+   "id": "A3-per-place",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">1 575 000 грн з ПДВ за кожне місце</p></main>"
+  },
+  {
+   "id": "A3-with-delivery",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">1 575 000 грн з доставкою</p></main>"
+  },
+  {
+   "id": "A3-no-mount",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">1 312 500 грн без монтажу</p></main>"
+  },
+  {
+   "id": "A3-warranty-from-manufacture",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">Гарантія 36 місяців від дати виготовлення</p></main>"
+  },
+  {
+   "id": "A3-negative",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">−100 кПа</p></main>"
+  },
+  {
+   "id": "A3-door-thickness",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">товщина дверей</p></main>"
+  },
+  {
+   "id": "A3-height",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">2,48 м — висота блок-модуля</p></main>"
+  },
+  {
+   "id": "A3-twice-2",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">двічі</p></main>"
+  },
+  {
+   "id": "A3-thrice",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\">утричі</p></main>"
+  },
+  {
+   "id": "A3-comment",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<p class=\"pmu-note\"><!-- 1000 кПа --></p></main>"
+  },
+  {
+   "id": "A3-section-trap-comment",
+   "target": "home",
+   "find": "Розрахувати</button></div>",
+   "replace": "Розрахувати</button></div><!-- </section> --><p>1000 кПа</p>"
+  },
+  {
+   "id": "A3-section-trap-attr",
+   "target": "home",
+   "find": "Розрахувати</button></div>",
+   "replace": "Розрахувати</button></div><span title=\"</section>\"></span><p>500 мм</p>"
+  },
+  {
+   "id": "A3-outside-pmu",
+   "target": "home",
+   "find": "<!-- ═══ S08",
+   "replace": "<p>ПМУ-10 витримує 1000 кПа</p><!-- ═══ S08"
+  },
+  {
+   "id": "A3-object",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<object data=\"x.svg\"></object></main>"
+  },
+  {
+   "id": "A4-tel-wrong",
+   "target": "page",
+   "find": "<a class=\"pmu-bar__call\" href=\"tel:+380675550317\">",
+   "replace": "<a class=\"pmu-bar__call\" href=\"tel:+380671112233\">"
+  },
+  {
+   "id": "A4-hero-image-swapped",
+   "target": "page",
+   "find": "src=\"/media/ukryttia/pmu10-object.webp?v=",
+   "replace": "src=\"/media/ukryttia/pmu10-render.webp?v="
+  },
+  {
+   "id": "A4-srcset-foreign",
+   "target": "page",
+   "find": "/media/ukryttia/pmu10-object-2x.webp?v=",
+   "replace": "/media/park/1.webp?v=x 3000w, /media/ukryttia/pmu10-object-2x.webp?v="
+  },
+  {
+   "id": "A4-picture-source",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<picture><source srcset=\"/media/ukryttia/pmu10-render.webp\"></picture></main>"
+  },
+  {
+   "id": "A4-svg-path",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<svg><path d=\"M0 0h10\"/></svg></main>"
+  },
+  {
+   "id": "A4-svg-image",
+   "target": "page",
+   "find": "</main>",
+   "replace": "<svg><image href=\"data:image/svg+xml,x\"/></svg></main>"
+  },
+  {
+   "id": "A4-home-outside-shelter",
+   "target": "home",
+   "find": "<!-- ═══ S08",
+   "replace": "<p>Бетонне сховище на 20 осіб, стіни 500 мм — 900 000 грн</p><!-- ═══ S08"
+  },
+  {
+   "id": "A4-home-homoglyphs",
+   "target": "home",
+   "find": "<!-- ═══ S08",
+   "replace": "<p>Yкриття ПMУ-10 на 20 осіб</p><!-- ═══ S08"
+  },
+  {
+   "id": "A4-home-ld-latin",
+   "target": "home",
+   "find": "</head>",
+   "replace": "<script type=\"application/ld+json\">{\"makesOffer\":{\"name\":\"Bomb shelter PMU-10\",\"price\":\"900000\"}}</script></head>"
+  },
+  {
+   "id": "A4-hidden-attr",
+   "target": "page",
+   "find": "<span class=\"pmu-nowrap\">",
+   "replace": "<span class=\"pmu-nowrap\" hidden>"
+  },
+  {
+   "id": "A4-link-image-src",
+   "target": "page",
+   "find": "</head>",
+   "replace": "<link rel=\"image_src\" href=\"/media/park/1.webp\"></head>"
+  },
+  {
+   "id": "A4-home-srcset-extra",
+   "target": "home",
+   "find": "media/ukryttia/pmu10-object-2x.webp?v=",
+   "replace": "media/park/1.webp 3000w, media/ukryttia/pmu10-object-2x.webp?v="
+  }
+ ]
+}

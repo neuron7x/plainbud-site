@@ -186,6 +186,16 @@
    "id": "tests.test_ops_alert::test_vps_outbox_health_alerts_owner_when_leads_stall",
    "kind": "removed",
    "reason": "Замінено test_vps_outbox_alert_unit_runs_the_count_alert_and_health_no_longer_double_alerts і test_outbox_alert_fires_after_15_min_with_count_repeats_hourly_and_says_delivered: тривога перенесена з OnFailure outbox-health (1 год) на окремий таймер outbox-alert (15 хв, число, повтор ≤ 1/год, «доставлено») за запитом CRM 16.12."
+  },
+  {
+   "id": "tests.test_ukryttia::test_every_fact_on_the_page_is_from_the_owner_passport",
+   "kind": "removed",
+   "reason": "Лексичний перевірник «число + слово» мав обходи (незалежні аудити #268/#269); замінено замкненим світом: test_page_states_exactly_the_approved_claims (еталон tests/ukryttia_golden.json) і test_every_approved_claim_traces_to_the_passport_requisites_or_editorial_list (простежуваність до паспорта); корпус атак — tests/ukryttia_evasions.json"
+  },
+  {
+   "id": "tests.test_ukryttia::test_price_adds_up_and_json_ld_states_the_same_price_with_vat",
+   "kind": "removed",
+   "reason": "Поглинуто test_every_approved_claim_traces_to_the_passport_requisites_or_editorial_list: арифметика ПДВ і JSON-LD фіксованої форми (рівно один блок, ціна 1575000 UAH з ПДВ у offers і priceSpecification, без інших чисел)"
   }
  ]
 }

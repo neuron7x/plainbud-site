@@ -3491,6 +3491,141 @@
    "note": "Сповіщення Telegram без дозволу несе телефон і тему клієнта на сторонній сервіс — суперечить політиці."
   },
   {
+   "id": "M-UKRYTTIA-capacity-inflated",
+   "task": "UKRYTTIA-2",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "<dt>10 осіб</dt>",
+     "replace": "<dt>100 осіб</dt>"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_page_states_exactly_the_approved_claims"
+   ],
+   "note": "Місткість 10 → 100 осіб: число 100 є в паспорті (кПа), тож без еталона тверджень підміна пройшла б (аудити #268/#269)."
+  },
+  {
+   "id": "M-UKRYTTIA-crm-subject-inflated",
+   "task": "UKRYTTIA-3",
+   "edits": [
+    {
+     "file": "web/index.html",
+     "find": "data-subject=\"Укриття ПМУ-10 на 10 осіб\"",
+     "replace": "data-subject=\"Укриття ПМУ-10 на 100 осіб\""
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_home_block_states_exactly_the_approved_claims_and_nothing_outside_it"
+   ],
+   "note": "Тема заявки, що йде в CRM, з вигаданою місткістю — диспетчер рахує не той виріб (аудит #269 Б2)."
+  },
+  {
+   "id": "M-UKRYTTIA-css-generated-fact",
+   "task": "UKRYTTIA-3",
+   "edits": [
+    {
+     "file": "web/css/ukryttia.css",
+     "find": ".pmu-facts dt{",
+     "replace": ".pmu-facts dt::after{content:\" — 1000 кПа\"}.pmu-facts dt{"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_rendered_page_states_exactly_the_approved_claims"
+   ],
+   "note": "Факт, згенерований CSS content, — людина бачить «1000 кПа», у HTML його немає (аудит #269-3 Б7)."
+  },
+  {
+   "id": "M-UKRYTTIA-desktop-only-fact",
+   "task": "UKRYTTIA-4",
+   "edits": [
+    {
+     "file": "web/css/ukryttia.css",
+     "find": ".pmu-facts dt{",
+     "replace": "@media (min-width:900px){.pmu-facts dd::after{content:\" — 1000 кПа\"}}.pmu-facts dt{"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_css_applying_to_the_section_generates_no_text"
+   ],
+   "note": "Факт лише на ширині ПК через CSS content — телефонний знімок DOM його не бачить (аудит #269-4 B2); ловлять CSS-лінт і другий в’юпорт."
+  },
+  {
+   "id": "M-UKRYTTIA-fact-after-scroll",
+   "task": "UKRYTTIA-4",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  // Вхід зі сторінки «Укриття» (/ukryttia/",
+     "replace": "  addEventListener('scroll', () => { const b = document.querySelector('.shelter__facts b'); if (b) b.textContent = '1000 кПа'; }, { once: true });\n  // Вхід зі сторінки «Укриття» (/ukryttia/"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_rendered_home_block_states_exactly_the_approved_claims"
+   ],
+   "note": "Факт змінюється JS лише після прокрутки — знімок одразу після завантаження його не бачить (аудит #269-4 B2)."
+  },
+  {
+   "id": "M-UKRYTTIA-hero-price-without-vat",
+   "task": "UKRYTTIA-2",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "<b>1 575 000 грн</b><small>з ПДВ</small>",
+     "replace": "<b>1 312 500 грн</b><small>з ПДВ</small>"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_price_shown_next_to_vat_is_the_price_with_vat"
+   ],
+   "note": "Ціна без ПДВ під написом «з ПДВ» у першому екрані, хоча правильна сума є нижче (аудит #268, п.1)."
+  },
+  {
+   "id": "M-UKRYTTIA-home-wall-thicker",
+   "task": "UKRYTTIA-2",
+   "edits": [
+    {
+     "file": "web/index.html",
+     "find": "<b>350 мм</b>",
+     "replace": "<b>400 мм</b>"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_home_block_states_exactly_the_approved_claims_and_nothing_outside_it"
+   ],
+   "note": "Число в блоці на головній розійшлося з паспортом — блок звіряється з еталоном tests/ukryttia_golden.json (аудити #268/#269)."
+  },
+  {
+   "id": "M-UKRYTTIA-inline-style",
+   "task": "UKRYTTIA-2",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "<body class=\"pmu\">",
+     "replace": "<body class=\"pmu\" style=\"margin:0\">"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_page_loads_under_the_real_csp_without_errors"
+   ],
+   "note": "Інлайн-стиль на сторінці укриття: CSP style-src self його блокує — тест під справжнім CSP мусить почервоніти (аудит #268, п.10)."
+  },
+  {
+   "id": "M-UKRYTTIA-invented-lifetime",
+   "task": "UKRYTTIA-2",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "<dd>одночасно в основному приміщенні</dd>",
+     "replace": "<dd>одночасно в основному приміщенні; ресурс 10 років</dd>"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_page_states_exactly_the_approved_claims"
+   ],
+   "note": "Додано «10 років» — пара «10 років» відсутня в паспорті (аудит #268, п.1)."
+  },
+  {
    "id": "M-UKRYTTIA-invented-number",
    "task": "UKRYTTIA-1",
    "edits": [
@@ -3501,9 +3636,69 @@
     }
    ],
    "oracle": [
-    "tests/test_ukryttia.py::test_every_fact_on_the_page_is_from_the_owner_passport"
+    "tests/test_ukryttia.py::test_page_states_exactly_the_approved_claims"
    ],
    "note": "Число на сторінці укриття розійшлося з паспортом власника (350 → 400 мм): тест фактів мусить почервоніти."
+  },
+  {
+   "id": "M-UKRYTTIA-js-injected-fact",
+   "task": "UKRYTTIA-3",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  // Вхід зі сторінки «Укриття» (/ukryttia/",
+     "replace": "  { const li = document.createElement('li'); li.textContent = '1000 кПа'; document.querySelector('.shelter__facts')?.append(li); }\n  // Вхід зі сторінки «Укриття» (/ukryttia/"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_rendered_home_block_states_exactly_the_approved_claims"
+   ],
+   "note": "Факт, вставлений JS у блок головної після завантаження, — у статичному HTML його немає (аудит #269-3 Б7)."
+  },
+  {
+   "id": "M-UKRYTTIA-ld-fake-rating",
+   "task": "UKRYTTIA-3",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "\"offers\":{",
+     "replace": "\"aggregateRating\":{\"@type\":\"AggregateRating\",\"ratingValue\":4.9,\"reviewCount\":120},\"offers\":{"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_page_states_exactly_the_approved_claims"
+   ],
+   "note": "Вигаданий рейтинг у JSON-LD — зірки у видачі пошуковика без жодного відгуку (аудит #269 Б2)."
+  },
+  {
+   "id": "M-UKRYTTIA-meta-pressure",
+   "task": "UKRYTTIA-2",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "Ціна під ключ 1 575 000 грн з ПДВ.\">",
+     "replace": "Тиск 500 кПа. Ціна під ключ 1 575 000 грн з ПДВ.\">"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_page_states_exactly_the_approved_claims"
+   ],
+   "note": "Вигаданий тиск 500 кПа в meta description — його показує пошуковик (аудит #268 п.1, #269 Б1/Б2); одна зміна."
+  },
+  {
+   "id": "M-UKRYTTIA-meta-price-without-vat",
+   "task": "UKRYTTIA-3",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "Ціна під ключ 1 575 000 грн з ПДВ.\">",
+     "replace": "Ціна під ключ 1 312 500 грн з ПДВ.\">"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_page_states_exactly_the_approved_claims"
+   ],
+   "note": "Ціна без ПДВ під «з ПДВ» у meta description (аудит #269 Б1); одна зміна."
   },
   {
    "id": "M-UKRYTTIA-prefill-gone",
@@ -3519,6 +3714,66 @@
     "tests/test_ukryttia.py::test_order_link_from_the_page_opens_the_form_with_the_shelter_subject"
    ],
    "note": "Посилання «Розрахувати для майданчика» зі сторінки укриття відкриває порожню форму — тема губиться."
+  },
+  {
+   "id": "M-UKRYTTIA-tel-wrong",
+   "task": "UKRYTTIA-4",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "<a class=\"pmu-bar__call\" href=\"tel:+380675550317\">",
+     "replace": "<a class=\"pmu-bar__call\" href=\"tel:+380671112233\">"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_contact_links_are_exactly_the_business_contacts"
+   ],
+   "note": "Видимий номер правильний, а tel: — ні: людина дзвонить не туди (аудит #269-4 B1)."
+  },
+  {
+   "id": "M-UKRYTTIA-topic-elsewhere",
+   "task": "UKRYTTIA-4",
+   "edits": [
+    {
+     "file": "web/404.html",
+     "find": "<title>Сторінки немає — ПЛЕЙНБУД</title>",
+     "replace": "<title>Сторінки немає — ПЛЕЙНБУД · Укриття ПМУ-10 на 20 осіб</title>"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_the_topic_lives_only_in_the_section_and_its_page"
+   ],
+   "note": "Факт про укриття на іншій сторінці (404) — поза еталоном розділу (аудит #269-4)."
+  },
+  {
+   "id": "M-UKRYTTIA-topic-in-js-label",
+   "task": "UKRYTTIA-5",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "ukryttia: 'Укриття',",
+     "replace": "ukryttia: 'Укриття ПМУ-10 від 1,3 млн',"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_rendered_home_block_states_exactly_the_approved_claims"
+   ],
+   "note": "Згадка виробу з ціною, згенерована JS поза розділом (мітка станції гусениці) — статичний витяг її не бачить (аудит #269-5)."
+  },
+  {
+   "id": "M-UKRYTTIA-vat-hidden-on-phone",
+   "task": "UKRYTTIA-5",
+   "edits": [
+    {
+     "file": "web/css/ukryttia.css",
+     "find": ".pmu-nowrap{white-space:nowrap}",
+     "replace": ".pmu-nowrap{white-space:nowrap}@media (max-width:600px){.pmu-price small{display:none}}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_rendered_page_states_exactly_the_approved_claims"
+   ],
+   "note": "На телефоні сховано «з ПДВ» поруч із ціною — текст у DOM є, людина його не бачить (аудит #269-5, блокер)."
   },
   {
    "id": "M-UPTIME-new-issue-every-probe",
