@@ -101,3 +101,13 @@ def test_hidden_header_is_not_left_as_a_sliver_target(page_factory, w, h, mobile
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_function("!document.getElementById('nav').classList.contains('is-hidden')")
     assert page.evaluate("getComputedStyle(document.getElementById('nav')).visibility") == 'visible'
+
+
+def test_first_screen_on_a_phone_offers_the_map_request_in_one_tap(page_factory):
+    """16.12 (власник): «чому на сайті нема карти, а треба окреме посилання?» — заявка на карті на першому екрані."""
+    page = page_factory(390, 844, mobile=True, reduced=True)
+    link = page.locator('#heroCenter a[href="karta/"]')
+    assert link.count() == 1 and link.is_visible(), 'на першому екрані немає входу в заявку на карті'
+    assert link.inner_text().strip() == 'Показати на карті'
+    box = link.bounding_box()
+    assert box['y'] + box['height'] <= 844 and box['height'] >= 44            # без прокрутки; ціль дотику ≥ 44 px
