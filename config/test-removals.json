@@ -201,6 +201,21 @@
    "id": "tests.test_brand_logo::test_nav_lockups_share_geometry_and_differ_only_in_wordmark_colour",
    "kind": "removed",
    "reason": "Рішення власника 17.12.2026 (новий знак): окремої «чорнильної» картинки шапки більше немає — знак шапки вбудований SVG, перефарбування на світлій шапці робить CSS. Замінено test_header_logo_is_exactly_the_generated_inline_svg_and_footer_keeps_its_raster і test_solid_light_header_swaps_to_ink_lockup (обчислений fill)"
+  },
+  {
+   "id": "tests.test_retention::test_only_old_fully_delivered_leads_are_deleted",
+   "kind": "removed",
+   "reason": "Замінено test_only_crm_accepted_leads_past_the_grace_window_are_deleted_and_undelivered_never: рішення власника 17.12 — прийняте CRM видаляється через 7 днів, недоставлене — ніколи"
+  },
+  {
+   "id": "tests.test_retention::test_boundary_is_strict",
+   "kind": "removed",
+   "reason": "Замінено test_grace_window_boundary_is_strict: межа тепер — 7 днів після доставки в CRM (17.12)"
+  },
+  {
+   "id": "tests.test_retention::test_without_owner_decision_nothing_is_deleted",
+   "kind": "removed",
+   "reason": "Замінено test_without_the_setting_the_owner_default_applies: власник вирішив 17.12 (поріг WARN 30 днів типово); прийняте CRM видаляється через 7 днів, недоставлене — ніколи"
   }
  ]
 }

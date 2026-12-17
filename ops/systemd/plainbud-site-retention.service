@@ -1,12 +1,13 @@
-# ПЛЕЙНБУД: строк зберігання заявок (політика конфіденційності, 12 місяців — рішення власника 15.12.2026).
-# ops/retention.py --apply видаляє лише ДОСТАВЛЕНІ в CRM заявки, старші за строк; недоставлені не чіпає.
+# ПЛЕЙНБУД: сайт — не сховище заявок (рішення власника 17.12.2026; замінює «12 місяців» від 15.12).
+# ops/retention.py --apply: заявка з квитанцією CRM видаляється через 7 днів (надгробок без даних); без квитанції — ніколи;
+# старше LEAD_RETENTION_DAYS (30) — код 3 (юніт failed).
 [Unit]
-Description=ПЛЕЙНБУД lead retention (delivered leads older than 365 days)
+Description=ПЛЕЙНБУД lead retention (CRM-accepted deleted after 7 days; undelivered never deleted, exit 3 after 30 days)
 
 [Service]
 Type=oneshot
 WorkingDirectory=%h/plainbud-site
 Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
-Environment=LEAD_RETENTION_DAYS=365
+Environment=LEAD_RETENTION_DAYS=30
 ExecStart=/usr/bin/python3 ops/retention.py --apply
 UMask=0077

@@ -219,6 +219,36 @@
    ]
   },
   {
+   "id": "M-ALERT-misses-bare-2xx",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/outbox_alert.py",
+     "find": "                              \"AND o.crm_ref IS NOT NULL)\").fetchone()",
+     "replace": "                              \"AND 1)\").fetchone()"
+    }
+   ],
+   "oracle": [
+    "tests/test_ops_alert.py::test_outbox_alert_counts_leads_the_crm_never_got_including_those_without_a_crm_row"
+   ],
+   "note": "Тривога мовчить про голий 2xx без квитанції — хибний URL CRM не видно."
+  },
+  {
+   "id": "M-ALERT-misses-no-crm-row",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/outbox_alert.py",
+     "find": "        n, oldest = c.execute(\"SELECT count(*), min(l.created) FROM leads l WHERE NOT EXISTS \"",
+     "replace": "        n, oldest = c.execute(\"SELECT count(*), min(l.created) FROM leads l WHERE EXISTS (SELECT 1 FROM outbox o WHERE o.lead_id = l.id AND o.status IN ('pending','failed')) AND NOT EXISTS \""
+    }
+   ],
+   "oracle": [
+    "tests/test_ops_alert.py::test_outbox_alert_counts_leads_the_crm_never_got_including_those_without_a_crm_row"
+   ],
+   "note": "Тривога не бачить заявку без рядка CRM (рецензія PR 284, M1)."
+  },
+  {
    "id": "M-ALERT-no-quiet",
    "task": "ALERT.T",
    "edits": [
@@ -2550,6 +2580,66 @@
    "note": "Хвиля знака шапки біжить, коли шапку сховано прокруткою — цикл поза в’юпортом."
   },
   {
+   "id": "M-LOST-delete-by-age",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "MARK_DOOMED = \"\"\"CREATE TEMP TABLE doomed AS SELECT l.id FROM leads l\n    WHERE EXISTS",
+     "replace": "MARK_DOOMED = \"\"\"CREATE TEMP TABLE doomed AS SELECT l.id FROM leads l\n    WHERE l.created < :grace OR EXISTS"
+    },
+    {
+     "file": "ops/retention.py",
+     "find": "    SELECT d.id, o.crm_ref, :now FROM temp.doomed d",
+     "replace": "    SELECT d.id, coalesce(o.crm_ref, 0), :now FROM temp.doomed d"
+    }
+   ],
+   "oracle": [
+    "tests/test_lead_never_lost.py"
+   ],
+   "note": "Вік заявки став підставою видалення — недоставлене зникає Надгробок нейтралізовано: вбиває саме I1 моделі, не NOT NULL (рецензія PR 284, L1)."
+  },
+  {
+   "id": "M-LOST-delete-without-crm",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "    WHERE EXISTS (SELECT 1 FROM outbox o WHERE o.lead_id = l.id AND o.channel = 'webhook' AND o.status = 'delivered'\n                  AND o.crm_ref IS NOT NULL",
+     "replace": "    WHERE EXISTS (SELECT 1 FROM outbox o WHERE o.lead_id = l.id AND o.status = 'delivered'\n                  AND o.crm_ref IS NOT NULL OR o.lead_id = l.id AND o.status = 'delivered'"
+    },
+    {
+     "file": "ops/retention.py",
+     "find": "    SELECT d.id, o.crm_ref, :now FROM temp.doomed d",
+     "replace": "    SELECT d.id, coalesce(o.crm_ref, 0), :now FROM temp.doomed d"
+    }
+   ],
+   "oracle": [
+    "tests/test_lead_never_lost.py"
+   ],
+   "note": "Видалення після будь-якого каналу (Telegram) — заявки нема ні в CRM, ні на сайті (рецензія PR 284) Надгробок нейтралізовано: вбиває саме I1 моделі, не NOT NULL (рецензія PR 284, L1)."
+  },
+  {
+   "id": "M-LOST-delete-without-receipt",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "                  AND o.crm_ref IS NOT NULL AND o.delivered_at IS NOT NULL",
+     "replace": "                  AND o.delivered_at IS NOT NULL"
+    },
+    {
+     "file": "ops/retention.py",
+     "find": "    SELECT d.id, o.crm_ref, :now FROM temp.doomed d",
+     "replace": "    SELECT d.id, coalesce(o.crm_ref, 0), :now FROM temp.doomed d"
+    }
+   ],
+   "oracle": [
+    "tests/test_lead_never_lost.py"
+   ],
+   "note": "Видалення за голим 2xx без квитанції CRM — хибний шлях або падіння CRM до commit губить заявку (рецензія PR 284, H1) Надгробок нейтралізовано: вбиває саме I1 моделі, не NOT NULL (рецензія PR 284, L1)."
+  },
+  {
    "id": "M-MEDIA-cine-ignores-power",
    "task": "MEDIA-444",
    "edits": [
@@ -3326,6 +3416,21 @@
    "note": "Кліп героя знову чекає подію load: перший кадр відео на 4,2–4,8 с при LCP 1,3–1,4 с (вимір 12.12)."
   },
   {
+   "id": "M-QUEUE-fifo-starves-fresh",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "ORDER BY o.attempts, o.id LIMIT 50\",",
+     "replace": "ORDER BY o.id LIMIT 50\","
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py::test_a_fresh_lead_is_not_queued_behind_resends"
+   ],
+   "note": "Повтори стоять перед свіжою заявкою (рецензія PR 284, п.7)."
+  },
+  {
    "id": "M-QUOTE-unknown-delivery-as-zero",
    "task": "WEB-07.T",
    "edits": [
@@ -3340,6 +3445,226 @@
     "--test",
     "tests/quote_engine.test.cjs"
    ]
+  },
+  {
+   "id": "M-RCPT-any-2xx-is-receipt",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "server/delivery_transport.py",
+     "find": "    if (isinstance(reply, dict) and reply.get('ok') is True and type(reply.get('id')) is int and reply['id'] > 0\n            and type(reply.get('new')) is bool):\n        return reply['id'], reply['new']\n",
+     "replace": "    if isinstance(reply, dict):\n        return 1, True\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py"
+   ],
+   "note": "Будь-яке JSON-тіло 2xx вважається квитанцією CRM — видалення без доказу збереження."
+  },
+  {
+   "id": "M-RCPT-body-error-retries",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "    if lines and lines[0] == 'OK':           # 2xx отримано",
+     "replace": "    if child.returncode == 0 and lines and lines[0] == 'OK':           # 2xx отримано"
+    },
+    {
+     "file": "server/delivery_transport.py",
+     "find": "                except Exception:            # noqa: BLE001 — IncompleteRead, обрив, тайм-аут сокета\n                    got = None",
+     "replace": "                except ZeroDivisionError:    # noqa: BLE001 — IncompleteRead, обрив, тайм-аут сокета\n                    got = None"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py::test_a_broken_body_after_2xx_is_delivered_once_without_a_receipt"
+   ],
+   "note": "Вада тіла після 2xx повторює вже прийняту заявку (рецензія PR 284, M1); обидва бар'єри — дочірній і батьківський."
+  },
+  {
+   "id": "M-RCPT-drip-retried",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "        if late.decode('ascii', errors='replace').split('\\n', 1)[0] == 'OK':",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py::test_the_crm_number_is_recorded_only_from_a_real_receipt"
+   ],
+   "note": "Повільне тіло 2xx повторює вже прийняту доставку — дублі запитів і хибні відмови."
+  },
+  {
+   "id": "M-RCPT-new-false-first-accepted",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "and (got[1] or attempts > 0) else None",
+     "replace": "else None"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py::test_the_crm_number_is_recorded_only_from_a_real_receipt"
+   ],
+   "note": "new:false на першій спробі (чужа база / колізія dev-live) прийнято як квитанцію (рецензія PR 284, M2)."
+  },
+  {
+   "id": "M-RCPT-no-new-field-accepted",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "server/delivery_transport.py",
+     "find": "            and type(reply.get('new')) is bool):",
+     "replace": "            and True):"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py::test_only_an_exact_crm_receipt_counts"
+   ],
+   "note": "Чужий {ok:true,id} без поля new — квитанція (рецензія PR 284, M2)."
+  },
+  {
+   "id": "M-RCPT-resend-receipt-refused",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "and (got[1] or attempts > 0) else None",
+     "replace": "and (got[1] or attempts > 1) else None"
+    }
+   ],
+   "oracle": [
+    "tests/test_crm_receipt.py::test_a_bare_2xx_is_resent_next_day_and_the_idempotent_reply_becomes_the_receipt"
+   ],
+   "note": "Квитанцію new:false на досиланні не прийнято — заявка без квитанції шлеться щодня вічно (рецензія PR 284, п.1)."
+  },
+  {
+   "id": "M-RET-delete-while-pending",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "      AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.lead_id = l.id AND o.status = 'pending')\n",
+     "replace": "      AND 1\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_only_crm_accepted_leads_past_the_grace_window_are_deleted_and_undelivered_never"
+   ],
+   "note": "Видалення, поки інший канал (Telegram) у черзі — сповіщення не дійде."
+  },
+  {
+   "id": "M-RET-dup-crm-ref-deleted",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "      AND NOT EXISTS (SELECT 1 FROM outbox w JOIN outbox x ON x.crm_ref = w.crm_ref AND x.lead_id != w.lead_id\n",
+     "replace": "      AND NOT EXISTS (SELECT 1 FROM outbox w JOIN outbox x ON 0\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_a_crm_number_shared_by_two_leads_blocks_deletion"
+   ],
+   "note": "Однаковий номер CRM у двох заявок не блокує видалення (рецензія PR 284, M2)."
+  },
+  {
+   "id": "M-RET-dup-tombstone-ignored",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "      AND NOT EXISTS (SELECT 1 FROM outbox w JOIN lead_tombstones t ON t.crm_ref = w.crm_ref",
+     "replace": "      AND NOT EXISTS (SELECT 1 FROM outbox w JOIN lead_tombstones t ON 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_a_crm_number_already_in_a_tombstone_blocks_deletion_and_fails_the_unit"
+   ],
+   "note": "Номер CRM, що вже є в надгробку, не блокує видалення (рецензія PR 284, п.4)."
+  },
+  {
+   "id": "M-RET-no-grace",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "GRACE_DAYS = 7",
+     "replace": "GRACE_DAYS = 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_grace_window_boundary_is_strict"
+   ],
+   "note": "Без вікна страховки: 2xx CRM — лише транспорт, а сайт стирає одразу (рецензія PR 284)."
+  },
+  {
+   "id": "M-RET-no-receipt-request",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "            asked = c.execute(REQUEST_RECEIPT, {'day': day, 'cutoff': cutoff}).rowcount if apply else \\\n",
+     "replace": "            asked = 0 if apply else \\\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_a_delivery_without_a_receipt_is_sent_again_for_one"
+   ],
+   "note": "Доставлене голим 2xx застрягає назавжди без квитанції (рецензія PR 284, H1)."
+  },
+  {
+   "id": "M-RET-resend-unbounded",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "      AND lead_id IN (SELECT id FROM leads WHERE created >= :cutoff)\"\"\"",
+     "replace": "      AND :cutoff IS NOT NULL\"\"\""
+    },
+    {
+     "file": "ops/retention.py",
+     "find": "                          \"AND delivered_at < ? AND lead_id IN (SELECT id FROM leads WHERE created >= ?)\", (day, cutoff)).fetchone()[0]",
+     "replace": "                          \"AND delivered_at < ? AND ? IS NOT NULL\", (day, cutoff)).fetchone()[0]"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_resends_for_a_receipt_stop_after_the_warn_age"
+   ],
+   "note": "Досилання по квитанцію без межі — хибний URL отримує дані клієнта вічно (рецензія PR 284, п.6)."
+  },
+  {
+   "id": "M-RET-stuck-silent",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "        return 3   # робота виконана",
+     "replace": "        return 0   # робота виконана"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_old_undelivered_fail_the_unit_with_code_3_and_stay"
+   ],
+   "note": "Застряглі недоставлені не роблять юніт failed — людина не бачить."
+  },
+  {
+   "id": "M-RET-suspect-silent",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "    if r['undelivered_old'] or r['suspect_receipts']:",
+     "replace": "    if r['undelivered_old']:"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_a_suspect_receipt_fails_the_unit_even_without_old_undelivered"
+   ],
+   "note": "Сумнівні квитанції блокують видалення мовчки (рецензія PR 284, п.8)."
   },
   {
    "id": "M-ROB-exception-counts-as-red",
@@ -3654,6 +3979,21 @@
     "tests/test_leads.py::test_telegram_notice_by_default_carries_no_client_data"
    ],
    "note": "Сповіщення Telegram без дозволу несе телефон і тему клієнта на сторонній сервіс — суперечить політиці."
+  },
+  {
+   "id": "M-TOMB-skipped",
+   "task": "STORE-1712",
+   "edits": [
+    {
+     "file": "ops/retention.py",
+     "find": "                c.execute(TOMBSTONE, {'now': now.isoformat()})",
+     "replace": "                pass"
+    }
+   ],
+   "oracle": [
+    "tests/test_retention.py::test_each_deletion_leaves_a_tombstone_with_the_crm_number_and_no_personal_data"
+   ],
+   "note": "Видалення без надгробка — відновлення вважає видалене втраченим (рецензія PR 284, M1)."
   },
   {
    "id": "M-TRACK-gold-clip-path",

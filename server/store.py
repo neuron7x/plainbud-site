@@ -18,6 +18,7 @@ def db(timeout=10):
     try:
         # Both are per-connection, no-ops inside a transaction, and must precede any statement.
         c.execute('PRAGMA foreign_keys=ON')
+        c.execute('PRAGMA secure_delete=ON')   # видалені заявки затираються у файлі, не лишаються читабельними
         c.execute('PRAGMA synchronous=FULL')  # HTTP 201 relies on commit durability.
         if c.execute('PRAGMA foreign_keys').fetchone()[0] != 1:
             raise sqlite3.DatabaseError('foreign_keys enforcement unavailable')
@@ -51,6 +52,16 @@ def migrate(timeout=10):
             status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0, next_at REAL NOT NULL DEFAULT 0,
             last_at REAL, last_error TEXT, delivered_at TEXT, UNIQUE(lead_id, channel))''')
         c.execute("CREATE INDEX IF NOT EXISTS outbox_due ON outbox(status, next_at)")
+        if 'crm_ref' not in {r[1] for r in c.execute('PRAGMA table_info(outbox)')}:   # квитанція CRM (17.12), адитивно
+            c.execute('ALTER TABLE outbox ADD COLUMN crm_ref INTEGER')
+        # Надгробки (17.12): номер заявки, видаленої з сайту ЗА КВИТАНЦІЄЮ CRM, — без персональних даних. Відновлення й
+        # репетиція відрізняють «видалено, бо в CRM» від «втрачено» (рецензія PR 284, M1).
+        c.execute('''CREATE TABLE IF NOT EXISTS lead_tombstones(
+            id INTEGER PRIMARY KEY, crm_ref INTEGER NOT NULL, deleted_at TEXT NOT NULL)''')
+        # Перевірка дублів номера CRM у ops/retention.py — під BEGIN IMMEDIATE: без індексів SCAN на кандидата
+        # (20k кандидатів × 200k надгробків — 154 с блокування запису; рецензія PR 284).
+        c.execute('CREATE INDEX IF NOT EXISTS outbox_crm_ref ON outbox(crm_ref) WHERE crm_ref IS NOT NULL')
+        c.execute('CREATE INDEX IF NOT EXISTS lead_tombstones_crm_ref ON lead_tombstones(crm_ref)')
         c.execute("""CREATE TABLE IF NOT EXISTS runtime_heartbeat(
             name TEXT PRIMARY KEY, observed_at REAL NOT NULL)""")
         c.commit()

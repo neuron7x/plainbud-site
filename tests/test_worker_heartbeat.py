@@ -87,7 +87,7 @@ def stubbed_outbound(row):
     if row[0] == 1:
         entered.set()
         release.wait(timeout=8)
-    return None, False
+    return None, False, None   # (помилка, остаточна, квитанція CRM) — server/outbox.py _attempt_delivery
 
 app._outbox._attempt_delivery = stubbed_outbound
 worker = threading.Thread(target=app.delivery_worker, name='probe-delivery', daemon=True)

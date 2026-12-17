@@ -16,7 +16,7 @@ def page():
 def test_policy_has_no_placeholders_and_names_the_legal_basis_and_terms():
     PAGE = page()
     assert not re.search(r'\[__\]|\[дата|\[назва', PAGE), 'плейсхолдер у публічній політиці'
-    for part in ('ЄДРПОУ 45318076', 'ст. 11 ч. 1 п. 3', '12 місяців', '30 календарних днів', 'Редакція від'):
+    for part in ('ЄДРПОУ 45318076', 'ст. 11 ч. 1 п. 3', 'доки її не буде доставлено', '30 календарних днів', 'Редакція від'):
         assert part in PAGE, part
 
 
@@ -26,8 +26,16 @@ def test_the_stated_retention_term_is_the_one_the_deletion_unit_enforces():
     assert unit_path.is_file(), 'юніта автовидалення немає — політика обіцяла б неправду'
     unit = unit_path.read_text(encoding='utf-8')
     days = int(re.search(r'LEAD_RETENTION_DAYS=(\d+)', unit).group(1))
-    months = int(re.search(r'зберігаємо (\d+) місяц', PAGE).group(1))
-    assert days == 365 and months == 12 and 'retention.py --apply' in unit           # обіцянка = поведінка
+    retention = (ROOT / 'ops' / 'retention.py').read_text(encoding='utf-8')
+    assert 'MARK_DOOMED = ' in retention and 'COUNT_UNDELIVERED = ' in retention, 'немає правила «видаляються лише прийняті CRM»'
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('retention_for_policy', ROOT / 'ops' / 'retention.py')
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    doomed = module.MARK_DOOMED                                                       # саме правило видалення
+    # обіцянка «недоставлена чекає, доки її не доставлено» = видаляються лише заявки з квитанцією CRM
+    assert 'доки її не буде доставлено' in PAGE and "o.channel = 'webhook' AND o.status = 'delivered'" in doomed
+    assert 'created' not in doomed                                                    # вік заявки ніколи не підстава
+    assert days == 30 and 'retention.py --apply' in unit                              # 30 — поріг WARN, не видалення
     template = (ROOT / 'config' / 'env.template').read_text(encoding='utf-8')     # оточення VPS (system-юніти) — той самий строк
     assert re.search(r'^LEAD_RETENTION_DAYS=(\d+)$', template, re.M).group(1) == str(days)
     install = (ROOT / 'ops' / 'install.sh').read_text(encoding='utf-8')
@@ -49,3 +57,19 @@ def test_privacy_page_is_wcag22aa_clean(page_factory):
     res = pg.evaluate('axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})')
     bad = [(v['id'], v['impact'], [n['target'] for n in v['nodes']][:3]) for v in res['violations']]
     assert not bad, bad
+
+
+def test_policy_claims_match_what_the_code_does_with_ip_logs_and_stored_leads():
+    """Аудит ASVS / ЗУ 2297-VI 17.12 і рішення власника 17.12 («сайт — не сховище», але заявки не може не бути ні в CRM,
+    ні на сайті): кожне твердження політики про зберігання прив'язане до коду, що його виконує."""
+    PAGE = page()
+    app = (ROOT / 'server' / 'app.py').read_text(encoding='utf-8')
+    retention = (ROOT / 'ops' / 'retention.py').read_text(encoding='utf-8')
+    assert 'hmac.new(IP_SALT' in app and 'псевдонімізован' in PAGE           # ключований відбиток — псевдонімізація
+    assert 'незворотн' not in PAGE and 'знеособлен' not in PAGE
+    assert "log.info('http client_hash=" in app and 'журнал' in PAGE
+    assert 'GRACE_DAYS = 7' in retention and 'ще 7 днів' in PAGE and 'щоденної автоматичної перевірки' in PAGE
+    assert 'o.crm_ref IS NOT NULL' in retention and 'підтвердила, що зберегла' in PAGE      # видалення — лише за квитанцією CRM
+    assert 'BACKUP_KEEP' in (ROOT / 'ops' / 'backup.py').read_text(encoding='utf-8') and 'до 7 днів лишатися в копії' in PAGE
+    assert "o.channel = 'webhook' AND o.status = 'delivered'" in retention and 'система обліку' in PAGE
+    assert '12 місяц' not in PAGE

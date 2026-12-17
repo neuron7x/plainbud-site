@@ -26,8 +26,12 @@ def stalled(db, now):
     """(кількість недоставлених, вік найстаршої, с) — лише агрегати; база відкривається лише для читання."""
     c = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
     try:
-        n, oldest = c.execute("SELECT count(*), min(l.created) FROM outbox o JOIN leads l ON l.id = o.lead_id "
-                              "WHERE o.status IN ('pending', 'failed')").fetchone()
+        # Недоставлене В CRM = немає доставленого рядка 'webhook' — і заявка без такого рядка взагалі (прийнята, коли
+        # вебхук не був налаштований; рецензія PR 284: її не бачила жодна тривога). Telegram, що відмовив, — не CRM.
+        # Квитанція CRM (crm_ref, 17.12): голий 2xx без неї — теж «CRM не підтвердила» (хибний URL, CRM упала до commit).
+        n, oldest = c.execute("SELECT count(*), min(l.created) FROM leads l WHERE NOT EXISTS "
+                              "(SELECT 1 FROM outbox o WHERE o.lead_id = l.id AND o.channel = 'webhook' AND o.status = 'delivered' "
+                              "AND o.crm_ref IS NOT NULL)").fetchone()
     finally:
         c.close()
     if not n:

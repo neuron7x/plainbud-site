@@ -1,7 +1,8 @@
-# Lead retention (B7, ops/retention.py --apply): deletes only delivered leads older than LEAD_RETENTION_DAYS from
-# /etc/pbt-site/env (owner decision 09.12.2026: 30). Unset → the tool deletes nothing and exits 0 (fail-closed).
+# Lead retention (ops/retention.py --apply; owner decision 17.12.2026 — the site is a door, not a store): leads with a CRM
+# persistence receipt ({"ok":true,"id":N}, sent after commit) are deleted 7 days after delivery, leaving a PII-free
+# tombstone; leads without a receipt are never deleted (exit 3 once older than LEAD_RETENTION_DAYS from /etc/pbt-site/env, default 30).
 [Unit]
-Description=PBT lead retention (delivered leads older than LEAD_RETENTION_DAYS)
+Description=PBT lead retention (CRM-accepted after 7 days; undelivered never deleted)
 After=pbt-site.service
 
 [Service]

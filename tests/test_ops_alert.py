@@ -78,10 +78,11 @@ def _db(tmp_path, statuses, created='2026-12-16T09:00:00+00:00'):
     db = tmp_path / 'leads.db'
     c = sqlite3.connect(db)
     c.execute('CREATE TABLE leads(id INTEGER PRIMARY KEY, created TEXT, type TEXT, payload TEXT)')
-    c.execute('CREATE TABLE outbox(id INTEGER PRIMARY KEY, lead_id INTEGER, channel TEXT, status TEXT)')
+    c.execute('CREATE TABLE outbox(id INTEGER PRIMARY KEY, lead_id INTEGER, channel TEXT, status TEXT, crm_ref INTEGER)')
     for i, st in enumerate(statuses, 1):
         c.execute('INSERT INTO leads VALUES (?, ?, ?, ?)', (i, created, 'rent', '{"contact": "0675550317"}'))
-        c.execute('INSERT INTO outbox(lead_id, channel, status) VALUES (?, ?, ?)', (i, 'webhook', st))
+        c.execute('INSERT INTO outbox(lead_id, channel, status, crm_ref) VALUES (?, ?, ?, ?)',
+                  (i, 'webhook', st, 700 + i if st == 'delivered' else None))
     c.commit(); c.close()
     return db
 
@@ -112,3 +113,27 @@ def test_outbox_alert_fires_after_15_min_with_count_repeats_hourly_and_says_deli
     texts = [h[1]['text'] for h in tg.hits]
     assert len(texts) == 3 and texts[0].startswith('ПЛЕЙНБУД · 2 заявок не доставлено в CRM') and 'доставлено' in texts[2]
     assert all('0675550317' not in t for t in texts)                             # лише агрегати, без даних клієнта
+
+
+def test_outbox_alert_counts_leads_the_crm_never_got_including_those_without_a_crm_row(tmp_path):
+    """Рецензія PR 284 (M1): заявка, прийнята без налаштованого вебхука (лише Telegram), не мала рядка 'webhook' —
+    жодна тривога її не бачила. Тривога — про CRM: рахує все, що CRM не отримала; Telegram, що відмовив, — не CRM."""
+    import importlib.util, sqlite3, sys
+    sys.path.insert(0, str(ROOT / 'ops'))
+    spec = importlib.util.spec_from_file_location('outbox_alert', ROOT / 'ops/outbox_alert.py')
+    ob = importlib.util.module_from_spec(spec); spec.loader.exec_module(ob)
+    db = tmp_path / 'leads.db'
+    c = sqlite3.connect(db)
+    c.execute('CREATE TABLE leads(id INTEGER PRIMARY KEY, created TEXT, type TEXT, payload TEXT)')
+    c.execute('CREATE TABLE outbox(id INTEGER PRIMARY KEY, lead_id INTEGER, channel TEXT, status TEXT, crm_ref INTEGER)')
+    rows = {1: [('telegram', 'delivered', None)],                          # лише Telegram — CRM не має
+            2: [('webhook', 'delivered', 802), ('telegram', 'failed', None)],  # CRM підтвердила — не тривога
+            3: [],                                                          # жодного каналу — CRM не має
+            4: [('webhook', 'delivered', None)]}                            # голий 2xx без квитанції — тривога
+    for lid, outs in rows.items():
+        c.execute('INSERT INTO leads VALUES (?, ?, ?, ?)', (lid, '2026-12-16T09:00:00+00:00', 'rent', '{}'))
+        for ch, st, ref in outs:
+            c.execute('INSERT INTO outbox(lead_id, channel, status, crm_ref) VALUES (?, ?, ?, ?)', (lid, ch, st, ref))
+    c.commit(); c.close()
+    n, age = ob.stalled(db, now=1_900_000_000)
+    assert n == 3 and age > 0

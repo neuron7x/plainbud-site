@@ -41,9 +41,12 @@ def drill(snapshot, watermark, off_device_receipt=None):
             without_outbox = c.execute('SELECT count(*) FROM leads l WHERE NOT EXISTS (SELECT 1 FROM outbox o WHERE o.lead_id=l.id)').fetchone()[0]
             pending = c.execute("SELECT count(*) FROM outbox WHERE status='pending'").fetchone()[0]
             seq = c.execute("SELECT seq FROM sqlite_sequence WHERE name='leads'").fetchone()[0]
+            # Видалені за квитанцією CRM (ops/retention.py, надгробки) — не розрив RPO: вони в CRM.
+            has_tomb = c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lead_tombstones'").fetchone()
+            in_crm = c.execute('SELECT count(*) FROM lead_tombstones WHERE id BETWEEN 1 AND ?', (watermark,)).fetchone()[0] if has_tomb else 0
     ok = integrity == 'ok' and not orphans and seq >= watermark
     return {'status': 'PASS' if ok else 'FAIL', 'measured_rto_s': round(elapsed, 3), 'restored_leads': restored,
-            'highest_restored_id': highest, 'external_watermark': watermark, 'rpo_gap_ids': watermark - in_watermark,
+            'highest_restored_id': highest, 'external_watermark': watermark, 'rpo_gap_ids': watermark - in_watermark - in_crm, 'deleted_after_crm_receipt': in_crm,
             'pending_outbox': pending,
             'leads_without_outbox_row': without_outbox, 'integrity': integrity, 'foreign_key_violations': orphans,
             'off_device': bool(off_device_receipt), 'off_device_receipt': off_device_receipt,
