@@ -14,6 +14,7 @@ def test_uncaught_error_in_soak_evidence_carries_message_and_location(tmp_path, 
     def boom(*a, **k):
         raise OSError(98, 'Address already in use')
     monkeypatch.setattr(soak, 'exercise', boom)
+    monkeypatch.delenv('PBT_HEAD_SHA', raising=False)       # у CI/мутаційній копії інший HEAD — інакше вихід 2 до exercise
     report = tmp_path / 'smoke.json'
     minimum = json.loads(soak.CONFIG.read_text())['smoke']['minimum_duration_s']
     assert soak.main(['--profile', 'smoke', '--duration-s', str(minimum), '--report', str(report)]) == 1
