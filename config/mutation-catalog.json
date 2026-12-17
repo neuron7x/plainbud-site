@@ -3416,6 +3416,21 @@
    "note": "Smoke не перевіряє прийом заявок: зламаний POST /api/lead викочується наживо."
   },
   {
+   "id": "M-SOAK-blind-uncaught",
+   "task": "SOAK-TB.T",
+   "edits": [
+    {
+     "file": "tools/runtime_soak.py",
+     "find": "                    'error': f'{type(exc).__name__}: {exc}'[:500],",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_soak_traceback.py::test_uncaught_error_in_soak_evidence_carries_message_and_location"
+   ],
+   "note": "Soak знову пише лише тип винятку — корінь збою в CI не встановити."
+  },
+  {
    "id": "M-STATIC-nul-path-unhandled",
    "task": "STATIC-PATH",
    "edits": [

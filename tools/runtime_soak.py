@@ -19,6 +19,7 @@ import socket
 import sqlite3
 import subprocess
 import sys
+import traceback
 import tempfile
 import threading
 import time
@@ -522,9 +523,15 @@ def main(argv=None):
     try:
         evidence = exercise(args.profile, args.duration_s, actual_sha, cfg)
     except Exception as exc:  # noqa: BLE001
+        # Корінь у доказі: тип, текст і останні кадри з file:line (17.12: «uncaught_OSError» у CI без жодного місця —
+        # причину не встановити й флейк не відрізнити від вади).
+        frames = traceback.extract_tb(exc.__traceback__)[-6:]
+        print(''.join(traceback.format_exception(exc)), file=sys.stderr)
         evidence = {'schema': 'pbt-soak-evidence-v1', 'source_sha': actual_sha,
                     'profile': args.profile, 'status': 'FAIL',
                     'violations': ['uncaught_' + type(exc).__name__],
+                    'error': f'{type(exc).__name__}: {exc}'[:500],
+                    'traceback': [f'{Path(f.filename).name}:{f.lineno} {f.name}' for f in frames],
                     'scope': 'synthetic_local_http_sqlite_not_production',
                     'limits': cfg['budgets']}
     args.report.parent.mkdir(parents=True, exist_ok=True)
