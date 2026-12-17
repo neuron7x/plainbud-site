@@ -8,6 +8,7 @@ import server.assistant as A
 
 def test_a_busy_slot_or_an_empty_conversation_does_not_spend_the_daily_budget(monkeypatch):
     monkeypatch.setenv('ANTHROPIC_API_KEY', 'test-key-not-used')
+    monkeypatch.setenv('ASSIST_THIRD_PARTY_DISCLOSED', '1')
     monkeypatch.setenv('ASSIST_LLM', '1')
     today = date(2099, 1, 15)
     monkeypatch.setattr(A, '_day', {'d': today, 'n': 7})

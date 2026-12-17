@@ -45,4 +45,9 @@ def test_a_client_that_hangs_up_mid_download_leaves_no_traceback_in_the_log(tmp_
     finally:
         p.terminate()
         _, err = p.communicate(timeout=10)
-    assert 'Traceback' not in err and 'BrokenPipeError' not in err and 'ConnectionResetError' not in err, err[-2000:]
+    log = (tmp_path / 'server.log').read_text(encoding='utf-8', errors='replace')
+    # Обидва місця: stderr (stdlib handle_error) і server.log — з #278 збої обробника пишуться туди з трасуванням
+    # (без сирої адреси), тож обрив клієнта мусить лишатись поза ОБОМА.
+    for where, text in (('stderr', err), ('server.log', log)):
+        assert 'Traceback' not in text and 'BrokenPipeError' not in text and 'ConnectionResetError' not in text, (where, text[-2000:])
+    assert 'client closed the connection mid-response' in log      # обрив зафіксовано одним рядком INFO

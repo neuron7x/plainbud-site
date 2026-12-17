@@ -76,7 +76,8 @@ for line in open('/etc/pbt-site/launch.secrets'):
     if k in ('LEAD_WEBHOOK_SECRET', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'LOGISTICS_SECRET') and v:
         want[k] = v
 for k, v in want.items():
-    text = re.sub(rf'^{k}=.*$', f'{k}={v}', text, flags=re.M) if re.search(rf'^{k}=', text, re.M) else text + f'\n{k}={v}\n'
+    # lambda: значення секрету — буквальний текст, не шаблон заміни re (\1, \n у секреті ламали .env; аудит ASVS 17.12, Д6)
+    text = re.sub(rf'^{k}=.*$', lambda _m, k=k, v=v: f'{k}={v}', text, flags=re.M) if re.search(rf'^{k}=', text, re.M) else text + f'\n{k}={v}\n'
 open(env, 'w').write(text)
 print('env: ' + ', '.join(sorted(want)))
 PY

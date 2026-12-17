@@ -85,11 +85,20 @@ SKIP_WORDS = ('не знаю', 'не важливо', 'будь-коли', 'пр
 # ─── розпізнавання полів ───────────────────────────────────────────────────────────────────────────────────────
 PHONE = re.compile(r'(?<!\d)(?:\+?380[\s(\-]*\d{2}|(?:\+?38[\s(]*)?\(?0\d{2})[\s)\-]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}(?!\d)')
 TG = re.compile(r'(?<![\w@])@[A-Za-z0-9_]{5,32}\b')
+EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 
 
 def mask(text):
-    """Те, що піде до мовної моделі: без номерів телефону й Telegram-ніків."""
-    return TG.sub('[контакт]', PHONE.sub('[телефон]', text or ''))
+    """Те, що піде до мовної моделі: без номерів телефону, адрес пошти й Telegram-ніків (аудит ASVS 17.12, В3: пошта
+    проходила). Пошта — до TG: інакше «@gmail» не розпізнається як частина адреси."""
+    return TG.sub('[контакт]', EMAIL.sub('[пошта]', PHONE.sub('[телефон]', text or '')))
+
+
+def third_party_allowed():
+    """Текст розмови йде стороньому сервісу лише тоді, коли власник явно підтвердив, що політику конфіденційності
+    доповнено (ASSIST_THIRD_PARTY_DISCLOSED=1). Сам ключ — не згода: web/privacy/index.html каже «третім особам не
+    передаються» (аудит ASVS 17.12, В3; ЗУ 2297-VI ст. 14, 29). Fail-closed: без прапорця — правила, без моделі."""
+    return os.environ.get('ASSIST_THIRD_PARTY_DISCLOSED') == '1'
 
 
 def find_fleet(t):
@@ -478,7 +487,7 @@ def _budget_ok(today):
 def llm_turn(history, draft, today):
     """Пропозиція моделі або None (немає ключа, межа, тайм-аут, помилка, відмова, невалідний JSON)."""
     key = os.environ.get('ANTHROPIC_API_KEY')
-    if not key or os.environ.get('ASSIST_LLM', '1') == '0':
+    if not key or os.environ.get('ASSIST_LLM', '1') == '0' or not third_party_allowed():
         return None
     if not _slots.acquire(blocking=False):                # аудит 13.12: спершу слот, потім бюджет — відмова «зайнято»
         return None                                        # не мусить з'їдати денну межу DAY_CAP
