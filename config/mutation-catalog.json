@@ -1947,6 +1947,21 @@
    "note": "Маса понад 24 т на дорогах без номера — без застереження, хоча там може бути межа місцевих 24 т."
   },
   {
+   "id": "M-KARTA-collapsed-sheet-tabbable",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "  $('ktFunnel').inert = !open && phone.matches;",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_on_a_phone_the_collapsed_sheet_leaves_the_tab_order_and_keyboard_goes_to_search"
+   ],
+   "note": "Згорнута панель лишається в порядку Tab — фокус іде під край екрана (WCAG 2.4.11)."
+  },
+  {
    "id": "M-KARTA-dims-invalid-becomes-typical",
    "task": "KARTA-INPUT",
    "edits": [
@@ -1964,6 +1979,21 @@
    "note": "Габарит поза межами мовчки стає типовим: «у межах норми» для вантажу, якому потрібен дозвіл (аудит 12.12)."
   },
   {
+   "id": "M-KARTA-error-overwritten",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "    } else if (form.hidden === false) updateNote();",
+     "replace": "    }\n    updateNote();"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_a_refused_lead_keeps_its_error_on_screen_and_focus_on_the_form"
+   ],
+   "note": "Помилку надсилання перезаписує «Усе готово» — людина бачить успіх, а заявку не прийнято (WCAG 3.3.1)."
+  },
+  {
    "id": "M-KARTA-honeypot-overflow",
    "task": "KARTA.T",
    "edits": [
@@ -1977,6 +2007,21 @@
     "tests/test_karta_page.py::test_funnel_panel_has_no_horizontal_overflow_and_steps_align_with_cards"
    ],
    "note": "Пастка для ботів знову розтягує панель: горизонтальна прокрутка, кроки з’їжджають з карток."
+  },
+  {
+   "id": "M-KARTA-late-geocoder-overwrites",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "     заявки не впливає (missing() дивиться лише на точку) — після await примітку не чіпаємо. */",
+     "replace": "     заявки не впливає (missing() дивиться лише на точку) — після await примітку не чіпаємо. */\n  updateNote();"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_a_late_geocoder_reply_does_not_overwrite_the_refusal"
+   ],
+   "note": "Пізня відповідь геокодера перезаписує відмову заявки на «Усе готово» (CI #279)."
   },
   {
    "id": "M-KARTA-norms-road-train-length",
