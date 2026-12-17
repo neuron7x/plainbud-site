@@ -14,10 +14,27 @@
 DNS у панелі реєстратора: `A @ <IPv4>`, `A www <IPv4>` (AAAA — лише якщо VPS має IPv6), TTL 300; CAA `0 issue "letsencrypt.org"`.
 Перевірка поширення вручну: `getent ahostsv4 <домен>` і `getent ahostsv4 www.<домен>` → обидва дають IPv4 VPS.
 
+## Канал сайт ↔ CRM через приватну мережу (рекомендовано CRM, 16.12)
+
+- VPS приєднується до tailnet: `--tailscale-key <файл 0600>` (ключ авторизації видає PI; лише файлом, на VPS знищується
+  `shred`); вебхук заявок — на tailnet-ім'я CRM: `--webhook https://<tailnet-ім'я CRM>/api/v1/site/leads`; logistics/v1 —
+  CRM перемикає `PBT_SITE_LOGISTICS_URL` на сайт після GO, секрет `LOGISTICS_SECRET` — у тому ж файлі секретів.
+- Перевірка (крок 3а): з VPS `curl` вебхука CRM дає HTTP-відповідь (без підпису — очікувано 4xx), не 000.
+- Доступу до вебхука CRM ззовні tailnet бути не повинно — це налаштування CRM (`tailscale serve` замість Funnel для цього
+  шляху); перевіряє CRM. Funnel для людей не чіпаємо. `tailscale up --auth-key=file:…` [не перевірено на версії VPS].
+- Без `--tailscale-key` — вебхук через Funnel `https://pbt.taile5d24a.ts.net` (працює сьогодні).
+
+## Тривога доставки заявок
+
+Таймер `pbt-site-outbox-alert` (5 хв, `ops/outbox_alert.py`): недоставлених заявок > 0 довше 15 хв → Telegram власнику з
+кількістю; повтор не частіше разу на годину; стало 0 → одне коротке «доставлено». Лише агрегати, без даних клієнтів;
+без `TELEGRAM_*` у секретах — мовчить. Тест із фейковим токеном — `tests/test_ops_alert.py`.
+
 ## Команда
 
 ```sh
-ops/deploy/launch.sh --domain plainbud.com.ua --ip <IPv4> --secrets ~/.config/plainbud-site/launch.env
+ops/deploy/launch.sh --domain plainbud.com.ua --ip <IPv4> --secrets ~/.config/plainbud-site/launch.env \
+  [--tailscale-key ~/.config/plainbud-site/tskey --webhook https://<tailnet-ім'я CRM>/api/v1/site/leads]
 ```
 
 ## Кроки й перевірки

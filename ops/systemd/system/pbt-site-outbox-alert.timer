@@ -1,0 +1,10 @@
+[Unit]
+Description=PBT lead delivery alert every 5 min
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
