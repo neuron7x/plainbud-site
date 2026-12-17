@@ -36,7 +36,12 @@ def run_oracle(tree, oracle, timeout):
     except subprocess.TimeoutExpired as exc:
         out = ''.join(x.decode(errors='replace') if isinstance(x, bytes) else (x or '') for x in (exc.stdout, exc.stderr))
         at = out.find('Timeout (')                       # дамп faulthandler: найглибший кадр — першим, тож беремо початок дампу
-        return 'TIMEOUT', (out[at:at + 3000] if at >= 0 else '\n'.join(out.strip().splitlines()[-40:])[-3000:])
+        if at < 0:
+            return 'TIMEOUT', '\n'.join(out.strip().splitlines()[-40:])[-3000:]
+        dump = out[at:]
+        own = [l for l in dump.splitlines() if '/tests/' in l or '/server/' in l or '/tools/' in l]   # кадри проєкту
+        own = own if len(own) <= 12 else own[:4] + ['  …'] + own[-8:]   # найглибші й найзовнішні (тест — останній)
+        return 'TIMEOUT', (dump[:1500] + '\n…\n' + '\n'.join(own))[:3500]
     tail = '\n'.join((r.stdout + r.stderr).strip().splitlines()[-4:])[:600]
     return r.returncode, tail
 
