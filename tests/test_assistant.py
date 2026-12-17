@@ -120,6 +120,7 @@ def fake_llm(monkeypatch):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     monkeypatch.setattr(A, 'API', f'http://127.0.0.1:{srv.server_port}/v1/messages')
     monkeypatch.setenv('ANTHROPIC_API_KEY', 'test-key')
+    monkeypatch.setenv('ASSIST_THIRD_PARTY_DISCLOSED', '1')         # власник підтвердив доповнення політики (server/assistant.py)
     monkeypatch.setenv('ASSIST_LLM', '1')
     monkeypatch.setattr(A, '_day', {'d': None, 'n': 0})
     _Fake.seen, _Fake.status = [], 200

@@ -30,7 +30,9 @@ if RATE_AGG_CAP < 1:
     raise ValueError('RATE_AGG_CAP must be positive')
 _agg = {}
 LIMITS = {'any': (int(ENV('RATE_ANY_10MIN') or 60), 600), 'geo': (int(ENV('RATE_GEO_10MIN') or 240), 600), 'lead': (int(ENV('RATE_LEAD_10MIN') or 5), 600),
-          'lead_day': (int(ENV('RATE_LEAD_DAY') or 30), 86400)}
+          'lead_day': (int(ENV('RATE_LEAD_DAY') or 30), 86400),
+          # Лише НЕВДАЛІ підписи logistics/v1 (аудит ASVS 17.12, Д1): перебір підпису гальмується, законний CRM — ні.
+          'sigfail': (int(ENV('RATE_SIGFAIL_10MIN') or 20), 600)}
 _BUCKETS = tuple(LIMITS)
 
 

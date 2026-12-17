@@ -269,8 +269,8 @@
    "edits": [
     {
      "file": "server/assistant.py",
-     "find": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0':\n        return None\n",
-     "replace": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0' or not _budget_ok(today):\n        return None\n"
+     "find": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0' or not third_party_allowed():\n        return None\n",
+     "replace": "    if not key or os.environ.get('ASSIST_LLM', '1') == '0' or not third_party_allowed() or not _budget_ok(today):\n        return None\n"
     }
    ],
    "oracle": [
@@ -3324,6 +3324,81 @@
    "oracle": [
     "tests/test_meta_evidence_gate.py::test_forged_success_is_rejected"
    ]
+  },
+  {
+   "id": "M-SEC-header-defects-ignored",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if getattr(self.headers, 'defects', None):   # рядок без «:»",
+     "replace": "        if False and getattr(self.headers, 'defects', None):   # рядок без «:»"
+    }
+   ],
+   "oracle": [
+    "tests/test_security_audit_1712.py::test_malformed_header_fields_are_refused_not_interpreted"
+   ],
+   "note": "Зламаний рядок заголовка (пробіл перед «:») тлумачиться, решта заголовків губиться — RFC 9112 §5, CWE-444."
+  },
+  {
+   "id": "M-SEC-llm-without-disclosure",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "server/assistant.py",
+     "find": " or not third_party_allowed():",
+     "replace": ":"
+    }
+   ],
+   "oracle": [
+    "tests/test_security_audit_1712.py::test_assistant_needs_explicit_disclosure_and_masks_email"
+   ],
+   "note": "Текст розмови йде стороньому сервісу за самого ключа, всупереч політиці конфіденційності — ЗУ 2297-VI ст. 14."
+  },
+  {
+   "id": "M-SEC-origin-trusts-host",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if allowed:                           # прод із доменом",
+     "replace": "        if False:                           # прод із доменом"
+    }
+   ],
+   "oracle": [
+    "tests/test_security_audit_1712.py::test_with_configured_origins_a_spoofed_host_does_not_pass"
+   ],
+   "note": "Origin звіряється з Host від клієнта і за налаштованого домену — CWE-346."
+  },
+  {
+   "id": "M-SEC-sigfail-charges-valid",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if not rate_ok(ip, 'sigfail', commit=False):",
+     "replace": "        if not rate_ok(ip, 'sigfail'):"
+    }
+   ],
+   "oracle": [
+    "tests/test_security_audit_1712.py::test_signature_guessing_is_throttled_and_a_valid_signature_is_not"
+   ],
+   "note": "Квота невдач списується і з законних запитів CRM — CRM блокується власним трафіком."
+  },
+  {
+   "id": "M-SEC-sigfail-unthrottled",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if not rate_ok(ip, 'sigfail', commit=False):",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_security_audit_1712.py::test_signature_guessing_is_throttled_and_a_valid_signature_is_not"
+   ],
+   "note": "Перебір підпису logistics/v1 без квоти невдач — CWE-307."
   },
   {
    "id": "M-SECRET-logged",
