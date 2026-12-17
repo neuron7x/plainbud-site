@@ -296,3 +296,108 @@ def test_phone_sheet_toggle_is_a_visible_labelled_button(browser, srv, tmp_path)
         assert act.evaluate("e => e.innerText.trim()").startswith('Згорнути')
     finally:
         c.close()
+
+
+@pytest.mark.parametrize('kind', ['422', '429', 'offline'])
+def test_a_refused_lead_keeps_its_error_on_screen_and_focus_on_the_form(browser, srv, tmp_path, kind):
+    """Аудит WCAG 2.2, 17.12 (критично, SC 3.3.1 / 4.1.3 / 2.4.3): finally перезаписував текст помилки на «Усе готово»
+    у тому ж такті, а фокус падав на body з вимкненої кнопки — людина бачила успіх там, де заявку НЕ прийнято."""
+    c, pg = open_map(browser, srv, tmp_path)
+    try:
+        if kind == 'offline':
+            pg.route('**/api/lead', lambda r: r.abort('connectionfailed'))
+        else:
+            body = {'422': '{"ok":false,"error":"validation","fields":{"contact":"номер має 10 цифр"}}',
+                    '429': '{"ok":false,"error":"rate"}'}[kind]
+            pg.route('**/api/lead', lambda r: r.fulfill(status=int(kind), content_type='application/json', body=body))
+        _fill_min(pg)
+        pg.locator('#ktSubmit').focus(); pg.keyboard.press('Enter')
+        pg.wait_for_function("() => document.getElementById('ktSubmit').textContent === 'Залишити заявку'", timeout=20000)
+        pg.wait_for_timeout(400)
+        note = pg.locator('#ktFunnelNote').inner_text()
+        assert 'Усе готово' not in note and note.strip(), note
+        assert pg.get_attribute('#ktFunnelNote', 'aria-live') == 'polite'
+        focused = pg.evaluate('document.activeElement.id')
+        if kind == '422':
+            assert 'номер має 10 цифр' in note
+            assert focused == 'ktPhone' and pg.get_attribute('#ktPhone', 'aria-invalid') == 'true'
+        else:
+            assert focused == 'ktSubmit', focused
+        assert pg.locator('#ktFunnel').is_visible()
+    finally:
+        c.close()
+
+
+def test_on_a_phone_the_collapsed_sheet_leaves_the_tab_order_and_keyboard_goes_to_search(browser, srv, tmp_path):
+    """Аудит WCAG 2.2, 17.12 (SC 2.4.11): Enter на «Місце робіт» згортав панель, а фокус лишався на кнопці під краєм
+    екрана; наступний Tab прокручував документ на 650 px. Тепер згорнута форма inert, фокус — у пошуку."""
+    c, pg = open_map(browser, srv, tmp_path, viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    try:
+        pg.locator('.kt-svc[data-k="bulk"]').click()
+        pg.locator('#ktPointTo').focus(); pg.keyboard.press('Enter')
+        expect(pg.locator('#ktSide')).not_to_have_class(re.compile(r'\bis-open\b'))
+        assert pg.evaluate('document.activeElement.id') == 'ktQ'
+        assert pg.evaluate("document.getElementById('ktFunnel').inert") is True
+        pg.locator('#ktMap canvas').tap(position={'x': 195, 'y': 300})
+        expect(pg.locator('#ktSide')).to_have_class(re.compile(r'\bis-open\b'))
+        assert pg.evaluate("document.getElementById('ktFunnel').inert") is False
+    finally:
+        c.close()
+
+
+def test_search_results_are_announced_and_picking_one_keeps_focus(browser, srv, tmp_path):
+    """Аудит WCAG 2.2, 17.12 (SC 4.1.3, 2.4.3): результати пошуку не оголошувались (aria-expanded на searchbox axe забороняє — лише статус); після вибору фокус падав на body."""
+    c, pg = open_map(browser, srv, tmp_path)
+    try:
+        pg.locator('#ktQ').fill('Полтав')
+        expect(pg.locator('#ktHitsNote')).to_have_text(re.compile(r'^Знайдено: \d'))
+        assert pg.locator('#ktHits').is_visible()
+        assert pg.locator('#ktHits button').first.inner_text().replace('\n', ' ').startswith('Полтава ')   # ім'я з пробілом
+        pg.keyboard.press('Tab'); pg.keyboard.press('Enter')
+        pg.wait_for_function("() => document.activeElement && document.activeElement.id === 'ktPointTo'", timeout=5000)
+        assert pg.locator('#ktHits').is_hidden()
+        pg.locator('#ktQ').fill('Ххххх')
+        expect(pg.locator('#ktHitsNote')).to_have_text('Нічого не знайдено.')
+    finally:
+        c.close()
+
+
+def test_map_controls_speak_ukrainian_and_field_borders_reach_3_to_1(browser, srv, tmp_path):
+    """Аудит WCAG 2.2, 17.12: «Zoom in»/«Map» англійською без lang (SC 3.1.2); рамки полів 1,59:1 (SC 1.4.11)."""
+    c, pg = open_map(browser, srv, tmp_path)
+    try:
+        assert pg.get_attribute('.maplibregl-ctrl-zoom-in', 'aria-label') == 'Збільшити'
+        assert pg.get_attribute('.maplibregl-ctrl-zoom-out', 'aria-label') == 'Зменшити'
+        ratio = pg.evaluate("""() => { const lum = c => { const v = c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(x => +x / 255)
+              .map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+            const f = getComputedStyle(document.getElementById('ktPhone')), a = lum(f.borderTopColor), b = lum(f.backgroundColor);
+            return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }""")
+        assert ratio >= 3, ratio
+    finally:
+        c.close()
+
+
+def test_a_late_geocoder_reply_does_not_overwrite_the_refusal(browser, srv, tmp_path):
+    """CI #279 (17.12): після кліку по карті setPoint чекає геокодер і в кінці викликав updateNote(); відповідь, що
+    прийшла ПІСЛЯ відмови заявки, перезаписувала помилку на «Усе готово». Відповідь геокодера тут утримується до
+    відмови й відпускається після — детерміноване відтворення гонки."""
+    c, pg = open_map(browser, srv, tmp_path)
+    try:
+        held = []
+        pg.route('**/api/geo/locate*', lambda r: held.append(r))
+        pg.route('**/api/lead', lambda r: r.fulfill(status=429, content_type='application/json', body='{"ok":false,"error":"rate"}'))
+        _fill_min(pg)
+        pg.locator('#ktSubmit').click()
+        pg.wait_for_function("() => document.getElementById('ktSubmit').textContent === 'Залишити заявку'", timeout=20000)
+        pg.wait_for_timeout(200)
+        assert held, 'геокодер не викликано — гонку не відтворено'
+        assert 'Забагато' in pg.locator('#ktFunnelNote').inner_text()   # до відповіді геокодера відмова видна
+        for r in held:
+            r.fulfill(status=200, content_type='application/json',
+                      body='{"ok":true,"place":{"name":"Полтава"},"admin":{"oblast":{"name":"Полтавська"}}}')
+        pg.wait_for_function("() => document.getElementById('ktToVal').textContent.includes('Полтав')", timeout=10000)
+        pg.wait_for_timeout(300)
+        note = pg.locator('#ktFunnelNote').inner_text()
+        assert 'Усе готово' not in note and 'Забагато' in note, note
+    finally:
+        c.close()
