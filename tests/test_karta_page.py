@@ -274,3 +274,25 @@ def test_the_map_funnel_sends_leads_v1_fields_on_the_wire(browser, srv, tmp_path
         assert body.get('type') == 'material' and body.get('subject') == 'Пісок, щебінь, ЩПС'      # старі поля лишаються
     finally:
         c.close()
+
+
+def test_phone_sheet_toggle_is_a_visible_labelled_button(browser, srv, tmp_path):
+    """Власник 17.12.2026: на телефоні не помітив, чим згортати/розгортати панель заявки. Тепер на ручці — кнопка-
+    пігулка в кольорі дії карти з написом стану; натиск змінює і панель, і напис, і aria-expanded (один шлях — sheet())."""
+    c, pg = open_map(browser, srv, tmp_path, viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    try:
+        act, grip = pg.locator('#ktGrip .kt-grip__act'), pg.locator('#ktGrip')
+        expect(act).to_be_visible()
+        look = act.evaluate("e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return {bg: s.backgroundColor, fg: s.color, h: r.height, text: e.innerText.trim()}; }")
+        assert look['bg'] == 'rgb(47, 85, 212)' and look['fg'] == 'rgb(255, 255, 255)' and look['h'] >= 30, look   # білий на #2F55D4 — 6,3:1
+        assert look['text'].startswith('Згорнути'), look                                                         # панель відкрита
+        assert grip.bounding_box()['height'] >= 44                                                               # ціль дотику — уся смуга
+        grip.click()
+        expect(grip).to_have_attribute('aria-expanded', 'false')
+        expect(pg.locator('#ktSide')).not_to_have_class(re.compile(r'\bis-open\b'))
+        assert act.evaluate("e => e.innerText.trim()").startswith('Розгорнути')
+        grip.click()
+        expect(grip).to_have_attribute('aria-expanded', 'true')
+        assert act.evaluate("e => e.innerText.trim()").startswith('Згорнути')
+    finally:
+        c.close()

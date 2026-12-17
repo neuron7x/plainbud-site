@@ -88,8 +88,14 @@ body{display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:va
     width:40px;height:4px;border-radius:2px;background:var(--ink-2);opacity:.6}
   .kt-grip:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
   .kt-grip b{color:var(--sky);font-weight:700}
-  .kt-grip i{margin-left:auto;font-style:normal;color:var(--ink-2);font:500 12px/1 var(--f-m);transition:transform .28s}
-  .kt-side.is-open .kt-grip i{transform:rotate(180deg)}
+  /* Власник 17.12: ручку панелі на телефоні не помітно — тепер це явна кнопка-пігулка в кольорі дії карти
+     (#2F55D4, як «Надіслати»; білий текст 6,3:1) з написом стану: «Розгорнути ▲» / «Згорнути ▼». */
+  .kt-grip__act{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;
+    background:#2F55D4;color:#fff;font:600 14px/1 var(--f-b);box-shadow:0 4px 12px rgba(47,85,212,.35)}
+  .kt-grip__act i{font-style:normal;font-size:11px;transition:transform .28s}
+  .kt-grip__close{display:none}.kt-side.is-open .kt-grip__close{display:inline}.kt-side.is-open .kt-grip__open{display:none}
+  .kt-side.is-open .kt-grip__act i{transform:rotate(180deg)}
+  .kt-grip:hover .kt-grip__act{background:#2546B8}
   .kt-panel{padding:14px 18px 18px}.kt-tools{padding:0 18px}
   .kt-h{font-size:21px}
   /* масштабна лінійка — вище висунутої панелі в піку */
