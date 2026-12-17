@@ -1,8 +1,8 @@
 {
   "brand": "ПЛЕЙНБУД",
   "construction": {
-    "monogram": "chamfered ink tile, gold П with 45° corners and matching stencil slot, blue base bar",
-    "wordmark": "Tektur wght 900 outlines, tracking -10/1000, custom Й bar, transparent stencil cut at 40 % cap height"
+    "monogram": "royal chamfered tile 38m (45° 8m), steel П and gold Б separated by a 4m seam (owner decision 17.12.2026, variant 1 «Золото»)",
+    "wordmark": "slab letters on module m: stroke 4m, cap 20m, 45° cut top-left and bottom-right, steel #EEF2F8, Й breve in the same group"
   },
   "font": {
     "license": "SIL OFL 1.1",
@@ -10,92 +10,91 @@
     "sha256": "717684b09fd7c875416b30e168f51256ebc7cf811c908218fae6182069e41f01"
   },
   "generation_command": "python3 tools/logo.py",
-  "generator_sha256": "434286cee4ab6542a35588c0e3c9569650c0efbcfa90f343291ff7fad1581e49",
+  "generator_sha256": "71bd10477f3f959ef212bb55205e197abdd179f6edf7152b013bd3c91cd281e2",
   "outputs": {
     "apple-touch-icon.png": {
-      "bytes": 893,
+      "bytes": 957,
       "height": 180,
       "mode": "RGB",
-      "sha256": "0ae79edddddebc0b7f42e624ce8b3594d43e14ffb683c479ee0d3a50972086c3",
+      "sha256": "d8dbaf86ba183c9e49e66c2d4b06e3dea025393559af84c612330291b6b7c335",
       "width": 180
     },
     "favicon.png": {
-      "bytes": 404,
+      "bytes": 480,
       "height": 32,
       "mode": "RGB",
-      "sha256": "c8542f4a03fbf25bbdfd7dca5554d64430ce31488ec2786726184b03cafabc9d",
+      "sha256": "ae56c6d1282e20b22ec75c288ca58ea22b7896d4dfe5009072216aa8a1d93164",
       "width": 32
     },
     "icon-512.png": {
-      "bytes": 2155,
+      "bytes": 2377,
       "height": 512,
       "mode": "RGB",
-      "sha256": "5037d54756c79c1bd5b156e5aeacbd2c439f2506df516294afe0fd0e2adc60f9",
+      "sha256": "ae1b08be7da5ba75737357500fe5c38a53365d9bf5a38d3ef510929d6784e731",
       "width": 512
     },
     "og-plainbud.jpg": {
-      "bytes": 85378,
+      "bytes": 80612,
       "height": 630,
       "mode": "RGB",
-      "sha256": "a0f91d6372c6b93d4a65f730305e5be1211e0a0274edde26a727c08487e53625",
+      "sha256": "86f7474a30c5f99a82066c4f66da9320b11796410ff6e4564f5867cb91b70571",
       "width": 1200
     },
     "plainbud-lockup.svg": {
-      "bytes": 1729,
-      "sha256": "1682711b1dbb6e2152a5181eba937b6a1c592d3474a6a559f0f82b67c29bc587"
-    },
-    "plainbud-logo-nav-ink.webp": {
-      "bytes": 5964,
-      "height": 62,
-      "mode": "RGBA",
-      "sha256": "fb9eaf1be9ae80f83aa663e1f623262fb0c3689944809dc420e88a771d3da55d",
-      "width": 305
+      "bytes": 1814,
+      "sha256": "fb1f448ebce6e5144528d7f8911e820fa28049210d33702b65c495977173e489"
     },
     "plainbud-logo-nav.webp": {
-      "bytes": 6002,
+      "bytes": 5254,
       "height": 62,
       "mode": "RGBA",
-      "sha256": "80bb63c7a7861c41dec02286f0cfcc86c5763fac55923a61ea770b5b9fa693fc",
-      "width": 305
+      "sha256": "a6d5b2f080707ca61d5d60d7adc1beda0542dc5335872747b1cb3bd8f3489cbd",
+      "width": 277
     },
     "plainbud-logo.png": {
-      "bytes": 19083,
+      "bytes": 22934,
       "height": 352,
       "mode": "RGBA",
-      "sha256": "8825c02ca4acc6f8945cb5fa9af7407ecd64fd10d7001612dc9528023feec1b5",
+      "sha256": "673539bd50bc5371bff1172aa1122db07e03c4db397a9b6fdbe7c97eb2d2d3a9",
       "width": 960
     },
     "plainbud-logo.webm": {
       "alpha": true,
-      "bytes": 60127,
-      "fps": "89/3",
-      "frames": 159,
+      "bytes": 94020,
+      "fps": "30",
+      "frames": 180,
       "height": 264,
-      "playback": "once; static first/last frame",
-      "sha256": "665b6d927d2c3ff507bd937a60268dd030c157488fd03aea64bb023d3c6ba340",
+      "playback": "once after load; wave 1.6 s + rest; static first/last frame",
+      "sha256": "441b29df994d111a6e0906fc5e9c2ccf4fef8abb62d4457a6c32148073d225cd",
       "width": 720
     },
     "plainbud-logo.webp": {
-      "bytes": 10262,
+      "bytes": 11662,
       "height": 352,
       "mode": "RGBA",
-      "sha256": "f1d38e9f69342c2cb473993adff0547190ddf48a2ab59c12ce7bbdf3fce71683",
+      "sha256": "8195714ec037ea973110c472d9f7fa5fdd8647c25aba2cc287b2787911447a2c",
       "width": 960
     },
     "plainbud-mark.svg": {
-      "bytes": 427,
-      "sha256": "e953abf6d91574c699799253d59fb169fcc0ad17a7fc203701d0acf639254888"
+      "bytes": 416,
+      "sha256": "59b328f299a65c4618abfa772fe5a5cb43978df2c45b26ea6539558230ca2203"
+    },
+    "plainbud-nav.svg": {
+      "bytes": 1811,
+      "sha256": "1b7c821f24031a884df4b6e14c1e7f3afb3e7da3e39447c25f2e042412814422"
     },
     "plainbud-wordmark.svg": {
-      "bytes": 1158,
-      "sha256": "802ba8241ad99e611ded43275807013d73014ad9347b84147519375ad91d0d4e"
+      "bytes": 1458,
+      "sha256": "6e06d667b7029e262d3d6a856219ff6997340b0b3bb9c352647ebfa6c5429cb3"
     }
   },
   "palette": {
     "blue": "#405DFF",
     "gold": "#FDC501",
     "ink": "#0B255B",
-    "paper": "#F5F5F2"
+    "paper": "#F5F5F2",
+    "royal": "#173684",
+    "steel": "#EEF2F8"
   },
   "schema": "plainbud-brand-assets-v2",
   "status": "User-authorized custom wordmark and monogram; no official trademark status asserted",
