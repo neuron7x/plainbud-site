@@ -22,6 +22,9 @@ def _web(tmp_path):
     (web / '404.html').write_text('<link rel="icon" href="/media/a.webp">', encoding='utf-8')
     (web / 'ukryttia').mkdir()                                     # третя сторінка дерева (PR #268) — без неї --check червоний
     (web / 'ukryttia' / 'index.html').write_text('<link rel="stylesheet" href="/css/site.css">', encoding='utf-8')
+    for page in ('privacy', 'karta'):                                # аудит 17.12: privacy і karta теж у дереві версій
+        (web / page).mkdir()
+        (web / page / 'index.html').write_text('<link rel="stylesheet" href="../css/site.css">', encoding='utf-8')
     (web / 'css' / 'fonts.css').write_text('@font-face{src:url(../fonts/b.woff2) format("woff2")}', encoding='utf-8')
     (web / 'css' / 'site.css').write_text('a{background:url("data:image/svg+xml,x")}', encoding='utf-8')
     return web

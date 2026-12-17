@@ -29,9 +29,10 @@ def test_manifest_licenses_are_free_and_complete():
 def test_generated_js_matches_manifest():
     """cine.js генерується; ручна правка або забута регенерація = розбіжність атрибуції з джерелом."""
     expected = [{'id': c['id'], 'word': c['word'], 'line': c['line'],
-                 'credit': {k: CFG['sources'][c['source']][k] for k in ('title', 'author', 'license', 'license_url', 'page')}}
+                 'credit': {k: CFG['sources'][c['source']].get(k) for k in ('title', 'title_lang', 'author', 'license', 'license_url', 'page')}}
                 for c in CFG['chapters']]
     assert CINE['chapters'] == expected
+    assert all(c['credit']['title_lang'] for c in CINE['chapters'])    # мова назви кадру — WCAG 3.1.2 (аудит 17.12)
 
 
 @pytest.mark.parametrize('cid', [c['id'] for c in CFG['chapters']])

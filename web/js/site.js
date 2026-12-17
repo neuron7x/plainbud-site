@@ -1216,7 +1216,7 @@
     const cr = $('#cineCredits');
     const ext = (href, text) => el('a', { href: httpsUrl(href), target: '_blank', rel: 'noopener' }, text);
     if (cr) fill(cr, el('details', { class: 'credits' }, el('summary', null, 'Джерела ілюстративних кадрів «Масштабу»'),
-      el('ul', null, chs.map(c => el('li', null, ext(c.credit.page, `«${c.credit.title}»`), `, ${c.credit.author} · `,
+      el('ul', null, chs.map(c => el('li', null, '«', el('cite', { lang: c.credit.title_lang }, ext(c.credit.page, c.credit.title)), `», ${c.credit.author} · `,
         ext(c.credit.license_url, c.credit.license), ' · Wikimedia Commons; кадровано, виконано колірну корекцію')))));
     if (!videoCapable() || D.cinePosters || !('IntersectionObserver' in window)) return;   /* однофайловий бандл: лише постери */
     sec.classList.add('is-pinned');
