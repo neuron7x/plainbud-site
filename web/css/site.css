@@ -1756,3 +1756,10 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.fact,.calc,.form,.reel .proof-card,.mats__note,.request-faq details,.channels a){border-radius:var(--r-card)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job,.unit,.tile,.reel .proof-card){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats b{font-variant-numeric:lining-nums proportional-nums;letter-spacing:-.02em}
+/* ═══ Тиша (власник 16.12: «нічого зайвого — естетика, простота, елегантність»; рецензія візуальної системи): без стрілок-
+   декору, без моноширинного капсу з розрядкою там, де це не дані, без декору над заголовками секцій. Палітра й гротеск — ті самі. ═══ */
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.job__go,.menu nav a,.unit__estimate,.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go)::after{content:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.sec-head .eyebrow,.foot h4,.cine__n,.unit__cat,.job__n,.tile__group,.unit__kind,.unit__estimate,.foot__kicker){
+  font-family:var(--f-b);letter-spacing:0;text-transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::before,
+:is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::after{content:none;display:none}
