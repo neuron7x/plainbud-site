@@ -3296,6 +3296,21 @@
    ]
   },
   {
+   "id": "M-SECRET-logged",
+   "task": "SEC-LOG",
+   "edits": [
+    {
+     "file": "server/outbox.py",
+     "find": "        signature = hmac.new(ENV('LEAD_WEBHOOK_SECRET').encode(), body, hashlib.sha256).hexdigest()",
+     "replace": "        signature = hmac.new(ENV('LEAD_WEBHOOK_SECRET').encode(), body, hashlib.sha256).hexdigest()\n        log.warning('webhook signing with %s', ENV('LEAD_WEBHOOK_SECRET'))"
+    }
+   ],
+   "oracle": [
+    "tests/test_secret_never_logged.py::test_webhook_secret_never_reaches_logs_database_or_responses"
+   ],
+   "note": "Секрет вебхука в журналі сервера — порушення AGENTS.md §1; канарка мусить почервоніти."
+  },
+  {
    "id": "M-SERVER-client-abort-traceback",
    "task": "OPS-LOG",
    "edits": [
