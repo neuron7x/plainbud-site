@@ -33,7 +33,7 @@
 .pmu-list{list-style:none;margin:0;padding:0;display:grid;gap:18px;font:400 18px/1.55 var(--f-b)}
 .pmu-list b{font-weight:700}
 .pmu-wide{max-width:1000px;margin-inline:auto}
-.pmu-cols{display:grid;gap:clamp(32px,5vw,80px)}
+.pmu-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,5vw,80px)}   /* SC 1.4.12: неявна колонка за min-content обрізала текст на 320 px */
 @media (min-width:900px){.pmu-cols{grid-template-columns:1fr 1fr}}
 .pmu-check{list-style:none;margin:0;padding:0;display:grid;gap:12px;font:400 18px/1.5 var(--f-b)}
 .pmu-check li{position:relative;padding-left:30px}
