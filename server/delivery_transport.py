@@ -58,6 +58,21 @@ class RejectRedirect(urllib.request.HTTPRedirectHandler):
         return None  # Never forward HMAC headers or Telegram credentials.
 
 
+def crm_ref(body):
+    """(номер у CRM, new) з тіла 2xx або None: лише JSON-об'єкт точно контракту CRM {"ok": true, "id": ціле > 0,
+    "new": bool} (≤ 4 КіБ) — без «new» чужий {"ok":true,"id":…} квитанцією не стає (рецензія PR 284, M2)."""
+    if not isinstance(body, bytes) or len(body) > 4096:
+        return None
+    try:
+        reply = json.loads(body.decode('utf-8'))
+    except (UnicodeDecodeError, ValueError):
+        return None
+    if (isinstance(reply, dict) and reply.get('ok') is True and type(reply.get('id')) is int and reply['id'] > 0
+            and type(reply.get('new')) is bool):
+        return reply['id'], reply['new']
+    return None
+
+
 def main():
     if not parent_death_guard():
         return 12
@@ -92,7 +107,19 @@ def main():
         opener = urllib.request.build_opener(*handlers)
         with opener.open(urllib.request.Request(url, raw, headers), timeout=timeout) as response:
             if 200 <= response.status < 300:
-                return 0  # Headers-only acknowledgement; never consume a trickled 2xx body.
+                # Доставку зараховано за заголовками — як і було: рядок OK іде до батька ОДРАЗУ. Далі — лише спроба
+                # прочитати квитанцію CRM (≤ 4 КіБ тіла: {"ok": true, "id": <ціле>} — CRM відповідає після commit,
+                # оркестратор CRM 17.12). Повільне тіло батьківський дедлайн обриває, але OK уже в нього: доставка
+                # не повторюється, просто без квитанції — і заявку з сайту не видаляють (ops/retention.py).
+                sys.stdout.write('OK\n')
+                sys.stdout.flush()
+                try:                         # будь-яка вада тіла — лише «без квитанції», ніколи не повтор (рецензія PR 284, M1)
+                    got = crm_ref(response.read(4097))
+                except Exception:            # noqa: BLE001 — IncompleteRead, обрив, тайм-аут сокета
+                    got = None
+                if got is not None:
+                    sys.stdout.write(f'RECEIPT {got[0]} {int(got[1])}\n')
+                return 0
             sys.stdout.write(f'HTTP {response.status}')
             return 11
     except urllib.error.HTTPError as exc:

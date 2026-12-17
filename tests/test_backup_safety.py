@@ -318,3 +318,21 @@ def test_backup_defaults_follow_the_configured_state_directory(tmp_path, monkeyp
     backup = runpy.run_path(str(ROOT / 'ops/backup.py'))
     assert backup['DB'] == state / 'leads.db'
     assert backup['OUT'] == override
+
+
+def test_restore_drill_does_not_count_leads_deleted_after_a_crm_receipt_as_lost(tmp_path):
+    """Рецензія PR 284 (M1): 10 заявок, 8 видалено з сайту за квитанцією CRM — репетиція казала rpo_gap_ids=8."""
+    from ops import restore_drill
+    snapshot = tmp_path / 'snapshot.db'
+    with sqlite3.connect(snapshot) as c:
+        c.executescript("""CREATE TABLE leads(id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, type TEXT, payload TEXT);
+            CREATE TABLE outbox(id INTEGER PRIMARY KEY, lead_id INTEGER REFERENCES leads(id), channel TEXT, status TEXT);
+            CREATE TABLE lead_tombstones(id INTEGER PRIMARY KEY, crm_ref INTEGER NOT NULL, deleted_at TEXT NOT NULL);""")
+        for i in range(1, 11):
+            c.execute("INSERT INTO leads(id,created,type,payload) VALUES(?,?,?,?)", (i, 't', 'rent', '{}'))
+        c.execute("DELETE FROM leads WHERE id <= 8")
+        c.executemany("INSERT INTO lead_tombstones VALUES(?,?,?)", [(i, 900 + i, 't') for i in range(1, 9)])
+        c.executemany("INSERT INTO outbox(lead_id,channel,status) VALUES(?,?,?)", [(9, 'webhook', 'pending'), (10, 'webhook', 'pending')])
+    report = restore_drill.drill(snapshot, 10)
+    assert report['status'] == 'PASS' and report['restored_leads'] == 2, report
+    assert report['rpo_gap_ids'] == 0 and report['deleted_after_crm_receipt'] == 8, report

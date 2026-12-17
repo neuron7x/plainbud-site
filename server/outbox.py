@@ -177,12 +177,17 @@ def send(channel, lead_id, data):
         reply, _ = child.communicate(wire, timeout=DELIVERY_TIMEOUT)
     except subprocess.TimeoutExpired:
         child.kill()
-        child.communicate()  # Reap; do not strand a process or an executor slot.
+        late, _ = child.communicate()  # Reap; do not strand a process or an executor slot.
+        if late.decode('ascii', errors='replace').split('\n', 1)[0] == 'OK':
+            return None                # 2xx уже отримано; повільне тіло — без квитанції, без повтору
         raise TransientDeliveryError('outbound_total_deadline') from None
 
     status = reply.decode('ascii', errors='replace').strip()
-    if child.returncode == 0 and not status:
-        return
+    lines = status.split('\n') if status else []
+    if lines and lines[0] == 'OK':           # 2xx отримано — доставлено за будь-якого коду виходу (рецензія PR 284, M1)
+        # Квитанція CRM — лише вебхуку, лише точного формату; інакше None (доставлено без квитанції).
+        m = re.fullmatch(r'RECEIPT ([1-9][0-9]{0,17}) ([01])', lines[1]) if channel == 'webhook' and len(lines) == 2 else None
+        return (int(m.group(1)), m.group(2) == '1') if m else None
     if child.returncode == 10 and re.fullmatch(r'HTTP 4\d{2}', status):
         raise PermanentDeliveryError(status)
     if child.returncode == 11 and re.fullmatch(r'(?:HTTP [1-5]\d{2}|[A-Za-z][A-Za-z0-9_]{0,39})', status):
@@ -192,16 +197,19 @@ def send(channel, lead_id, data):
 
 def _attempt_delivery(row):
     """Network I/O only: no SQLite access from sender threads."""
-    _, lead_id, channel, _, payload = row
+    _, lead_id, channel, attempts, payload = row
     try:
-        send(channel, lead_id, json.loads(payload))
-        return None, False
+        got = send(channel, lead_id, json.loads(payload))
+        # «new: false» на ПЕРШІЙ спробі — CRM уже мала рядок із цим id сайту до нас: чужа база (dev/live пишуть в одну
+        # CRM) або колізія номерів — не квитанція (рецензія PR 284, M2). На повторі new:false — нормальна ідемпотентність.
+        ref = got[0] if isinstance(got, tuple) and type(got[0]) is int and got[0] > 0 and (got[1] or attempts > 0) else None
+        return None, False, ref
     except PermanentDeliveryError as e:
-        return str(e), True
+        return str(e), True, None
     except TransientDeliveryError as e:
-        return str(e), False
+        return str(e), False, None
     except Exception as e:  # noqa: BLE001
-        return type(e).__name__ + (f' {e.code}' if isinstance(e, urllib.error.HTTPError) else ''), False
+        return type(e).__name__ + (f' {e.code}' if isinstance(e, urllib.error.HTTPError) else ''), False, None
 
 
 def _completed_with_heartbeat(tasks, heartbeat):
@@ -228,7 +236,8 @@ def deliver_due(now=None, heartbeat=None):
         c = db()
         rows = c.execute("SELECT o.id, o.lead_id, o.channel, o.attempts, l.payload FROM outbox o JOIN leads l ON l.id = o.lead_id "
                          # next_at далі за стелю паузи — неможливий без стрибка годинника назад: такий запис уже час слати
-                         "WHERE o.status = 'pending' AND (o.next_at <= ? OR o.next_at > ? + ?) ORDER BY o.id LIMIT 50",
+                         # спершу свіжі (attempts = 0): повтори й досилання по квитанцію не відсувають нову заявку (рецензія PR 284)
+                         "WHERE o.status = 'pending' AND (o.next_at <= ? OR o.next_at > ? + ?) ORDER BY o.attempts, o.id LIMIT 50",
                          (now, now, DELIVERY_BACKOFF_MAX_S)).fetchall()
         c.close()
     if not rows:
@@ -239,15 +248,17 @@ def deliver_due(now=None, heartbeat=None):
         tasks = {executor.submit(_attempt_delivery, row): row for row in rows}
         for task in _completed_with_heartbeat(tasks, heartbeat):
             oid, lead_id, ch, att, _ = tasks[task]
-            err, permanent = task.result()
+            err, permanent, ref = task.result()
             att += 1
             t = time.time()
             with _db_lock:
                 c = db()
                 try:
                     if err is None:
-                        c.execute("UPDATE outbox SET status='delivered', attempts=?, last_at=?, last_error=NULL, delivered_at=? WHERE id=?",
-                                  (att, t, datetime.now(timezone.utc).isoformat(), oid))
+                        # crm_ref — квитанція CRM ({"ok":true,"id":N} у тілі 2xx, після commit); лише вона дає ops/retention.py
+                        # право видалити заявку з сайту. NULL — доставлено за заголовками, без доказу збереження.
+                        c.execute("UPDATE outbox SET status='delivered', attempts=?, last_at=?, last_error=NULL, delivered_at=?, crm_ref=? WHERE id=?",
+                                  (att, t, datetime.now(timezone.utc).isoformat(), ref, oid))
                         sent = [r[0] for r in c.execute("SELECT channel FROM outbox WHERE lead_id=? AND status='delivered' ORDER BY id", (lead_id,))]
                         c.execute('UPDATE leads SET delivered=? WHERE id=?', (','.join(sent), lead_id))
                         log.info('delivery ok lead=%s channel=%s attempt=%s', lead_id, ch, att)
