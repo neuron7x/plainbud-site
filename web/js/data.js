@@ -20,7 +20,7 @@ window.PBT = {
    "telegram": null,
    "viber": null,
    "whatsapp": null,
-   "instagram": null,
+   "instagram": "https://www.instagram.com/plainbud.ua/",
    "tiktok": null,
    "facebook": null,
    "youtube": null

@@ -152,7 +152,10 @@ def test_without_a_domain_nothing_is_invented(tmp_path):
     """Аудит 2 (D3, D4): url = null → без canonical, og:url, sitemap і url/logo/image у JSON-LD; robots.txt без Sitemap;
     години й соцмережі null → без openingHours і sameAs. Поля, що є в конфігу, — у JSON-LD."""
     tree = _tree(tmp_path)
-    _business(tree, lambda d: d.update(url=None))      # незалежно від того, чи домен уже прописано в репозиторії
+    def nothing_confirmed(d):                         # незалежно від того, що вже прописано в репозиторії
+        d.update(url=None)
+        d['contacts'].update({k: None for k in ('telegram', 'viber', 'whatsapp', 'instagram', 'tiktok', 'facebook', 'youtube')})
+    _business(tree, nothing_confirmed)
     assert _run(tree, '--write').returncode == 0 and _run(tree, '--check').returncode == 0
     text = _html(tree)
     assert 'rel="canonical"' not in text and 'og:url' not in text
