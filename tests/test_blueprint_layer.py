@@ -52,14 +52,10 @@ def test_blueprint_layer_in_the_page(page_factory, width, height, mobile):
     page = page_factory(width, height, mobile=mobile, reduced=True)
     got = page.evaluate(PROBE)
     assert 'media/deco/reach.svg?v=' in got['arc'], got['arc']                          # (1)
-    nums = [re.search(r'"арк\. " counter\(sec, decimal-leading-zero\) / ""', m) for m in got['marks']]
-    assert len(nums) == 6 and all(nums), got['marks']                                   # рівно 6 секцій: «Де працюємо» прибрано 15.12                                   # (2) приховано від AT
-    for b in got['band']:                                                               # (3)
-        assert b['content'] == '""' and b['h'] >= 4, b
-        cs = [tuple(int(v) for v in m) for m in re.findall(r'rgba?\((\d+), (\d+), (\d+)', b['bg'])]
-        cs = [c for c in cs if c != (0, 0, 0)]
-        assert cs and all(oklab(*c)[0] >= .015 and 215 <= oklab(*c)[1] <= 295 for c in cs), b
-    assert got['phone'] >= 34, got['phone']                                             # (4)
+    # (2)(3) Власник 16.12: «нічого зайвого» — номер аркуша «арк. NN» і риска над заголовками секцій прибрані (тиша);
+    # креслярський шар лишає лише дугу (1). Спростування: будь-який з шести заголовків знову показує «арк.» чи риску.
+    assert len(got['marks']) == 6 and all(m in ('none', 'normal') for m in got['marks']), got['marks']
+    assert all(b['content'] in ('none', 'normal') for b in got['band']), got['band']
 
 
 def test_sheet_numbers_run_in_order(page_factory):

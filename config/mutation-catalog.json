@@ -3476,6 +3476,21 @@
    "note": "Вендорену бібліотеку змінено без нового запису походження — підміна коду в браузері відвідувача."
   },
   {
+   "id": "M-VIDEO-never-released",
+   "task": "VIDEO-REL.T",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    releaseTimers.set(v, setTimeout(() => { if (stillAway()) releaseVideo(v); }, RELEASE_MS));",
+     "replace": "    releaseTimers.set(v, setTimeout(() => {}, RELEASE_MS));"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_release.py::test_offscreen_videos_are_released_and_come_back_on_return"
+   ],
+   "note": "Відео поза екраном знову накопичуються в пам’яті — на iPhone вони перестають вантажитися й відновлюватися."
+  },
+  {
    "id": "M-WEB-01-hide-focused",
    "task": "WEB-01.T",
    "edits": [

@@ -23,15 +23,19 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_card_sources_respect_bundle_availability_and_pause(mode, poster):
     node = shutil.which("node")
     assert node, "Node.js is required to verify card-media availability"
+    site = (Path(__file__).resolve().parent.parent / 'web/js/site.js').read_text(encoding='utf-8')
+    assert 'const RELEASE_MS = ' in site, 'немає звільнення відео поза екраном (iPhone: накопичення декодерів)'
     script = r"""
 const fs = require('node:fs'), vm = require('node:vm');
 const {attrOk} = require('./web/js/dom.js');
 const source = fs.readFileSync('web/js/site.js', 'utf8');
-const functions = ['attachVideo', 'syncCardVideo'].map(name => {
+const functions = ['attachVideo', 'releaseVideo', 'releaseLater', 'syncCardVideo'].map(name => {
   const found = source.match(new RegExp('  function ' + name + '\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}'));
   if (!found) throw new Error('Missing media function: ' + name);
   return found[0];
 });
+const release = source.split('\n').find(line => line.trimStart().startsWith('const RELEASE_MS = '));   // звільнення поза екраном
+if (!release) throw new Error('Missing offscreen video release');
 const vsrc = source.split('\n').find(line => line.trimStart().startsWith('const vsrc = '));
 if (!vsrc) throw new Error('Missing shared video-source resolver');
 const mode = process.argv[1], embedded = 'data:video/mp4;base64,AAAA';
@@ -51,7 +55,8 @@ const context = {D, V_BASE: 'media/video/', card, playing, visibleCards, attrOk,
   videoAllowed: () => allowed, $: () => media,
   document: {createElement: tag => tag === 'video' ? {canPlayType: () => 'probably'} : {}}
 };
-vm.runInNewContext(vsrc + '\n' + functions.join('\n'), context);
+context.setTimeout = () => 0; context.clearTimeout = () => {};   // звільнення через 8 с — тут не настає
+vm.runInNewContext(vsrc + '\n' + release + '\n' + functions.join('\n'), context);
 const sync = () => vm.runInNewContext('syncCardVideo(card);', context);
 const state = () => ({src: media.src, sources: media.sources, ready: !!media.dataset.ready,
   preload: media.preload, poster: media.poster, playCalls: media.playCalls, pauseCalls: media.pauseCalls,
