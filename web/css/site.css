@@ -1763,12 +1763,12 @@ html:has(#passport[open]){overflow:hidden}
   font-family:var(--f-b);letter-spacing:0;text-transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::before,
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head .eyebrow::after{content:none;display:none}
-/* Укриття ПМУ-10 на головній (S05b): один кадр, три факти, ціна, два входи — повна сторінка web/ukryttia/ */
+/* Укриття ПМУ-10 на головній (S05b): один кадр, три факти, два входи. Ціни в грн на головній немає (договірні тарифи,
+   test_public_catalog_claims) — ціна під ключ лише на повній сторінці web/ukryttia/ */
 .shelter__body{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
 @media (min-width:900px){.shelter__body{grid-template-columns:1fr 1fr}}
 .shelter__img{display:block;width:100%;height:auto;border-radius:18px}
 .shelter__facts{list-style:none;margin:0;padding:0;display:grid;gap:14px;font:400 18px/1.5 var(--f-b)}
 .shelter__facts b{font:800 22px/1.2 var(--f-d);margin-right:8px}
-.shelter__price{margin:24px 0 0;font:400 18px/1.4 var(--f-b)}
-.shelter__price b{font:800 clamp(28px,3vw,40px)/1.1 var(--f-d);margin-right:8px}
+.shelter__price{margin:24px 0 0;font:400 18px/1.5 var(--f-b)}
 .shelter__cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
