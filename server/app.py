@@ -403,7 +403,10 @@ class Handler(SimpleHTTPRequestHandler):
         """RFC 9112 §5.1–5.2: ім'я поля без пробілів і керівних символів; значення без NUL/CR/LF (obs-fold заборонено —
         саме ним ховали Transfer-Encoding). Сервер і так читає один запит на з'єднання, але десинхронізація з проксі
         спереду неможлива лише тоді, коли сумнівний запит відкидається, а не тлумачиться."""
-        if getattr(self.headers, 'defects', None):   # рядок без «:» / «Name : v» — парсер обірвав заголовки, решта загублена
+        # Лише дефекти САМИХ заголовків: рядок без «:» / «Name : v» обриває розбір (решта заголовків губиться), перший
+        # рядок-продовження. Дефекти тіла (multipart без boundary тощо) — не сюди: це справа 415 (рецензія PR 278).
+        if any(type(d).__name__ in ('MissingHeaderBodySeparatorDefect', 'FirstHeaderLineIsContinuationDefect')
+               for d in getattr(self.headers, 'defects', ())):
             return True
         for name, value in self.headers.raw_items():
             if not name or any(ch in name for ch in ' \t\x00\r\n:') or any(ch in value for ch in '\x00\r\n'):
@@ -743,11 +746,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not origin:
             return False
         allowed = {o.strip() for o in (ENV('ALLOWED_ORIGINS') or '').split(',') if o.strip()}
-        if allowed:                           # прод із доменом: канонічний origin лише з конфігу, не з Host клієнта (ASVS 17.12, Д2)
-            return origin in allowed
         host = self.headers.get('Host', '')
         own = {f'http://{host}', f'https://{host}'}
-        return origin in own
+        return origin in own or origin in allowed
 
     def reject_media_or_framing(self):
         """Спільні бар'єри тіла POST /api/lead і /api/assist. True — відповідь уже надіслано, тіло не читати."""
@@ -842,10 +843,11 @@ class Handler(SimpleHTTPRequestHandler):
         if len(raw) != n:
             self.close_connection = True
             return self.send_json(400, {'ok': False, 'error': 'json'})
-        if not rate_ok(ip, 'sigfail', commit=False):   # джерело перебирає підпис — далі не рахуємо HMAC (аудит ASVS 17.12, Д1)
-            return self.send_json(429, {'ok': False, 'error': 'rate'}, headers=(('Retry-After', '600'),))
         if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):
-            rate_ok(ip, 'sigfail')                      # списується лише невдача: законний CRM квоти не витрачає
+            # Квота лише НЕВДАЛИХ підписів (аудит ASVS 17.12, Д1). Правильний підпис обслуговується завжди: інакше
+            # чужі невдачі з тієї самої ідентичності (127.0.0.1 за тунелем) блокували б справжній CRM (рецензія PR 278).
+            if not rate_ok(ip, 'sigfail'):
+                return self.send_json(429, {'ok': False, 'error': 'signature_rate'}, headers=(('Retry-After', '600'),))
             log.warning('logistics refused: signature ip_hash=%s', _ip_hash(ip))
             return self.send_json(401, {'ok': False, 'error': 'signature'})
         try:

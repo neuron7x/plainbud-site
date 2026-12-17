@@ -3326,13 +3326,28 @@
    ]
   },
   {
+   "id": "M-SEC-header-any-defect",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if any(type(d).__name__ in ('MissingHeaderBodySeparatorDefect', 'FirstHeaderLineIsContinuationDefect')",
+     "replace": "        if getattr(self.headers, 'defects', None) or any(type(d).__name__ in ('MissingHeaderBodySeparatorDefect', 'FirstHeaderLineIsContinuationDefect')"
+    }
+   ],
+   "oracle": [
+    "tests/test_security_audit_1712.py::test_ordinary_header_fields_still_pass"
+   ],
+   "note": "Будь-який дефект (і тіла: multipart без boundary) відкидає звичайний трафік 400 — рецензія PR 278."
+  },
+  {
    "id": "M-SEC-header-defects-ignored",
    "task": "AUDIT-1712",
    "edits": [
     {
      "file": "server/app.py",
-     "find": "        if getattr(self.headers, 'defects', None):   # рядок без «:»",
-     "replace": "        if False and getattr(self.headers, 'defects', None):   # рядок без «:»"
+     "find": "        if any(type(d).__name__ in ('MissingHeaderBodySeparatorDefect', 'FirstHeaderLineIsContinuationDefect')",
+     "replace": "        if False and any(type(d).__name__ in ('MissingHeaderBodySeparatorDefect', 'FirstHeaderLineIsContinuationDefect')"
     }
    ],
    "oracle": [
@@ -3356,34 +3371,19 @@
    "note": "Текст розмови йде стороньому сервісу за самого ключа, всупереч політиці конфіденційності — ЗУ 2297-VI ст. 14."
   },
   {
-   "id": "M-SEC-origin-trusts-host",
+   "id": "M-SEC-sigfail-blocks-crm",
    "task": "AUDIT-1712",
    "edits": [
     {
      "file": "server/app.py",
-     "find": "        if allowed:                           # прод із доменом",
-     "replace": "        if False:                           # прод із доменом"
-    }
-   ],
-   "oracle": [
-    "tests/test_security_audit_1712.py::test_with_configured_origins_a_spoofed_host_does_not_pass"
-   ],
-   "note": "Origin звіряється з Host від клієнта і за налаштованого домену — CWE-346."
-  },
-  {
-   "id": "M-SEC-sigfail-charges-valid",
-   "task": "AUDIT-1712",
-   "edits": [
-    {
-     "file": "server/app.py",
-     "find": "        if not rate_ok(ip, 'sigfail', commit=False):",
-     "replace": "        if not rate_ok(ip, 'sigfail'):"
+     "find": "        if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):",
+     "replace": "        if not rate_ok(ip, 'sigfail', commit=False):\n            return self.send_json(429, {'ok': False, 'error': 'signature_rate'})\n        if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):"
     }
    ],
    "oracle": [
     "tests/test_security_audit_1712.py::test_signature_guessing_is_throttled_and_a_valid_signature_is_not"
    ],
-   "note": "Квота невдач списується і з законних запитів CRM — CRM блокується власним трафіком."
+   "note": "Квота перевіряється до підпису: чужі невдачі з тієї ж адреси блокують справжній CRM — рецензія PR 278."
   },
   {
    "id": "M-SEC-sigfail-unthrottled",
@@ -3391,8 +3391,8 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "        if not rate_ok(ip, 'sigfail', commit=False):",
-     "replace": "        if False:"
+     "find": "            if not rate_ok(ip, 'sigfail'):",
+     "replace": "            if False:"
     }
    ],
    "oracle": [

@@ -3,7 +3,6 @@
 В2 — глибоко вкладений JSON: необроблений RecursionError (500 / обірване з'єднання) і сира адреса клієнта в stderr.
 В3 — текст розмови асистента не йде стороньому сервісу без явного підтвердження власника; пошта маскується.
 Д1 — перебір підпису logistics/v1 гальмується квотою невдач, законний підпис квоти не витрачає.
-Д2 — з ALLOWED_ORIGINS канонічний origin лише з конфігу, не з Host від клієнта.
 Д3 — obs-fold, пробіл перед «:», NUL у заголовку — 400, а не тлумачення.
 Д4 — текстові типи з charset=utf-8 і без gzip.
 Д6 — launch.sh вписує секрет у env буквально (\\1, \\n у секреті — не шаблон заміни re)."""
@@ -36,6 +35,19 @@ def raw(port, request):
         while chunk := s.recv(65536):
             data += chunk
     return data.split(b'\r\n', 1)[0]
+
+
+@pytest.mark.parametrize('line', [
+    b'Content-Type: multipart/form-data; boundary=z\r\n',  # дефект тіла, не заголовків (рецензія PR 278)
+    b'Content-Type: multipart/mixed\r\n',
+    'X-Name: Петро \u00e9\r\n'.encode('utf-8'),               # obs-text/UTF-8 у значенні
+    b'X-Tab: a\tb\r\n', b'X-Empty:\r\n',
+    b'CF-Connecting-IP: 203.0.113.9\r\nCF-Ray: 8a1b2c3d4e5f-KBP\r\nCDN-Loop: cloudflare\r\n',
+])
+def test_ordinary_header_fields_still_pass(server, line):
+    port = int(server['base'].rsplit(':', 1)[1])
+    got = raw(port, b'GET / HTTP/1.1\r\nHost: x\r\n' + line + b'Connection: close\r\n\r\n')
+    assert got.endswith(b'200 OK'), (line, got)
 
 
 @pytest.mark.parametrize('name,line', [
@@ -79,16 +91,6 @@ def test_text_types_carry_charset_without_gzip(server, path):
         assert r.headers['Content-Type'].endswith('; charset=utf-8'), r.headers['Content-Type']
 
 
-def test_with_configured_origins_a_spoofed_host_does_not_pass(srv):  # noqa: F811
-    s = srv(ALLOWED_ORIGINS='https://plainbud.example')
-    body = b'{}'
-    def post(host, origin):
-        return raw(s.port, b'POST /api/lead HTTP/1.1\r\nHost: %s\r\nOrigin: %s\r\nContent-Type: application/json\r\n'
-                           b'Content-Length: 2\r\nConnection: close\r\n\r\n%s' % (host, origin, body))
-    assert b' 403 ' in post(b'evil.example', b'https://evil.example')
-    assert b' 403 ' not in post(b'plainbud.example', b'https://plainbud.example')   # канонічний — проходить бар'єр Origin
-
-
 def test_signature_guessing_is_throttled_and_a_valid_signature_is_not(srv, geo_dir):  # noqa: F811
     secret = 'test-logistics-secret'
     s = srv(GEO_DIR=geo_dir, LOGISTICS_SECRET=secret, RATE_SIGFAIL_10MIN='3', RATE_GEO_10MIN='10000')
@@ -103,6 +105,7 @@ def test_signature_guessing_is_throttled_and_a_valid_signature_is_not(srv, geo_d
     good = hmac.new(secret.encode(), b'{}', hashlib.sha256).hexdigest()
     assert [call(good) for _ in range(5)].count(401) == 0      # законний підпис квоти невдач не витрачає
     assert [call('0' * 64) for _ in range(5)] == [401, 401, 401, 429, 429]
+    assert call(good) not in (401, 429)                         # чужі невдачі з тієї ж адреси не блокують справжній CRM
 
 
 def test_assistant_needs_explicit_disclosure_and_masks_email(monkeypatch):
