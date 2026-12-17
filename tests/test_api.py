@@ -267,13 +267,17 @@ def test_P12_text_assets_gzip_etag_and_no_escape(server):
 
 
 def test_static_gzip_uses_maximum_level_for_the_critical_path(server):
-    """Статика стискається раз і кешується — тож найвищий рівень: CSS/JS/HTML не більші за gzip -8 (−0,7 КБ критичного
-    шляху проти рівня 6; config/network-budget.json, critical ≤ 110000 B)."""
+    """Статика стискається раз і кешується — тож найвищий рівень (−0,7 КБ критичного шляху проти рівня 6;
+    config/network-budget.json, critical ≤ 110000 B). Інваріант — сам рівень: тіло побайтно дорівнює gzip -9 (той самий
+    zlib, mtime=0). Попереднє «не більше за gzip -8» було хибним проксі: zlib не гарантує, що -9 ≤ -8, — на site.js
+    17.12 рівень 9 дав 31 040 Б проти 31 039 Б у -8 (CI #269), хоча сервер стискав правильно. Виграш проти рівня 6 —
+    строго менше, окремою перевіркою."""
     import gzip
     for path in ('/css/site.css', '/js/site.js', '/'):
         code, h, body = _get(server['base'], path, {'Accept-Encoding': 'gzip'})
         raw = gzip.decompress(body)
-        assert code == 200 and len(body) <= len(gzip.compress(raw, 8, mtime=0)), (path, len(body))
+        assert code == 200 and body == gzip.compress(raw, 9, mtime=0), (path, len(body))
+        assert len(body) < len(gzip.compress(raw, 6, mtime=0)), (path, len(body))
 
 
 VECTORS = json.loads((Path(__file__).parent / 'contracts' / 'lead_vectors.json').read_text(encoding='utf-8'))['vectors']

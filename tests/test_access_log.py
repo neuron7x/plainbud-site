@@ -11,7 +11,7 @@ from test_leads import srv  # noqa: F401
 
 def test_route_classes_are_a_closed_set_and_never_echo_the_raw_path():
     assert hasattr(app, 'route_class'), 'server/app.py: route_class відсутній'
-    cases = {'/': 'home', '/karta/': 'karta', '/api/lead': 'lead', '/api/health?x=1': 'health', '/api/geo/route?from=49.5,34.5': 'geo.route',
+    cases = {'/': 'home', '/karta/': 'karta', '/ukryttia/': 'ukryttia', '/ukryttia/?tema=x': 'ukryttia', '/api/lead': 'lead', '/api/health?x=1': 'health', '/api/geo/route?from=49.5,34.5': 'geo.route',
              '/api/geo/+380671234567': 'geo.other', '/api/secret': 'api.other', '/geo/ukraine.pmtiles': 'geo.data', '/media/v.mp4': 'media',
              '/css/site.css?v=1': 'static.css', '/js/site.js': 'static.js', '/fonts/glyphs/a/0-255.pbf': 'static.glyph',
              '/вул.Соборності,6': 'other', '/fonts/Onest.woff2': 'static.font'}

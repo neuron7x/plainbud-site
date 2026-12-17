@@ -1100,6 +1100,8 @@
   if (new URLSearchParams(location.search).get('tema') === 'ukryttia' && !subjectIsManual) {
     beginRequest('other');
     subject.value = 'Укриття ПМУ-10 на 10 осіб';
+    const url = new URL(location.href); url.searchParams.delete('tema');          // лише tema: інші параметри (utm) лишаються
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);   // перезавантаження не перетирає відновлену форму
   }
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {

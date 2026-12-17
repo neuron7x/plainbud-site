@@ -1167,6 +1167,8 @@ def route_class(path):
         return 'home'
     if p in ('/karta', '/karta/', '/karta/index.html'):
         return 'karta'
+    if p in ('/ukryttia', '/ukryttia/', '/ukryttia/index.html'):
+        return 'ukryttia'
     if p in ('/api/lead', '/api/assist', '/api/health', '/api/config'):
         return p[5:]
     if p.startswith('/api/geo/'):

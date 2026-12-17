@@ -1,0 +1,16 @@
+"""tools/mutation_run.py: TIMEOUT оракула мусить нести доказ. CI #269 (17.12): M-GZIP-level-6 — 240 с, evidence "",
+локально той самий мутант гине за 0,4 с — причину не видно. Тепер оракул під faulthandler_timeout вивантажує стеки
+до тайм-ауту, а хвіст виводу зберігається в журналі."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import mutation_run  # noqa: E402
+
+
+def test_a_hanging_oracle_leaves_its_stack_as_evidence(tmp_path):
+    (tmp_path / 'test_hang.py').write_text('import time\n\ndef test_hang():\n    time.sleep(60)\n', encoding='utf-8')
+    code, tail = mutation_run.run_oracle(tmp_path, ['test_hang.py::test_hang'], timeout=5)
+    assert code == 'TIMEOUT'
+    assert tail.startswith('Timeout ('), tail[:300]                             # дамп faulthandler, не порожній рядок
+    assert 'test_hang.py", line 4 in test_hang' in tail, tail[:600]              # рядок, де висить оракул

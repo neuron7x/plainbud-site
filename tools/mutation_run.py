@@ -26,12 +26,17 @@ ENV_DROP = ('PYTEST_ADDOPTS',)
 def run_oracle(tree, oracle, timeout):
     env = {k: v for k, v in os.environ.items() if k not in ENV_DROP}
     env.update(PYTHONDONTWRITEBYTECODE='1', PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
+    # faulthandler_timeout < timeout: завислий оракул сам вивантажує стеки всіх потоків до того, як його вб'є тайм-аут —
+    # TIMEOUT без доказу (CI #269, M-GZIP-level-6: 240 с, evidence "") більше не порожній.
     command = oracle if oracle[0] == 'node' else \
-        [sys.executable, '-m', 'pytest', '-q', '-x', '-p', 'no:cacheprovider', '--tb=line', *oracle]
+        [sys.executable, '-m', 'pytest', '-q', '-x', '-p', 'no:cacheprovider', '--tb=line',
+         '-o', f'faulthandler_timeout={max(1, min(timeout - 30, timeout * 4 // 5))}', *oracle]
     try:
         r = subprocess.run(command, cwd=tree, env=env, capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return 'TIMEOUT', ''
+    except subprocess.TimeoutExpired as exc:
+        out = ''.join(x.decode(errors='replace') if isinstance(x, bytes) else (x or '') for x in (exc.stdout, exc.stderr))
+        at = out.find('Timeout (')                       # дамп faulthandler: найглибший кадр — першим, тож беремо початок дампу
+        return 'TIMEOUT', (out[at:at + 3000] if at >= 0 else '\n'.join(out.strip().splitlines()[-40:])[-3000:])
     tail = '\n'.join((r.stdout + r.stderr).strip().splitlines()[-4:])[:600]
     return r.returncode, tail
 
