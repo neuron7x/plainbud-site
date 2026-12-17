@@ -49,3 +49,18 @@ def test_privacy_page_is_wcag22aa_clean(page_factory):
     res = pg.evaluate('axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})')
     bad = [(v['id'], v['impact'], [n['target'] for n in v['nodes']][:3]) for v in res['violations']]
     assert not bad, bad
+
+
+def test_policy_claims_match_what_the_code_does_with_ip_logs_and_undelivered_leads():
+    """Аудит ASVS / ЗУ 2297-VI, 17.12 (Д5): політика казала «знеособлений, незворотний» про ключований HMAC (це
+    псевдонімізація: власник ключа перебирає IPv4), мовчала про службовий журнал і обіцяла видаляти через 12 місяців
+    кожну заявку, хоча ops/retention.py недоставлених не видаляє ніколи. Обіцянка = поведінка коду."""
+    PAGE = page()
+    app = (ROOT / 'server' / 'app.py').read_text(encoding='utf-8')
+    retention = (ROOT / 'ops' / 'retention.py').read_text(encoding='utf-8')
+    if 'hmac.new(IP_SALT' in app:                                       # ключований відбиток — псевдонімізація
+        assert 'псевдонімізован' in PAGE and 'незворотн' not in PAGE and 'знеособлен' not in PAGE
+    if "log.info('http client_hash=" in app:                           # кожен запит — рядок журналу з відбитком
+        assert 'журнал' in PAGE
+    if 'l.delivered IS NOT NULL' in retention:                          # видаляються лише доставлені
+        assert re.search(r'[Нн]едоставлен\w*[^.]{0,60}не видаляємо', PAGE), 'політика не каже про недоставлені заявки'
