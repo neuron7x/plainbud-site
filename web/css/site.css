@@ -274,7 +274,7 @@ b,strong{font-weight:600}
 .num{font-family:var(--f-m);font-variant-numeric:tabular-nums}
 
 /* ── типографіка ── */
-h1,h2,h3,h4,.dsp{font-family:var(--f-d);text-transform:var(--t-heading-case);letter-spacing:var(--t-heading-tracking);text-wrap:balance}
+h1,h2,h3,h4,.dsp{font-family:var(--f-d);text-transform:var(--t-heading-case);letter-spacing:var(--t-heading-tracking);text-wrap:balance;overflow-wrap:break-word}   /* SC 1.4.12: «Конфіденційності» на 320 px */
 h2,.sec--deep h1{font-weight:var(--t-heading-weight);font-size:var(--t-h2-size);line-height:var(--t-h2-line)}
 h2 span,.sec--deep h1 span{display:block}
 .on-light h2 span{color:var(--t-h2-light)}
@@ -846,6 +846,10 @@ main section[id]{scroll-margin-top:88px}
 @media (max-width:440px) and (max-height:700px) and (orientation:portrait){
   .motion-toggle{top:76px;bottom:auto;left:var(--gut);right:auto}
   .hero__center{padding-top:132px}
+  /* Аудит WCAG 2.2, 17.12 (SC 2.4.11): кнопка руху на top:76px стоїть рівно там, куди scroll-padding 76px ставив фокус
+     при Shift+Tab — посилання підвалу й чипи ховались під нею на 9/9 точок. Відступ — під кнопку (до 132px, як герой). */
+  html{scroll-padding-top:136px}
+  main section[id]{scroll-margin-top:136px}
 }
 
 /* Шапка */

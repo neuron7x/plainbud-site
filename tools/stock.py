@@ -49,7 +49,7 @@ def encode(src, a, b, vf, out, crf_h, crf_v, cap):
 
 def emit():
     """web/js/cine.js — єдине джерело для сторінки: розділи + атрибуція з маніфесту (руками не правити)."""
-    keep = ('title', 'author', 'license', 'license_url', 'page')
+    keep = ('title', 'title_lang', 'author', 'license', 'license_url', 'page')   # title_lang — WCAG 3.1.2 (мова назви кадру)
     data = {'chapters': [{**{k: c[k] for k in ('id', 'word', 'line')}, 'credit': {k: CFG['sources'][c['source']][k] for k in keep}}
                          for c in CFG['chapters']]}
     (ROOT / 'web' / 'js' / 'cine.js').write_text(
