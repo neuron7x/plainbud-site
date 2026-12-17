@@ -44,7 +44,8 @@ def frames(path):
 
 def pick_loop(master, n):
     """k у вікні WIN, SSIM(кадр k, кадр 0) максимальний (проксі 640 px)."""
-    lo, hi = int(WIN[0] * FPS), min(int(WIN[1] * FPS), n - 1)
+    # Запас на кросфейд: після k мають бути FADE_S·FPS кадрів майстра (прогін 2f: tall обрав 502 з 504 — переходу не стало).
+    lo, hi = int(WIN[0] * FPS), min(int(WIN[1] * FPS), n - 1 - int(FADE_S * FPS))
     graph = (f"[0:v]scale=640:-2,settb=1/{FPS},setpts=N,split[a][b];[a]trim=start_frame={lo}:end_frame={hi + 1},settb=1/{FPS},setpts=N[c];"
              f"[b]trim=end_frame=1,loop=loop={hi - lo}:size=1:start=0,settb=1/{FPS},setpts=N[z];[c][z]ssim=stats_file=-")
     out = run(FF + ['-i', str(master), '-filter_complex', graph, '-f', 'null', '-']).stdout
@@ -273,18 +274,21 @@ def main(argv=None):
     ydif_src = ydif(src)
     lo, hi = CRF[o.codec]
     best = hi if o.smoke else None                    # smoke: фінал і всі ворота проходять ланцюжок, навіть якщо ціль не досягнута
+    trail = []                                         # шлях бісекції: CRF → метрики (чому зупинилась саме тут)
     while lo <= hi:                                  # найбільший CRF, що досягає цілі (бісекція, preset 6 — пошук)
         mid = (lo + hi) // 2
         trial = o.out / f'{tag}-probe.mp4'
         encode(src, o.codec, mid, n, trial, 6)
         m = measure(trial, src, phone, o.out / f'{tag}-probe.json')
+        trail.append({'crf': mid, **m, 'mbps': round(trial.stat().st_size * 8 / (n / FPS) / 1e6, 2), 'pass': passes(m)})
         if passes(m):
             best, lo = mid, mid + 1
         else:
             hi = mid - 1
         trial.unlink()
     report = {'clip': o.clip, 'codec': o.codec, 'size': f'{w}x{h}', 'loop_frame': k, 'loop_s': round(k / FPS, 3),
-              'loop_ssim_to_frame0': k_ssim, 'fade_s': fade, 'seam_src_before': before, 'seam_src': after_src, 'crf': best}
+              'loop_ssim_to_frame0': k_ssim, 'fade_s': fade, 'seam_src_before': before, 'seam_src': after_src, 'crf': best,
+              'trail': trail}
     if best is not None:
         ext = 'mp4'
         final = o.out / f'{tag}.{ext}'
@@ -298,6 +302,10 @@ def main(argv=None):
         source(master, w, h, k, fade, ref, denoise=False)
         idx = [round(i * (n - 1) / 9) for i in range(10)]
         de = delta_e(rgb_frames(ref, idx), rgb_frames(final, idx))
+        # Зсув кольору/гами без текстури: ΔE середніх кольорів блоків 16×16 (кадри 160×90 → 10×5 блоків), проти майстра й
+        # проти денойзованого джерела — щоб відділити вплив кодування від впливу препроцесу (ворота 4 — поріг ставить аудитор).
+        de_block = delta_e(rgb_frames(ref, idx, 10, 6), rgb_frames(final, idx, 10, 6))
+        de_vs_src = delta_e(rgb_frames(src, idx), rgb_frames(final, idx))
         pr = probe(final)
         sf = seam_stats(final)
         fast = max(range(1, n), key=lambda i: ydif_src[i])
@@ -315,7 +323,7 @@ def main(argv=None):
                           and (not phone or size + pst.stat().st_size <= MOBILE_BUDGET),
         }
         report.update({**m, 'bytes': size, 'mbps': round(size * 8 / (n / FPS) / 1e6, 2), 'keyframes': kf, 'seam_final': sf, 'frames': n,
-                       'delta_e2000': de, 'probe': pr, 'poster_ssim': poster_ssim, 'poster_bytes': pst.stat().st_size,
+                       'delta_e2000': de, 'delta_e2000_block': de_block, 'delta_e2000_vs_denoised': de_vs_src, 'probe': pr, 'poster_ssim': poster_ssim, 'poster_bytes': pst.stat().st_size,
                        'stills': stills(ref, final, n, fast, w, h, o.out / tag), 'gates': gates, 'all_pass': all(gates.values())})
         ref.unlink()
     src.unlink()
