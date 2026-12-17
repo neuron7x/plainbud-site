@@ -1,0 +1,52 @@
+# Lead delivery alert (ops/outbox_alert.py): undelivered > 0 for 15 min → Telegram with the count, repeat ≤ 1/h;
+# back to 0 → one short «delivered». Aggregates only, read-only DB. Same identity as pbt-site.service + own state dir.
+# Installed by ops/deploy/deploy.py.
+[Unit]
+Description=PBT lead delivery alert (Telegram, aggregates only)
+After=pbt-site.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=pbt-site
+Group=pbt-site
+StateDirectory=pbt-site pbt-site-outbox-alert
+StateDirectoryMode=0700
+WorkingDirectory=/opt/pbt-site/current
+Environment=PBT_DATA_DIR=%S/pbt-site
+Environment=LEAD_DB=%S/pbt-site/leads.db
+EnvironmentFile=-/etc/pbt-site/env
+ExecStart=/usr/bin/python3 ops/outbox_alert.py --db %S/pbt-site/leads.db --state %S/pbt-site-outbox-alert
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+PrivateUsers=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+KeyringMode=private
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=256M
+TasksMax=32

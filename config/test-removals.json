@@ -181,6 +181,11 @@
    "id": "tests.test_contacts_build::test_robots_is_served_and_sitemap_is_absent_without_a_domain",
    "kind": "removed",
    "reason": "Перейменовано на test_robots_and_sitemap_served_match_the_configured_domain: тест тепер залежить від стану url у config/business.json (без домену — sitemap 404, з доменом — 200 з <loc>), щоб перемикання на домен не вимагало правки тестів; перевірка «без домену» збережена в гілці url=null."
+  },
+  {
+   "id": "tests.test_ops_alert::test_vps_outbox_health_alerts_owner_when_leads_stall",
+   "kind": "removed",
+   "reason": "Замінено test_vps_outbox_alert_unit_runs_the_count_alert_and_health_no_longer_double_alerts і test_outbox_alert_fires_after_15_min_with_count_repeats_hourly_and_says_delivered: тривога перенесена з OnFailure outbox-health (1 год) на окремий таймер outbox-alert (15 хв, число, повтор ≤ 1/год, «доставлено») за запитом CRM 16.12."
   }
  ]
 }

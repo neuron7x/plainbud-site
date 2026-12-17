@@ -64,11 +64,51 @@ def test_health_failure_starts_restart_and_owner_alert_units():
     assert 'ExecStart=/usr/bin/python3 ops/alert.py %i' in template and 'DynamicUser=yes' in template
 
 
-def test_vps_outbox_health_alerts_owner_when_leads_stall():
-    path = ROOT / 'ops/systemd/system/pbt-site-outbox-health.service'
-    assert path.is_file(), 'на VPS немає нагляду за доставкою заявок'
+def test_vps_outbox_alert_unit_runs_the_count_alert_and_health_no_longer_double_alerts():
+    path = ROOT / 'ops/systemd/system/pbt-site-outbox-alert.service'
+    assert path.is_file(), 'на VPS немає тривоги доставки заявок'
     unit = path.read_text(encoding='utf-8')
-    assert 'OnFailure=pbt-site-alert@outbox.service' in unit
-    assert '--max-pending-age-s 3600 --max-failed 0' in unit and 'DynamicUser=yes' in unit and 'PrivateNetwork=yes' in unit
-    assert 'OnUnitActiveSec=15min' in (ROOT / 'ops/systemd/system/pbt-site-outbox-health.timer').read_text(encoding='utf-8')
-    assert 'CRM' in _alert().TEXT['outbox']
+    assert 'ops/outbox_alert.py --db %S/pbt-site/leads.db --state %S/pbt-site-outbox-alert' in unit and 'DynamicUser=yes' in unit
+    assert 'OnUnitActiveSec=5min' in (ROOT / 'ops/systemd/system/pbt-site-outbox-alert.timer').read_text(encoding='utf-8')
+    assert 'OnFailure' not in (ROOT / 'ops/systemd/system/pbt-site-outbox-health.service').read_text(encoding='utf-8')
+
+
+def _db(tmp_path, statuses, created='2026-12-16T09:00:00+00:00'):
+    import sqlite3
+    db = tmp_path / 'leads.db'
+    c = sqlite3.connect(db)
+    c.execute('CREATE TABLE leads(id INTEGER PRIMARY KEY, created TEXT, type TEXT, payload TEXT)')
+    c.execute('CREATE TABLE outbox(id INTEGER PRIMARY KEY, lead_id INTEGER, channel TEXT, status TEXT)')
+    for i, st in enumerate(statuses, 1):
+        c.execute('INSERT INTO leads VALUES (?, ?, ?, ?)', (i, created, 'rent', '{"contact": "0675550317"}'))
+        c.execute('INSERT INTO outbox(lead_id, channel, status) VALUES (?, ?, ?)', (i, 'webhook', st))
+    c.commit(); c.close()
+    return db
+
+
+def test_outbox_alert_fires_after_15_min_with_count_repeats_hourly_and_says_delivered(tmp_path):
+    path = ROOT / 'ops/outbox_alert.py'
+    assert path.is_file(), 'ops/outbox_alert.py відсутній'
+    import importlib.util, sys
+    sys.path.insert(0, str(ROOT / 'ops'))
+    spec = importlib.util.spec_from_file_location('outbox_alert', path)
+    ob = importlib.util.module_from_spec(spec); spec.loader.exec_module(ob)
+    from datetime import datetime
+    t0 = datetime.fromisoformat('2026-12-16T09:00:00+00:00').timestamp()
+    tg = _Tg()
+    env = {'TELEGRAM_BOT_TOKEN': '123:fake', 'TELEGRAM_CHAT_ID': '42', 'TELEGRAM_API_BASE': tg.url}
+    st = tmp_path / 'state'
+    try:
+        db = _db(tmp_path, ['pending', 'failed', 'delivered'])
+        assert ob.step(db, env, st, now=t0 + 14 * 60) == 'ok'                    # < 15 хв — тихо
+        assert ob.step(db, env, st, now=t0 + 16 * 60) == 'sent'                  # > 15 хв — тривога з числом
+        assert ob.step(db, env, st, now=t0 + 50 * 60) == 'quiet'                 # повтор не частіше разу на годину
+        assert ob.step(db, env, st, now=t0 + 77 * 60) == 'sent'
+        db.unlink(); db = _db(tmp_path, ['delivered', 'delivered'])
+        assert ob.step(db, env, st, now=t0 + 80 * 60) == 'resolved'              # знову 0 — одне «доставлено»
+        assert ob.step(db, env, st, now=t0 + 85 * 60) == 'ok'                    # і більше нічого
+    finally:
+        tg.srv.shutdown()
+    texts = [h[1]['text'] for h in tg.hits]
+    assert len(texts) == 3 and texts[0].startswith('ПЛЕЙНБУД · 2 заявок не доставлено в CRM') and 'доставлено' in texts[2]
+    assert all('0675550317' not in t for t in texts)                             # лише агрегати, без даних клієнта
