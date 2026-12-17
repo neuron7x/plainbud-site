@@ -100,7 +100,7 @@ def test_search_metadata_and_no_javascript_contacts_match_plainbud():
     assert 'ПЛЕЙНБУД' in ''.join(doc.title)
     local = [entry for entry in doc.jsonld if entry.get('@type') == 'LocalBusiness']
     assert len(local) == 1
-    assert local[0]['name'] == source['legalName']
+    assert local[0]['name'] == source['brand']['name'] and local[0]['legalName'] == source['legalName']   # schema.org: name — бренд (аудит 17.12)
     phones = local[0]['telephone']
     assert set(phones if isinstance(phones, list) else [phones]) == {PHONE}
     assert local[0]['email'] == EMAIL
