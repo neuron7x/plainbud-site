@@ -65,15 +65,18 @@ def trickle_receiver():
 def test_one_slow_header_is_bounded_without_weakening_hmac_or_retries(srv):
     receiver, thread, fast, seen, url = trickle_receiver()
     try:
+        # 1,0 с, не 0,4: на завантаженому раннері 0,4 с інколи не вистачало дочірньому процесу навіть дописати тіло —
+        # приймач (запис лише повного тіла, :33) лишався порожнім (exact-main #266, 17.12: seen == []). Заголовок
+        # приймача тягнеться ≈ 7 с, тож дедлайн однаково спрацьовує; межа часу нижче — та сама логіка з запасом.
         site = srv(LEAD_WEBHOOK_URL=url, LEAD_WEBHOOK_SECRET='sec',
-                   DELIVERY_TIMEOUT='.4', DELIVERY_MAX_ATTEMPTS='3',
+                   DELIVERY_TIMEOUT='1.0', DELIVERY_MAX_ATTEMPTS='3',
                    DELIVERY_BACKOFF_S='30', DELIVERY_POLL_S='30')
         start = time.monotonic()
         assert site.post(LEAD, 'k-header-00001')[0] == 201
         row = wait_for(lambda: [r for r in site.rows(
             'SELECT status, attempts, last_error FROM outbox') if r[1] >= 1], timeout=3)
         assert row == [('pending', 1, 'outbound_total_deadline')], row
-        assert time.monotonic() - start < 2.5, 'header trickle bypassed total deadline'
+        assert time.monotonic() - start < 3.5, 'header trickle bypassed total deadline'   # ≈ 7 с без дедлайну
         assert site.rows('SELECT count(*) FROM leads') == [(1,)]
         assert len(seen) == 1
         assert hmac.compare_digest(seen[0][1], hmac.new(b'sec', seen[0][0], hashlib.sha256).hexdigest())
