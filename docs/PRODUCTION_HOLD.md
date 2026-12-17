@@ -24,6 +24,7 @@ python3 tools/assurance_check.py --require production --target-sha "$PROOF_SHA" 
 | B7 | Privacy notice, purpose, retention, lawful basis (Law of Ukraine 2297-VI) | Owner + lawyer | OPS-04, OPS-05 | Dated decision. No automatic deletion exists until then |
 | B8 | Public contact decision for ПЛЕЙНБУД: email supplied 21.11.2026; Telegram not supplied | Owner | WEB-06 | Email is `plainbud@gmail.com` in `config/business.json`; Telegram stays `null`. Formal release evidence remains subject to the receipt policy above |
 | B9 | Consent to Wikimedia illustration and attribution form | Owner | WEB-08 | Written decision |
+| B10 | Shelter ПМУ-10 page (`docs/UKRYTTIA.md`): the owner supplied the product passport for publication on 17.12.2026; authorship of the real-object photo (possibly the manufacturer partner) is not stated | Owner | WEB-08 | Owner's written confirmation that the photo may be published, or a replacement photo |
 | R1 | Off-device encrypted store and credentials | Owner | DB-07 | Provider receipt |
 | R2 | Restore on a separate host, with RPO and RTO thresholds adopted before the run | Owner + operator | DB-08 | `ops/restore_drill.py` on that host, with receipt and external watermark |
 | R3 | Decision to run under a system manager with a dedicated identity | Owner | NET-08 | Install `ops/systemd/system/pbt-site.service`; `sandbox_probe --manager system` on the target |

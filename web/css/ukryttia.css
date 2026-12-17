@@ -1,0 +1,56 @@
+/* Сторінка «Укриття ПМУ-10» (web/ukryttia/). Факти — лише з паспорта власника (docs/UKRYTTIA.md); стиль — тиша:
+   без капсу з розрядкою й декору, ієрархія — розміром і вагою. Кольори успадковуються від теми site.css. */
+.pmu{margin:0}
+.pmu-bar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:14px var(--gut);background:var(--r-void,#062B5C);color:#FFFFFF;font:600 16px/1.2 var(--f-b)}
+.pmu-bar a{color:inherit;text-decoration:none;padding:8px 0;min-height:24px}
+.pmu-bar__home{font:800 19px/1 var(--f-d)}
+.pmu-bar__call{text-decoration:underline;text-underline-offset:4px}
+.pmu .sec{padding-block:clamp(56px,7vw,112px)}
+.pmu h1{font:800 clamp(44px,7vw,96px)/1 var(--f-d);letter-spacing:-.02em;margin:0 0 20px}
+.pmu h1 span{display:block;font-size:.5em;margin-top:10px}
+.pmu h2{margin:0 0 clamp(24px,3vw,40px)}
+.pmu-kicker{font:500 17px/1.4 var(--f-b);margin:0 0 14px;opacity:.85}
+.pmu-hero__grid{display:grid;gap:clamp(28px,4vw,64px);align-items:center}
+@media (min-width:900px){.pmu-hero__grid{grid-template-columns:1fr 1.05fr}}
+.pmu-hero__photo{margin:0}
+.pmu-hero__photo img,.pmu-render,.pmu-wide{display:block;width:100%;height:auto;border-radius:18px}
+.pmu-hero__photo figcaption{font:400 15px/1.5 var(--f-b);margin-top:12px;opacity:.85}
+.pmu-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:28px 0 0}
+.pmu-price span{flex-basis:100%;font:500 16px/1.4 var(--f-b);opacity:.85}
+.pmu-price b{font:800 clamp(34px,4.4vw,56px)/1.05 var(--f-d)}
+.pmu-price small{font:600 17px/1 var(--f-b)}
+.pmu-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.pmu-cta--end{margin-top:clamp(28px,3.5vw,48px)}
+.pmu-facts{display:grid;gap:16px;margin:0;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.pmu-facts div{padding:22px 24px;border-radius:16px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 22%,transparent)}
+.pmu-facts dt{font:800 clamp(30px,3.4vw,44px)/1.05 var(--f-d)}
+.pmu-facts dd{margin:10px 0 0;font:400 17px/1.5 var(--f-b)}
+.pmu-facts--3{margin-top:clamp(24px,3vw,40px)}
+.pmu-note{margin:clamp(20px,2.5vw,32px) 0 0;max-width:68ch;font:400 17px/1.6 var(--f-b);opacity:.9}
+.pmu-split{display:grid;gap:clamp(24px,4vw,64px);align-items:center}
+@media (min-width:900px){.pmu-split{grid-template-columns:1fr 1fr}.pmu-split--rev>img{order:2}}
+.pmu-list{list-style:none;margin:0;padding:0;display:grid;gap:18px;font:400 18px/1.55 var(--f-b)}
+.pmu-list b{font-weight:700}
+.pmu-wide{max-width:1000px;margin-inline:auto}
+.pmu-cols{display:grid;gap:clamp(32px,5vw,80px)}
+@media (min-width:900px){.pmu-cols{grid-template-columns:1fr 1fr}}
+.pmu-check{list-style:none;margin:0;padding:0;display:grid;gap:12px;font:400 18px/1.5 var(--f-b)}
+.pmu-check li{position:relative;padding-left:30px}
+.pmu-check li::before{content:"";position:absolute;left:4px;top:.45em;width:12px;height:7px;border-left:2.5px solid var(--gold);border-bottom:2.5px solid var(--gold);transform:rotate(-45deg)}
+.pmu-total{margin:0;font:400 20px/1.2 var(--f-b)}
+.pmu-total b{font:800 clamp(44px,6.4vw,84px)/1 var(--f-d);margin-right:10px}
+.pmu-vat{margin:14px 0 0;font:400 18px/1.5 var(--f-b);opacity:.9}
+.pmu-terms{display:grid;gap:16px;margin:clamp(28px,3.5vw,48px) 0 0;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.pmu-terms div{padding:22px 24px;border-radius:16px;border:1px solid rgba(255,255,255,.28)}
+.pmu-terms dt{font:700 18px/1.3 var(--f-b)}
+.pmu-terms dd{margin:8px 0 0;font:400 17px/1.5 var(--f-b)}
+.pmu-steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.pmu-steps li{counter-increment:s;padding:22px 24px;border-radius:16px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);display:grid;gap:8px}
+.pmu-steps li::before{content:counter(s);font:800 28px/1 var(--f-d);color:var(--gold)}
+.pmu-steps b{font:700 19px/1.3 var(--f-b)}
+.pmu-steps span{font:400 17px/1.5 var(--f-b)}
+.pmu-foot{padding:32px var(--gut) 40px;background:var(--r-void,#062B5C);color:#D5DEEE;font:400 15px/1.6 var(--f-b)}
+.pmu-foot p{margin:0 0 6px;max-width:var(--wrap)}
+.pmu-foot a{color:inherit;text-underline-offset:3px;display:inline-block;padding:4px 0}
+.pmu-nowrap{white-space:nowrap}

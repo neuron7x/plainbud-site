@@ -6,7 +6,7 @@
 незмінені файли з версією не перепитуються зовсім. Посилання, які будує JS (кліпи, кадри каталогу), лишаються без
 версії — вони ревалідуються.
 
-Що версіонується: атрибути src/href/poster/srcset у web/index.html і web/404.html, що ведуть на media/, fonts/, css/ або js/
+Що версіонується: атрибути src/href/poster/srcset у web/index.html, web/404.html і web/ukryttia/index.html, що ведуть на media/, fonts/, css/ або js/
 (Ф3, 13.12: після зміни стилю чи скрипта — --write; make assets червоніє, доки версія відстала)
 (og:image у content= — ні: це слот tools/contacts_build.py); url(../fonts/…) і url(../media/…) у web/css/*.css.
 
@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / 'web'
 DIGITS = 12
-PAGES = ('index.html', '404.html')
+PAGES = ('index.html', '404.html', 'ukryttia/index.html')
 STYLES = ('css/fonts.css', 'css/site.css')
 ATTR = re.compile(r'\b(src|href|poster|srcset)="([^"]*)"')
 REF = re.compile(r'(/?(?:media|fonts|css|js)/[A-Za-z0-9._/-]+?)(?:\?v=[0-9a-f]+)?(?=[\s,"]|$)')   # аудит 13.12 Ф3: і css/, js/

@@ -1096,6 +1096,11 @@
   }
   $('#send').disabled = false;
   $('#sendQuick').disabled = false;
+  // Вхід зі сторінки «Укриття» (/ukryttia/ → /?tema=ukryttia#zapyt): тема заявки — з посилання; ручний текст не перетирається.
+  if (new URLSearchParams(location.search).get('tema') === 'ukryttia' && !subjectIsManual) {
+    beginRequest('other');
+    subject.value = 'Укриття ПМУ-10 на 10 осіб';
+  }
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {
     const t = $('#fbText').textContent; const b = $('#fbCopy');

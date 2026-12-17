@@ -3491,6 +3491,36 @@
    "note": "Сповіщення Telegram без дозволу несе телефон і тему клієнта на сторонній сервіс — суперечить політиці."
   },
   {
+   "id": "M-UKRYTTIA-invented-number",
+   "task": "UKRYTTIA-1",
+   "edits": [
+    {
+     "file": "web/ukryttia/index.html",
+     "find": "<dt>350 мм</dt>",
+     "replace": "<dt>400 мм</dt>"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_every_fact_on_the_page_is_from_the_owner_passport"
+   ],
+   "note": "Число на сторінці укриття розійшлося з паспортом власника (350 → 400 мм): тест фактів мусить почервоніти."
+  },
+  {
+   "id": "M-UKRYTTIA-prefill-gone",
+   "task": "UKRYTTIA-1",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "get('tema') === 'ukryttia'",
+     "replace": "get('tema') === 'ukryttia-off'"
+    }
+   ],
+   "oracle": [
+    "tests/test_ukryttia.py::test_order_link_from_the_page_opens_the_form_with_the_shelter_subject"
+   ],
+   "note": "Посилання «Розрахувати для майданчика» зі сторінки укриття відкриває порожню форму — тема губиться."
+  },
+  {
    "id": "M-UPTIME-new-issue-every-probe",
    "task": "OPS-ALERT",
    "edits": [
