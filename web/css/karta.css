@@ -142,3 +142,48 @@ body{display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:va
 .kt-consent{margin:0;font:400 12px/1.45 var(--f-b);color:var(--ink-2)}
 .kt-consent a{color:var(--sky);text-decoration:underline}
 .kt-consent a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ═══ Світла панель заявки — як вхід CRM (рішення власника 16.12): світле тло, кожен крок — біла картка, синій акцент.
+   Карта й шапка лишаються темними (як шапка CRM); змінюються лише змінні й поверхні панелі. Контраст ≥ 4,5:1 (axe). ═══ */
+.kt-side{--pane:#EEF2F8;--line:rgba(23,27,38,.12);--ink:#171B26;--ink-2:#4A5873;--sky:#2460B7;--accent:#2F55D4;--field:#F5F8FC;
+  background:var(--pane);color:var(--ink)}
+.kt-funnel{gap:14px}
+.kt-step{padding:16px;border-radius:14px;background:#fff;gap:12px;
+  box-shadow:0 1px 2px rgba(23,27,38,.06),0 8px 24px rgba(36,96,183,.08)}
+.kt-step legend{float:left;width:100%;margin:0 0 2px;font:700 15px/1.2 var(--f-b);color:var(--ink)}
+.kt-step legend+*{clear:both}
+.kt-step legend b{background:var(--accent);color:#fff}
+.kt-services{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kt-svc{min-height:52px;padding:11px 12px;background:var(--field);border-color:var(--line);color:var(--ink);font-size:14px;line-height:1.25}
+.kt-svc:last-child{grid-column:1/-1}
+.kt-svc:hover{border-color:var(--accent)}
+.kt-svc[aria-checked=true]{background:#E6EDFC;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#14307F}
+.kt-point{background:var(--field);border-color:var(--line);color:var(--ink)}
+.kt-point[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.kt-point__k{color:var(--sky)}
+.kt-point__v{color:var(--ink)}
+.kt-here{border-color:rgba(47,85,212,.55);color:var(--accent)}
+.kt-funnel input,.kt-funnel select{background:#fff;border-color:#C3CEDF;color:var(--ink)}
+.kt-funnel input::placeholder{color:#66718A}
+.kt-funnel input:invalid{border-color:#C3CEDF}
+.kt-svc:focus-visible,.kt-point:focus-visible,.kt-submit:focus-visible,.kt-again:focus-visible,.kt-here:focus-visible,
+.kt-funnel input:focus-visible,.kt-funnel select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kt-submit{background:linear-gradient(#2F55D4,#2546B8);color:#fff;box-shadow:0 6px 16px rgba(47,85,212,.28)}
+.kt-submit:disabled{opacity:.5}
+.kt-side #ktFunnelNote{color:var(--ink-2)}
+.kt-consent{color:var(--ink-2)}
+.kt-consent a{color:var(--sky)}
+.kt-done h2{color:var(--ink)}
+.kt-again{border-color:#C3CEDF;color:var(--ink);background:#fff}
+@media (max-width:820px){
+  .kt-grip{background:var(--pane);color:var(--ink)}
+  .kt-grip::before{background:#B5C0D3}
+  .kt-funnel{padding:12px 14px 22px}
+}
+/* Тиша замість шуму (власник 16.12: «нічого зайвого»): один гротеск без розрядки й моноширинного; без пунктиру. */
+.kt-side .kt-point__k{font:500 12px/1.2 var(--f-b);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.kt-side #ktFunnelNote{font:400 13px/1.45 var(--f-b);letter-spacing:0}
+.kt-side .kt-here{border:0;background:transparent;padding:6px 2px;text-align:left;font:600 14px/1.3 var(--f-b)}
+.kt-side .kt-here:hover{text-decoration:underline}
+.kt-side .kt-submit{font:600 16px/1 var(--f-b);letter-spacing:0}
+.kt-brand span{letter-spacing:0;text-transform:none;font:500 13px/1 var(--f-b)}
