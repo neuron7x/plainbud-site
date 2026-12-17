@@ -3391,14 +3391,14 @@
    "edits": [
     {
      "file": "server/app.py",
-     "find": "            if not rate_ok(ip, 'sigfail'):",
-     "replace": "            if False:"
+     "find": "            limited = not rate_ok(ip, 'sigfail')\n",
+     "replace": "            limited = False\n"
     }
    ],
    "oracle": [
     "tests/test_security_audit_1712.py::test_signature_guessing_is_throttled_and_a_valid_signature_is_not"
    ],
-   "note": "Перебір підпису logistics/v1 без квоти невдач — CWE-307."
+   "note": "Потік невдалих підписів logistics/v1 без обмеження — завжди 401, квоти немає (CWE-307)."
   },
   {
    "id": "M-SECRET-logged",

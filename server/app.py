@@ -846,9 +846,11 @@ class Handler(SimpleHTTPRequestHandler):
         if not _logistics_api.signed(raw, self.headers.get(_logistics_api.SIGNATURE_HEADER), secret):
             # Квота лише НЕВДАЛИХ підписів (аудит ASVS 17.12, Д1). Правильний підпис обслуговується завжди: інакше
             # чужі невдачі з тієї самої ідентичності (127.0.0.1 за тунелем) блокували б справжній CRM (рецензія PR 278).
-            if not rate_ok(ip, 'sigfail'):
+            # HMAC-SHA256 не перебрати — квота обмежує не перебір, а потік 401 одному джерелу; кожна відмова в журналі.
+            limited = not rate_ok(ip, 'sigfail')
+            log.warning('logistics refused: signature%s ip_hash=%s', ' (rate)' if limited else '', _ip_hash(ip))
+            if limited:
                 return self.send_json(429, {'ok': False, 'error': 'signature_rate'}, headers=(('Retry-After', '600'),))
-            log.warning('logistics refused: signature ip_hash=%s', _ip_hash(ip))
             return self.send_json(401, {'ok': False, 'error': 'signature'})
         try:
             body = json.loads(raw.decode('utf-8'))
