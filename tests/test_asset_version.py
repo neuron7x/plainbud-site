@@ -20,6 +20,8 @@ def _web(tmp_path):
                                     '<link rel="preload" href="fonts/b.woff2" as="font">'
                                     '<meta property="og:image" content="media/a.webp">', encoding='utf-8')
     (web / '404.html').write_text('<link rel="icon" href="/media/a.webp">', encoding='utf-8')
+    (web / 'ukryttia').mkdir()                                     # третя сторінка дерева (PR #268) — без неї --check червоний
+    (web / 'ukryttia' / 'index.html').write_text('<link rel="stylesheet" href="/css/site.css">', encoding='utf-8')
     (web / 'css' / 'fonts.css').write_text('@font-face{src:url(../fonts/b.woff2) format("woff2")}', encoding='utf-8')
     (web / 'css' / 'site.css').write_text('a{background:url("data:image/svg+xml,x")}', encoding='utf-8')
     return web
