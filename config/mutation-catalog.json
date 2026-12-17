@@ -2009,6 +2009,21 @@
    "note": "Пастка для ботів знову розтягує панель: горизонтальна прокрутка, кроки з’їжджають з карток."
   },
   {
+   "id": "M-KARTA-late-geocoder-overwrites",
+   "task": "AUDIT-1712",
+   "edits": [
+    {
+     "file": "web/js/karta.js",
+     "find": "     заявки не впливає (missing() дивиться лише на точку) — після await примітку не чіпаємо. */",
+     "replace": "     заявки не впливає (missing() дивиться лише на точку) — після await примітку не чіпаємо. */\n  updateNote();"
+    }
+   ],
+   "oracle": [
+    "tests/test_karta_page.py::test_a_late_geocoder_reply_does_not_overwrite_the_refusal"
+   ],
+   "note": "Пізня відповідь геокодера перезаписує відмову заявки на «Усе готово» (CI #279)."
+  },
+  {
    "id": "M-KARTA-norms-road-train-length",
    "task": "KARTA-NORMS",
    "edits": [

@@ -107,6 +107,7 @@ async function setPoint(role, lat, lon, name) {
   state[role] = { lat, lon, place: name || '', region: '' };
   const valEl = role === 'to' ? $('ktToVal') : $('ktFromVal');
   valEl.textContent = name || 'Визначаємо місце…';
+  updateNote();                                         // точка вже є — одразу (не після геокодера)
   try {
     const L = await api(`locate?at=${lat.toFixed(6)},${lon.toFixed(6)}`);
     const place = L.place && L.place.name, oblast = L.admin && L.admin.oblast && L.admin.oblast.name;
@@ -116,7 +117,8 @@ async function setPoint(role, lat, lon, name) {
       valEl.textContent = [name || place || 'Обрана точка', oblast].filter(Boolean).join(', ');
     }
   } catch { /* без геокодера лишаємо назву/координату; місце доповнить диспетчер */ }
-  updateNote();
+  /* CI #279: відповідь геокодера після відмови заявки перезаписувала помилку на «Усе готово». Назва місця на склад
+     заявки не впливає (missing() дивиться лише на точку) — після await примітку не чіпаємо. */
 }
 /* ── «Я тут»: місце бере сам телефон; координата лише в заявку, нікуди більше ── */
 const here = $('ktHere');

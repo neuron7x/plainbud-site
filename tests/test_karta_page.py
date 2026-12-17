@@ -375,3 +375,29 @@ def test_map_controls_speak_ukrainian_and_field_borders_reach_3_to_1(browser, sr
         assert ratio >= 3, ratio
     finally:
         c.close()
+
+
+def test_a_late_geocoder_reply_does_not_overwrite_the_refusal(browser, srv, tmp_path):
+    """CI #279 (17.12): після кліку по карті setPoint чекає геокодер і в кінці викликав updateNote(); відповідь, що
+    прийшла ПІСЛЯ відмови заявки, перезаписувала помилку на «Усе готово». Відповідь геокодера тут утримується до
+    відмови й відпускається після — детерміноване відтворення гонки."""
+    c, pg = open_map(browser, srv, tmp_path)
+    try:
+        held = []
+        pg.route('**/api/geo/locate*', lambda r: held.append(r))
+        pg.route('**/api/lead', lambda r: r.fulfill(status=429, content_type='application/json', body='{"ok":false,"error":"rate"}'))
+        _fill_min(pg)
+        pg.locator('#ktSubmit').click()
+        pg.wait_for_function("() => document.getElementById('ktSubmit').textContent === 'Залишити заявку'", timeout=20000)
+        pg.wait_for_timeout(200)
+        assert held, 'геокодер не викликано — гонку не відтворено'
+        assert 'Забагато' in pg.locator('#ktFunnelNote').inner_text()   # до відповіді геокодера відмова видна
+        for r in held:
+            r.fulfill(status=200, content_type='application/json',
+                      body='{"ok":true,"place":{"name":"Полтава"},"admin":{"oblast":{"name":"Полтавська"}}}')
+        pg.wait_for_function("() => document.getElementById('ktToVal').textContent.includes('Полтав')", timeout=10000)
+        pg.wait_for_timeout(300)
+        note = pg.locator('#ktFunnelNote').inner_text()
+        assert 'Усе готово' not in note and 'Забагато' in note, note
+    finally:
+        c.close()
