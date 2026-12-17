@@ -3536,6 +3536,36 @@
    "note": "Сповіщення Telegram без дозволу несе телефон і тему клієнта на сторонній сервіс — суперечить політиці."
   },
   {
+   "id": "M-TRACK-gold-clip-path",
+   "task": "TRACK-PERF",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ".track__goldwin .track__gold{transform:translateX(calc((1 - var(--tp,0)) * var(--tw,100vw) + var(--tx,0px)))}",
+     "replace": ".track__goldwin .track__gold{transform:translateX(calc((1 - var(--tp,0)) * var(--tw,100vw) + var(--tx,0px)));clip-path:inset(0)}"
+    }
+   ],
+   "oracle": [
+    "tests/test_crawler_track.py::test_frame_writes_stay_on_owners_and_progress_is_composited"
+   ],
+   "note": "Повернення clip-path на золото пройденого — перемальовка смуги щокадру."
+  },
+  {
+   "id": "M-TRACK-vars-on-root",
+   "task": "TRACK-PERF",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "const belt = track && track.querySelector('.track__belt')",
+     "replace": "const belt = track"
+    }
+   ],
+   "oracle": [
+    "tests/test_crawler_track.py::test_frame_writes_stay_on_owners_and_progress_is_composited"
+   ],
+   "note": "Змінні кадру знову пишуться на корінь #track — стиль усього піддерева перераховується щокадру (Ціна кадру, KINEMATICS.md)."
+  },
+  {
    "id": "M-UKRYTTIA-capacity-inflated",
    "task": "UKRYTTIA-2",
    "edits": [
