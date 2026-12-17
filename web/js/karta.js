@@ -34,7 +34,9 @@ const UNITS = { t: 'т', m3: 'м³', trip: 'рейс', hour: 'год', shift: '�
 const UNIT_ORDER = ['shift', 'hour', 't', 'm3', 'trip'];
 
 const map = new ml.Map({ container: 'ktMap', style: style(location.origin), center: [31.4, 48.9], zoom: 5.4, minZoom: 4, maxZoom: 18, hash: false, attributionControl: false,
-  maxBounds: [[18, 42.5], [44.5, 54]], dragRotate: false, pitchWithRotate: false });
+  maxBounds: [[18, 42.5], [44.5, 54]], dragRotate: false, pitchWithRotate: false,
+  locale: { 'NavigationControl.ZoomIn': 'Збільшити', 'NavigationControl.ZoomOut': 'Зменшити', 'Map.Title': 'Карта',   // SC 3.1.2
+            'Marker.Title': 'Мітка на карті', 'AttributionControl.ToggleAttribution': 'Показати джерела карти' } });
 map.touchZoomRotate.disableRotation();
 map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-left');
 map.on('styleimagemissing', e => { if (e.id === 'shield') shield(map); if (e.id.startsWith('sign')) signs(map); });
@@ -84,13 +86,18 @@ function sheet(open) {
   const side = $('ktSide');
   side.classList.toggle('is-open', open);
   $('ktGrip').setAttribute('aria-expanded', String(open));
+  /* Аудит WCAG 17.12 (SC 2.4.11): згорнута панель зсунута за екран, але її поля лишались у порядку Tab — фокус ішов
+     під край екрана. Згорнута на телефоні — inert (грип поза формою, лишається доступним). */
+  $('ktFunnel').inert = !open && phone.matches;
 }
 function pickOnMap(role) {
   setRole(role);
   if (!phone.matches) return;
   sheet(false);
   $('ktMapHint').hidden = false;
+  $('ktQ').focus();                                   // клавіатура: місце — пошуком; дотик — по карті
 }
+phone.addEventListener('change', () => { if (!phone.matches) $('ktFunnel').inert = false; });   // поворот / ширше вікно
 $('ktPointTo').addEventListener('click', () => pickOnMap('to'));
 $('ktPointFrom').addEventListener('click', () => pickOnMap('pickup'));
 
@@ -133,16 +140,17 @@ map.on('click', e => { if (!e.originalEvent.defaultPrevented) setPoint(state.rol
 /* ── пошук поселення ── */
 const q = $('ktQ'), hits = $('ktHits');
 let timer = 0, token = 0;
-const pick = p => { hits.hidden = true; q.value = p.name; map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), p.kind === 'city' ? 10.5 : 12.5) }); setPoint(state.role, p.lat, p.lon, p.name); };
+const pick = p => { hits.hidden = true; requestAnimationFrame(() => (state.role === 'pickup' ? $('ktPointFrom') : $('ktPointTo')).focus()); q.value = p.name; map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), p.kind === 'city' ? 10.5 : 12.5) }); setPoint(state.role, p.lat, p.lon, p.name); };
 const find = async () => {
   const text = q.value.trim(), my = ++token;
-  if (text.length < 2) { hits.hidden = true; return []; }
+  if (text.length < 2) { hits.hidden = true; $('ktHitsNote').textContent = ''; return []; }
   const places = await api(`search?q=${encodeURIComponent(text)}`).then(j => j.places, () => []);
   if (my !== token) return [];
   hits.replaceChildren(...(places.length ? places : [null]).map(p => { const li = el('li');
     if (!p) { li.append(el('small', '', 'Нічого не знайдено')); return li; }
-    const b = el('button'); b.type = 'button'; b.append(el('span', '', p.name), el('small', '', KIND[p.kind] || p.kind)); b.addEventListener('click', () => pick(p)); li.append(b); return li; }));
+    const b = el('button'); b.type = 'button'; b.append(el('span', '', p.name), ' ', el('small', '', KIND[p.kind] || p.kind)); b.addEventListener('click', () => pick(p)); li.append(b); return li; }));
   hits.hidden = false;
+  $('ktHitsNote').textContent = places.length ? `Знайдено: ${places.length}. Tab — до списку.` : 'Нічого не знайдено.';   // SC 4.1.3
   return places;
 };
 q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(find, 220); });
@@ -170,10 +178,11 @@ function missing() {
 }
 function updateNote() {
   const m = missing();
+  $('ktFunnelNote').classList.remove('is-error');
   $('ktFunnelNote').textContent = m.length ? `Лишилось: ${m.join(', ')}.` : 'Усе готово — натисніть «Залишити заявку».';
   $('ktSubmit').disabled = m.length > 0;
 }
-$('ktPhone').addEventListener('input', updateNote);
+$('ktPhone').addEventListener('input', () => { $('ktPhone').removeAttribute('aria-invalid'); updateNote(); });
 $('ktQty').addEventListener('input', updateNote);
 $('ktUnit').addEventListener('change', updateNote);
 updateNote();
@@ -206,16 +215,31 @@ form.addEventListener('submit', async e => {
   const btn = $('ktSubmit'); btn.disabled = true; btn.textContent = 'Надсилаю…';
   const body = JSON.stringify(LEADS_V1 ? v1Payload() : oldPayload());
   const controller = new AbortController(); const deadline = setTimeout(() => controller.abort(), 15000);
+  /* Аудит WCAG 17.12 (критично, SC 3.3.1/4.1.3): finally викликав updateNote() і в тому ж такті перезаписував текст
+     помилки на «Усе готово» — людина бачила успіх там, де заявку НЕ прийнято. Тепер текст помилки лишається, фокус
+     повертається на кнопку (а для 422 — на поле, яке сервер назвав), поле позначене aria-invalid. */
+  let failed = '', bad = /** @type {HTMLElement|null} */ (null);
   try {
     const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': uuid() }, body, signal: controller.signal });
     const j = await r.json().catch(() => ({}));
     if (r.status === 201 && j && j.ok === true) {
       form.hidden = true; const done = $('ktDone'); done.hidden = false; done.focus();
-    } else if (r.status === 429) { note.textContent = j.message || 'Забагато запитів. Спробуйте за 10 хв або зателефонуйте.'; }
-    else if (r.status === 422) { note.textContent = 'Перевірте телефон і спробуйте ще раз.'; }
-    else { note.textContent = 'Сервер не прийняв заявку. Спробуйте ще раз або зателефонуйте.'; }
-  } catch { note.textContent = 'Немає з’єднання. Зателефонуйте нам — номер на головній сторінці.'; }
-  finally { clearTimeout(deadline); btn.textContent = 'Залишити заявку'; updateNote(); }
+    } else if (r.status === 429) { failed = j.message || 'Забагато запитів. Спробуйте за 10 хв або зателефонуйте.'; }
+    else if (r.status === 422) {
+      const f = (j && j.fields) || {};
+      failed = f.contact ? `Телефон: ${f.contact}` : 'Перевірте телефон і спробуйте ще раз.';
+      bad = $('ktPhone'); bad.setAttribute('aria-invalid', 'true');
+    }
+    else { failed = 'Сервер не прийняв заявку. Спробуйте ще раз або зателефонуйте.'; }
+  } catch { failed = 'Немає з’єднання. Зателефонуйте нам — номер на головній сторінці.'; }
+  finally {
+    clearTimeout(deadline); btn.textContent = 'Залишити заявку';
+    if (failed) {
+      note.textContent = failed; note.classList.add('is-error');
+      btn.disabled = missing().length > 0;
+      (bad || btn).focus();
+    } else if (form.hidden === false) updateNote();
+  }
 });
 function resetFunnel() {   // спільний пристрій: нова заявка не має підставити точку/телефон попереднього клієнта
   state.service = null; state.to = null; state.pickup = null; state.role = 'to';
