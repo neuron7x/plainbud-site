@@ -14,18 +14,19 @@
 <body>
 <header class="kt-top">
   <a class="kt-back" href="../">← На сайт</a>
-  <a class="kt-brand" href="../">ПЛЕЙНБУД<span>заявка</span></a>
+  <a class="kt-brand" href="../">ПЛЕЙНБУД <span>заявка</span></a>
   <form class="kt-search" id="ktSearch" role="search" autocomplete="off">
     <label class="kt-vh" for="ktQ">Пошук населеного пункту</label>
-    <input id="ktQ" name="q" type="search" placeholder="Місто або село" minlength="2" maxlength="60" enterkeyhint="search">
+    <input id="ktQ" name="q" type="search" placeholder="Місто або село" minlength="2" maxlength="60" enterkeyhint="search" aria-controls="ktHits">
     <ul class="kt-hits" id="ktHits" hidden></ul>
+    <p class="kt-vh" id="ktHitsNote" role="status"></p>
   </form>
 </header>
 <main class="kt-main">
   <h1 class="kt-vh">Заявка на карті: послуга, місце й телефон</h1>
   <div class="kt-mapwrap"><div class="kt-map" id="ktMap" role="application" aria-label="Карта України: торкніться місця, куди потрібна техніка чи матеріали"></div>
     <div class="kt-scale" id="ktScale" aria-hidden="true"><span></span><b></b></div>
-    <p class="kt-maphint" id="ktMapHint" role="status" hidden>Торкніться місця на карті</p>
+    <p class="kt-maphint" id="ktMapHint" role="status" hidden>Торкніться місця на карті або знайдіть місто в пошуку</p>
     <p class="kt-attr" id="ktAttr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">учасники OpenStreetMap</a>, ODbL</p></div>
   <aside class="kt-side is-open" id="ktSide">
     <button class="kt-grip" id="ktGrip" type="button" aria-expanded="true" aria-controls="ktFunnel">
@@ -66,10 +67,10 @@
       <fieldset class="kt-step" id="ktStepWho">
         <legend><b>4</b> Телефон</legend>
         <label class="kt-vh" for="ktPhone">Номер телефону</label>
-        <input id="ktPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0XX XXX XX XX" maxlength="40">
+        <input id="ktPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0XX XXX XX XX" maxlength="40" aria-describedby="ktFunnelNote">
       </fieldset>
 
-      <p class="kt-fnote" id="ktFunnelNote">Лишилось: оберіть послугу, вкажіть місце на карті, залиште телефон.</p>
+      <p class="kt-fnote" aria-live="polite" id="ktFunnelNote">Лишилось: оберіть послугу, вкажіть місце на карті, залиште телефон.</p>
       <button class="kt-submit" id="ktSubmit" type="submit" disabled>Залишити заявку</button>
       <p class="kt-consent">Телефон і точку використовуємо лише для відповіді на заявку — <a href="../privacy/">Політика конфіденційності</a>.</p>
     </form>
