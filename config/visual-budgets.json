@@ -12,6 +12,7 @@
     {"glob": "cine/*-w.mp4", "min_count": 6, "max_bytes": 4000000},
     {"glob": "cine/*-m.mp4", "min_count": 6, "max_bytes": 4000000},
     {"glob": "park/*.webp", "min_count": 32, "max_bytes": 150000},
-    {"glob": "mat/*.webp", "min_count": 16, "max_bytes": 250000}
+    {"glob": "mat/*.webp", "min_count": 16, "max_bytes": 250000},
+    {"glob": "ukryttia/*.webp", "min_count": 8, "max_bytes": 120000}
   ]
 }
