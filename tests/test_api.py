@@ -273,10 +273,14 @@ def test_static_gzip_uses_maximum_level_for_the_critical_path(server):
     17.12 рівень 9 дав 31 040 Б проти 31 039 Б у -8 (CI #269), хоча сервер стискав правильно. Виграш проти рівня 6 —
     строго менше, окремою перевіркою."""
     import gzip
+    import hashlib
     for path in ('/css/site.css', '/js/site.js', '/'):
         code, h, body = _get(server['base'], path, {'Accept-Encoding': 'gzip'})
         raw = gzip.decompress(body)
-        assert code == 200 and body == gzip.compress(raw, 9, mtime=0), (path, len(body))
+        want = gzip.compress(raw, 9, mtime=0)
+        # Порівняння відбитків, не байтів: на падінні pytest будує difflib-різницю двох ~41 КБ послідовностей — у CI
+        # понад 3 хв (main 5f0d4dd, M-GZIP-level-6: стек faulthandler у difflib._fancy_replace), мутант ставав TIMEOUT.
+        assert code == 200 and hashlib.sha256(body).hexdigest() == hashlib.sha256(want).hexdigest(), (path, len(body), len(want))
         assert len(body) < len(gzip.compress(raw, 6, mtime=0)), (path, len(body))
 
 
