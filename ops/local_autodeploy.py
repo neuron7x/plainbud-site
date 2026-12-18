@@ -55,6 +55,9 @@ REQUIRED = frozenset({
     'Independent visual proofs → 2 themes × 6 viewports → SHA-256',
 })
 OK = {'success', 'skipped', 'neutral'}
+# Перевірки ЖИВОГО сайту за розкладом (не коду): GitHub чіпляє їхній run до HEAD main. Сайт лежить → червоний probe на SHA
+# виправлення → ворота «red» → виправлення ніколи не викотиться, сайт лежить далі (аудит 18.12). Стан коду вони не описують.
+MONITORS = frozenset({'Public /api/health and home page answer'})
 HEALTH_WAIT_S = 45
 # Ops-аудит 18.12: збої, що досі давали код 0 щотакту (протухлий токен gh, мережа) і «pending» без кінця (ім'я
 # обов'язкової перевірки змінилось, а REQUIRED береться з живої, старої копії) — тепер, якщо тривають, код 1
@@ -97,7 +100,9 @@ def run(cmd, cwd=None, timeout=120):
 
 
 def gate(runs):
-    """check-runs → 'green' | 'pending' | 'red'. Немає якоїсь обов'язкової за іменем — 'pending' (CI ще не дійшов)."""
+    """check-runs → 'green' | 'pending' | 'red'. Немає якоїсь обов'язкової за іменем — 'pending' (CI ще не дійшов).
+    Проби живого сайту (MONITORS) не рахуються: вони про сайт, що працює зараз, а не про цей SHA."""
+    runs = [r for r in runs if r.get('name') not in MONITORS]
     if any(r.get('status') != 'completed' for r in runs):
         return 'pending'
     if not all(r.get('conclusion') in OK for r in runs):

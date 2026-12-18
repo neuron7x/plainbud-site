@@ -635,3 +635,25 @@ def test_activation_interrupted_twice_rolls_back_instead_of_restarting_forever(l
             pass
     assert calls.count(target) == 1, calls                    # одна повторна спроба, далі — відкат
     assert git(checkout, 'rev-parse', 'HEAD') == head and (state / 'failed').read_text().strip() == target
+
+
+def test_a_red_probe_of_the_live_site_does_not_block_the_fix_for_it():
+    """Аудит 18.12: uptime.yml за розкладом чіпляє run до HEAD main. Сайт лежить → червоний probe на SHA виправлення →
+    ворота «red» → виправлення не викочується ніколи. Проба живого сайту — не перевірка коду."""
+    probe = {'status': 'completed', 'conclusion': 'failure', 'name': 'Public /api/health and home page answer'}
+    assert D.gate(GREEN + [probe]) == 'green'
+    assert D.gate(GREEN + [{**probe, 'status': 'in_progress', 'conclusion': None}]) == 'green'
+    assert D.gate(GREEN + [{**probe, 'name': 'Provider ZIP → exact SHA → independent proof → engineering gate'}]) == 'red'
+
+
+def test_every_monitor_name_is_a_real_scheduled_job_that_never_runs_on_push():
+    import re
+    from pathlib import Path
+    assert getattr(D, 'MONITORS', None), 'немає переліку проб живого сайту'
+    found = {}
+    for wf in (Path(__file__).resolve().parents[1] / '.github' / 'workflows').glob('*.yml'):
+        text = wf.read_text(encoding='utf-8')
+        for m in re.finditer(r"(?m)^    name: (.+)$", text):
+            found[m.group(1).strip()] = (re.search(r'(?m)^  schedule:', text) is not None,
+                                         re.search(r'(?m)^  (push|pull_request):', text) is not None)
+    assert {n: found.get(n) for n in D.MONITORS} == {n: (True, False) for n in D.MONITORS}
