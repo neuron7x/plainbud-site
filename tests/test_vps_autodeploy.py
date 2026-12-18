@@ -3,6 +3,7 @@
 Ворота — ті самі, що ops/local_autodeploy.py (gate + REQUIRED); без згоди власника (PBT_AUTODEPLOY=green-main) — нуль дій;
 SHA, що вже падав на хості, вдруге не пробуємо (щоб не крутити відкат щоп'ять хвилин)."""
 import importlib.util
+import json
 from pathlib import Path
 import sys
 
@@ -38,7 +39,7 @@ class Host:
 
 def _runs(conclusion='success', status='completed', drop=0):
     names = _required()[drop:]
-    return [{'name': n, 'status': status, 'conclusion': conclusion} for n in names]
+    return [{'name': n, 'status': status, 'conclusion': conclusion, 'app': 'github-actions'} for n in names]
 
 
 def _follow(mod, monkeypatch, host, facts, runs):
@@ -77,3 +78,35 @@ def test_autodeploy_unit_is_installed_confined_and_on_a_timer():
     unit = (ROOT / 'ops/systemd/system/pbt-site-autodeploy.service').read_text(encoding='utf-8')
     assert 'deploy.py follow' in unit and 'CapabilityBoundingSet=\n' in unit and 'ProtectSystem=strict' in unit
     assert 'UMask=0077' not in unit                 # реліз мусить лишатися читабельним для DynamicUser-сервісу
+
+
+def test_the_vps_check_runs_keep_the_app_so_the_shared_gate_can_go_green(monkeypatch):
+    """Gate PR 295: ворота зараховують зелене лише від github-actions, а github_check_runs відкидав поле app — VPS-деплой
+    ніколи б не побачив green (вічне «CI pending»)."""
+    mod = _deploy()
+    body = json.dumps({'check_runs': [{'name': n, 'status': 'completed', 'conclusion': 'success',
+                                        'app': {'slug': 'github-actions'}} for n in _required()]}).encode()
+
+    class Resp:
+        status = 200
+
+        def read(self, *a):
+            return body
+
+    class Conn:
+        def __init__(self, *a, **k):
+            pass
+
+        def request(self, *a, **k):
+            pass
+
+        def getresponse(self):
+            return Resp()
+
+        def close(self):
+            pass
+    monkeypatch.setattr(mod.http.client, 'HTTPSConnection', Conn)
+    sys.path.insert(0, str(ROOT / 'ops'))
+    from local_autodeploy import gate
+    runs = mod.github_check_runs(GREEN)
+    assert {r.get('app') for r in runs} == {'github-actions'} and gate(runs) == 'green'

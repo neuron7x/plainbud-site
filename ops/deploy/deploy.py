@@ -433,7 +433,9 @@ def github_check_runs(sha):
         r = conn.getresponse()
         if r.status != 200:
             raise Refusal(f'GitHub API: HTTP {r.status}')
-        return [{k: run.get(k) for k in ('status', 'conclusion', 'name')} for run in json.load(r)['check_runs']]
+        # Автор run потрібен воротам: зелене зараховується лише від GitHub Actions (ops/local_autodeploy.py ACTIONS_APP).
+        return [{**{k: run.get(k) for k in ('status', 'conclusion', 'name')}, 'app': (run.get('app') or {}).get('slug')}
+                for run in json.load(r)['check_runs']]
     finally:
         conn.close()
 
