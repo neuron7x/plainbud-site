@@ -4954,6 +4954,21 @@
    "note": "Квитанцію new:false на досиланні не прийнято — заявка без квитанції шлеться щодня вічно (рецензія PR 284, п.1)."
   },
   {
+   "id": "M-REGIONS-empty-dir-left",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/regions_build.py",
+     "find": "            (root / rel).parent.rmdir()                      # прибрана область — без порожньої теки (інакше лістинг теки)",
+     "replace": "            pass"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_a_removed_region_leaves_no_page_and_no_empty_directory"
+   ],
+   "note": "Прибрана область лишає порожню теку — сервер віддає лістинг каталогу."
+  },
+  {
    "id": "M-REGIONS-indexed-without-works",
    "task": "AUDIT-1218",
    "edits": [
