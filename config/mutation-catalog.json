@@ -3705,6 +3705,66 @@
    ]
   },
   {
+   "id": "M-OFFSITE-any-remote-type",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "    if remote_type != 'crypt':",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_only_an_encrypted_remote_is_accepted"
+   ],
+   "note": "Дані клієнтів ідуть у незашифроване сховище."
+  },
+  {
+   "id": "M-OFFSITE-no-integrity",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "        if c.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_a_truncated_upload_or_a_corrupt_snapshot_fails_loudly"
+   ],
+   "note": "Пошкоджений знімок відправляється як копія."
+  },
+  {
+   "id": "M-OFFSITE-no-size-check",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "    if got != snap.stat().st_size:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_a_truncated_upload_or_a_corrupt_snapshot_fails_loudly"
+   ],
+   "note": "Обрізана копія вважається успішною."
+  },
+  {
+   "id": "M-OFFSITE-rotates-foreign",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "    ours = sorted(n for n in listed if SNAPSHOT.fullmatch(n))",
+     "replace": "    ours = sorted(listed)"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_the_newest_whole_snapshot_goes_to_the_encrypted_store_and_only_ours_are_rotated"
+   ],
+   "note": "Ротація видаляє чужі файли у сховищі."
+  },
+  {
    "id": "M-OPS-01-heartbeat-is-healthy",
    "task": "OPS-01",
    "edits": [
@@ -4692,6 +4752,81 @@
     "--test",
     "tests/quote_engine.test.cjs"
    ]
+  },
+  {
+   "id": "M-R2-no-content-check",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/media_publish.py",
+     "find": "        if status != 200 or hashlib.sha256(body).hexdigest() != hashlib.sha256(f.read_bytes()).hexdigest():",
+     "replace": "        if status != 200:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_publish.py::test_a_wrong_byte_in_the_store_stops_the_switch"
+   ],
+   "note": "Зіпсований файл у R2 не помічається."
+  },
+  {
+   "id": "M-R2-no-range-check",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/media_publish.py",
+     "find": "        if status != 206 or len(body) != 1:",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_publish.py::test_a_store_without_range_requests_stops_the_switch"
+   ],
+   "note": "Сховище без Range — відео не перемотується, а перемикання відбувається."
+  },
+  {
+   "id": "M-R2-set-any-shape",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if 'set' in data and data['set'] is not None and not (isinstance(data['set'], str) and re.fullmatch(r'[0-9a-f]{16}', data['set'])):",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_the_published_set_is_bound_to_an_origin_and_has_the_exact_hash_shape"
+   ],
+   "note": "set будь-якого вигляду приймається."
+  },
+  {
+   "id": "M-R2-stale-set-accepted",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if published != current:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_clips_changed_after_publication_turn_the_build_red_until_republished"
+   ],
+   "note": "Кліпи змінено після публікації — сторінка просить відсутній у сховищі префікс."
+  },
+  {
+   "id": "M-R2-validate-after-upload",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/media_publish.py",
+     "find": "    media_origin.validate(root, {'origin': origin})          # піддомен власного домену — ДО вивантаження ~100 МБ",
+     "replace": "    pass"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_publish.py::test_an_origin_outside_the_own_domain_is_refused_and_the_config_kept"
+   ],
+   "note": "Чужий origin перевіряється лише після вивантаження всього набору."
   },
   {
    "id": "M-RATE-net48-commit-not-charged",

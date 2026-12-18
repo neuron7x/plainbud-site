@@ -9,8 +9,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "pbt-site.service"
-SERVICES = [SITE, "pbt-site-health.service", "plainbud-site-backup.service", "plainbud-site-autodeploy.service", "plainbud-geo.service", "plainbud-outbox-health.service", "plainbud-site-retention.service", "plainbud-public-probe.service"]
-TIMERS = ["pbt-site-health.timer", "plainbud-site-backup.timer", "plainbud-site-autodeploy.timer", "plainbud-outbox-health.timer", "plainbud-site-retention.timer", "plainbud-public-probe.timer"]
+SERVICES = [SITE, "pbt-site-health.service", "plainbud-site-backup.service", "plainbud-site-autodeploy.service", "plainbud-geo.service", "plainbud-outbox-health.service", "plainbud-site-retention.service", "plainbud-public-probe.service",
+            "plainbud-tunnel.service", "plainbud-site-offsite.service"]
+TIMERS = ["pbt-site-health.timer", "plainbud-site-backup.timer", "plainbud-site-autodeploy.timer", "plainbud-outbox-health.timer", "plainbud-site-retention.timer", "plainbud-public-probe.timer", "plainbud-site-offsite.timer"]
 TEMPLATES = ["plainbud-alert@.service", "plainbud-alert-replay.service"]                     # OnFailure= наглядів (ops-аудит 18.12)
 DROPIN = f"{SITE}.d"
 

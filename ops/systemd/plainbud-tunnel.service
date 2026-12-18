@@ -1,0 +1,22 @@
+# ПЛЕЙНБУД: постійний тунель Cloudflare для власного домену → сайт 127.0.0.1:4180 (замість quick tunnel з адресою, що
+# змінюється при кожному перезапуску). Тунель і маршрут «домен → http://127.0.0.1:4180» створює власник у панелі Cloudflare
+# (Zero Trust → Networks → Tunnels); токен — у ~/.config/plainbud-site/tunnel.env (TUNNEL_TOKEN=…, 0600), ніколи в репо.
+# Без файла токена юніт пропускається (Condition), а не падає. --protocol http2: QUIC 18.12 мовчки відмовив на ~11 год.
+[Unit]
+Description=ПЛЕЙНБУД: постійний тунель Cloudflare (домен → 127.0.0.1:4180)
+OnFailure=plainbud-alert@%n.service
+After=network-online.target pbt-site.service
+Wants=network-online.target
+ConditionPathExists=%h/.config/plainbud-site/tunnel.env
+
+[Service]
+Type=simple
+WorkingDirectory=%h/plainbud-site
+EnvironmentFile=%h/.config/plainbud-site/tunnel.env
+ExecStart=%h/bin/cloudflared tunnel --no-autoupdate --protocol http2 run
+Restart=always
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target
