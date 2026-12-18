@@ -4694,6 +4694,21 @@
    "note": "Сховище без Range — відео не перемотується, а перемикання відбувається."
   },
   {
+   "id": "M-R2-set-any-shape",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if 'set' in data and data['set'] is not None and not (isinstance(data['set'], str) and re.fullmatch(r'[0-9a-f]{16}', data['set'])):",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_the_published_set_is_bound_to_an_origin_and_has_the_exact_hash_shape"
+   ],
+   "note": "set будь-якого вигляду приймається."
+  },
+  {
    "id": "M-R2-stale-set-accepted",
    "task": "AUDIT-1218",
    "edits": [
