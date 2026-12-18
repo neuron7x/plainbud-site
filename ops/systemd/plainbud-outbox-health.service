@@ -5,6 +5,8 @@
 # це лише сигнал «тиша в каналі заявок» (інакше падіння доставки було б непомітним).
 [Unit]
 Description=ПЛЕЙНБУД outbox (lead delivery) health
+# Збій нагляду → тривога власнику (ops/local_alert.py: стіл, журнал тривог, Telegram якщо є) — ops-аудит 18.12
+OnFailure=plainbud-alert@%n.service
 
 [Service]
 Type=oneshot

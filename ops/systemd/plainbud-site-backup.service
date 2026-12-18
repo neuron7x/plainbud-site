@@ -1,6 +1,8 @@
 # ПЛЕЙНБУД: онлайн-бекап SQLite заявок + integrity_check + ротація (14)
 [Unit]
 Description=ПЛЕЙНБУД leads DB backup
+# Збій нагляду → тривога власнику (ops/local_alert.py: стіл, журнал тривог, Telegram якщо є) — ops-аудит 18.12
+OnFailure=plainbud-alert@%n.service
 
 [Service]
 Type=oneshot

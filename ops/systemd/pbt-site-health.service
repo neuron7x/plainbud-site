@@ -1,7 +1,11 @@
 # Сторож: /api/health (БД читається/пишеться, є місце), три спроби по 5 с. Перезапуск сервісу — лише на код 1 (мовчить
 # або зламана база в усіх спробах); код 2 (немає місця на диску) перезапуском не лікується — юніт лишається failed.
+# Після перезапуску — теж exit 1 (ops-аудит 18.12): раніше exec restart давав юніту код 0, і сайт, що висне щохвилини,
+# виглядав як success; тепер OnFailure= дає тривогу (не частіше разу на годину).
 [Unit]
 Description=ПЛЕЙНБУД health watchdog
+# Збій нагляду → тривога власнику (ops/local_alert.py: стіл, журнал тривог, Telegram якщо є) — ops-аудит 18.12
+OnFailure=plainbud-alert@%n.service
 # PBT CRM power guard writes this durable marker before stopping the site.
 # A scheduled health probe must not interpret that deliberate stop as a crash
 # and restart the site while the machine is preserving battery.
@@ -16,4 +20,4 @@ Environment=UNITS_DRIFT_GRACE_S=3600
 # карта відповідала 503 без кінця. Щохвилинний такт здоров'я піднімає й рушій. start ідемпотентний; власні умови юніта
 # рушія (немає даних, стоїть маркер сторожа) його не пускають; «-» — збій старту рушія не валить перевірку сайту.
 ExecStartPre=-/usr/bin/systemctl --user start --no-block plainbud-geo.service
-ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || exec /usr/bin/systemctl --user restart pbt-site.service; exit $rc'
+ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || { /usr/bin/systemctl --user restart pbt-site.service; exit 1; }; exit $rc'

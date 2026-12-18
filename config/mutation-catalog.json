@@ -3311,6 +3311,111 @@
    "note": "Збій запису current — прийняття HEAD перезапускає сайт щотакту (Т1)."
   },
   {
+   "id": "M-OPS-alert-desktop-always-shown",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    return out.returncode == 0",
+     "replace": "    return True"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_desktop_failure_from_notify_send_is_unavailable_not_shown"
+   ],
+   "note": "notify-send без сесії (екран входу) рахується як показане — пауза на годину і тиша."
+  },
+  {
+   "id": "M-OPS-alert-future-mark-mutes",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        quiet = 0 <= age < QUIET_S",
+     "replace": "        quiet = age < QUIET_S"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_a_mark_from_the_future_does_not_mute"
+   ],
+   "note": "Мітка з майбутнього (відкат годинника) глушить тривоги бекапу/retention на добу."
+  },
+  {
+   "id": "M-OPS-alert-health-code-ignored",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    return BY_CODE.get(unit, {}).get(code) or WHAT.get(unit, 'збій юніта')",
+     "replace": "    return WHAT.get(unit, 'збій юніта')"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_health_exit_3_names_missing_units_not_a_broken_site"
+   ],
+   "note": "Exit 3 сторожа (юніти не встановлені) показується як збій сайту — власник шукає не те."
+  },
+  {
+   "id": "M-OPS-alert-main-drops-code",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    rec = step(a.unit, a.state, code=exit_code(a.unit))",
+     "replace": "    rec = step(a.unit, a.state)"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_end_to_end_the_exit_code_reaches_the_desktop_text"
+   ],
+   "note": "Код виходу не доходить до тексту — власник бачить загальне «збій» замість причини."
+  },
+  {
+   "id": "M-OPS-alert-no-quiet",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        quiet = 0 <= age < QUIET_S",
+     "replace": "        quiet = False"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_alert_is_logged_shown_once_per_hour_and_carries_only_the_unit"
+   ],
+   "note": "Сторож здоров'я падає щохвилини — критичне сповіщення щохвилини, власник вимикає сповіщення взагалі."
+  },
+  {
+   "id": "M-OPS-alert-signal-as-exit",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        if props.get('ExecMainCode') != '1' or not props.get('ExecMainStatus', '').isdigit():",
+     "replace": "        if not props.get('ExecMainStatus', '').isdigit():"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_exit_code_is_read_from_the_failed_unit"
+   ],
+   "note": "SIGINT (статус 2) читається як exit 2 — «немає місця на диску» хибно."
+  },
+  {
+   "id": "M-OPS-alert-telegram-systemexit-escapes",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    except (Exception, SystemExit) as e:  # noqa: BLE001",
+     "replace": "    except Exception as e:  # noqa: BLE001"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_telegram_http_error_still_logs"
+   ],
+   "note": "HTTP 500 від Telegram обриває такт — журнал тривог не пишеться."
+  },
+  {
    "id": "M-OPS-autodeploy-corrupt-marker-activates",
    "task": "OPS-AUDIT-1812",
    "edits": [
@@ -3538,6 +3643,21 @@
    "note": "ENOSPC на записі стану зупиняє відкат — поганий SHA лишається наживо (Н3)."
   },
   {
+   "id": "M-OPS-backup-no-onfailure",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/systemd/plainbud-site-backup.service",
+     "find": "OnFailure=plainbud-alert@%n.service",
+     "replace": "Documentation=man:systemd.unit(5)"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_every_watch_unit_raises_the_alert_on_failure"
+   ],
+   "note": "Бекап, що падає, знову видно лише в systemctl --user --failed."
+  },
+  {
    "id": "M-OPS-geo-left-down-after-guard",
    "task": "OPS-HEALTH",
    "edits": [
@@ -3596,6 +3716,21 @@
     "tests/test_health_watchdog.py::test_a_passing_blip_does_not_ask_for_a_restart"
    ],
    "note": "Одна невдала проба здоров'я вирішує перезапуск: сторож підсилює коротке перевантаження (аудит 12.12)."
+  },
+  {
+   "id": "M-OPS-health-restart-masks-failure",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/systemd/pbt-site-health.service",
+     "find": "restart pbt-site.service; exit 1; }",
+     "replace": "restart pbt-site.service; exit 0; }"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_health_restart_still_fails_the_unit"
+   ],
+   "note": "Перезапуск сторожем знову маскує збій кодом 0 — сайт, що висне щохвилини, виглядає здоровим."
   },
   {
    "id": "M-OPS-health-restarts-on-full-disk",

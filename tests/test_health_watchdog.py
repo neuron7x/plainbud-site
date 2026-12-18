@@ -65,7 +65,8 @@ def test_no_free_disk_is_reported_but_never_restarted():
 
 def test_units_restart_only_on_the_restart_code():
     user = (ROOT / 'ops' / 'systemd' / 'pbt-site-health.service').read_text(encoding='utf-8')
-    assert "ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || exec /usr/bin/systemctl --user restart pbt-site.service; exit $rc'" in user
+    # ops-аудит 18.12: після перезапуску — exit 1 (OnFailure= → тривога), а не код restart (0), що маскував збій
+    assert "ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || { /usr/bin/systemctl --user restart pbt-site.service; exit 1; }; exit $rc'" in user
     assert 'ops/health.py ||' not in user                             # «будь-який ненульовий код → перезапуск» більше немає
     system = (ROOT / 'ops' / 'systemd' / 'system' / 'pbt-site-health.service').read_text(encoding='utf-8')
     assert 'ExecStart=/usr/bin/python3 ops/health.py\nSuccessExitStatus=2\n' in system and 'OnFailure=pbt-site-restart.service' in system
