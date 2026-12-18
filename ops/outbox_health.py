@@ -56,6 +56,12 @@ def _snapshot(path, now, *, include_acknowledged):
         delivered = db.execute("SELECT count(*) FROM outbox WHERE status='delivered'").fetchone()[0]
         invalid_status = db.execute("SELECT count(*) FROM outbox WHERE status NOT IN ('pending','failed','delivered')").fetchone()[0]
         orphan = db.execute("SELECT count(*) FROM outbox o LEFT JOIN leads l ON l.id=o.lead_id WHERE l.id IS NULL").fetchone()[0]
+        # Ops-аудит 18.12: заявка, прийнята без налаштованого вебхука (env-файл зник, секрету нема), не має рядка 'webhook'
+        # зовсім — ні pending, ні failed її не бачать, а клієнт отримав 201. Повтори цього не виправлять: потрібна людина.
+        has_channel = any(r[1] == 'channel' for r in db.execute('PRAGMA table_info(outbox)'))
+        unrouted = (db.execute("SELECT count(*) FROM leads l WHERE NOT EXISTS "
+                               "(SELECT 1 FROM outbox o WHERE o.lead_id=l.id AND o.channel='webhook')").fetchone()[0]
+                    if has_channel else None)                       # схема без каналів — невідомо, не «нуль»
         has_worker_table = db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='runtime_heartbeat'").fetchone()
         worker_at = (db.execute(
@@ -84,6 +90,7 @@ def _snapshot(path, now, *, include_acknowledged):
         db.execute('ROLLBACK')
         return {'pending': pending, 'due': due, 'failed': failed, 'delivered': delivered,
                 'unknown_status_rows': invalid_status, 'orphan_outbox_rows': orphan,
+                'leads_without_webhook': unrouted,
                 'oldest_pending_age_s': age,
                 'worker_heartbeat_age_s': _age(now, worker_at[0])
                 if worker_at else None}, acknowledged
@@ -109,6 +116,8 @@ def main(argv=None):
                    help='operator-selected upper bound for permanently failed rows (default 0)')
     p.add_argument('--max-worker-idle-s', type=float, default=None,
                    help='optional explicit policy for observed delivery thread activity')
+    p.add_argument('--require-webhook', action='store_true',
+                   help='every lead must have a CRM webhook outbox row; a lead without one is degraded at once')
     a = p.parse_args(argv)
     if (not math.isfinite(a.max_pending_age_s) or a.max_pending_age_s <= 0 or a.max_failed < 0
             or (a.max_worker_idle_s is not None and
@@ -125,6 +134,10 @@ def main(argv=None):
     if report['unknown_status_rows'] or report['orphan_outbox_rows']:
         print(json.dumps({'ok': False, 'status': 'unknown', 'reason': 'outbox_integrity', **_display(report)}, sort_keys=True))
         return 2
+    if a.require_webhook and report['leads_without_webhook'] is None:
+        print(json.dumps({'ok': False, 'status': 'unknown', 'reason': 'webhook_routing_unavailable',
+                          **_display(report)}, sort_keys=True))
+        return 2
     if a.max_worker_idle_s is not None and report['worker_heartbeat_age_s'] is None:
         print(json.dumps({'ok': False, 'status': 'unknown', 'reason': 'worker_liveness_unavailable',
                           **_display(report)}, sort_keys=True))
@@ -133,7 +146,8 @@ def main(argv=None):
     overfailed = report['failed'] > a.max_failed
     stale_worker = (a.max_worker_idle_s is not None and
                     report['worker_heartbeat_age_s'] > a.max_worker_idle_s)
-    ok = not stale and not overfailed and not stale_worker
+    unrouted = a.require_webhook and report['leads_without_webhook'] > 0
+    ok = not stale and not overfailed and not stale_worker and not unrouted
     worker_state = ('not_measured' if a.max_worker_idle_s is None else
                     'stale' if stale_worker else 'recent')
     state = ('degraded' if not ok else
@@ -142,6 +156,7 @@ def main(argv=None):
                       'worker_liveness': worker_state, 'production_slo': 'not_verified',
                       'delivered_evidence': 'transport_2xx_only', 'receiver_persistence': 'not_verified',
                       'max_pending_age_s': a.max_pending_age_s, 'max_failed': a.max_failed,
+                      'webhook_required': a.require_webhook,
                       **_display(report)}, sort_keys=True))
     return 0 if ok else 1
 

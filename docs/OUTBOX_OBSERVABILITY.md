@@ -10,6 +10,11 @@ A local, read-only operator CLI now exposes aggregate SQLite outbox state:
 python3 ops/outbox_health.py --db data/leads.db --max-pending-age-s 600 --max-failed 0
 ```
 
+`--require-webhook` (used by both installed units) also fails the check when any lead has no `webhook` outbox
+row at all — the case where the webhook env file or secret disappeared and the lead was accepted as
+`outbox=local` (ops audit 18.12). `leads_without_webhook` is always reported; with this flag it is policy.
+A schema without `outbox.channel` is `unknown` (exit 2), not healthy.
+
 **600 seconds is an example supplied by the operator, NOT an adopted production
 SLO.** The maximum acceptable delivery age must be chosen and documented before
 measuring a production service. Absence of `--max-pending-age-s` is invalid.

@@ -3251,6 +3251,21 @@
    "note": "Після зупинки сторожем живлення рушій карти не піднімається: карта відповідає 503, доки хтось не запустить руками."
   },
   {
+   "id": "M-OPS-health-ignores-unrouted",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/outbox_health.py",
+     "find": "    unrouted = a.require_webhook and report['leads_without_webhook'] > 0",
+     "replace": "    unrouted = False"
+    }
+   ],
+   "oracle": [
+    "tests/test_outbox_health.py::test_lead_accepted_without_a_webhook_row_raises_the_alarm"
+   ],
+   "note": "Заявка без рядка вебхука (секрет/env-файл зник) знову невидима для нагляду: 201 клієнту, у CRM — ніколи, тривоги нема."
+  },
+  {
    "id": "M-OPS-health-one-probe-decides",
    "task": "OPS-HEALTH",
    "edits": [
