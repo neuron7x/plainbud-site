@@ -1351,9 +1351,10 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;transform-origin:100% 0;opacity:.85;
   --rr:min(36vw,520px);background:url(../media/deco/reach.svg?v=e956b90f1ddb) right calc(-140px - var(--rr)) top calc(-140px - var(--rr))/calc(2*var(--rr)) no-repeat,
     radial-gradient(38% 44% at 100% 0%,rgba(15,70,206,.42),rgba(15,70,206,.1) 50%,transparent 76%)}
+/* [data-motion] ставить лише site.js — там, де є кнопка паузи (WCAG 2.2.2); на /ukryttia/, /privacy/, 404 подих нерухомий */
 @media (prefers-reduced-motion:no-preference){
-  :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main > :is(.on-deep,.on-light)::after{animation:ref-breath 32s ease-in-out infinite alternate}
-  :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main > :is(.on-deep,.on-light):nth-child(even)::after{animation-delay:-16s}
+  :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static])[data-motion] main > :is(.on-deep,.on-light)::after{animation:ref-breath 32s ease-in-out infinite alternate}
+  :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static])[data-motion] main > :is(.on-deep,.on-light):nth-child(even)::after{animation-delay:-16s}
   main > section[data-off]::after,:root[data-typing] main > section::after{animation-play-state:paused!important}   /* спокій периферії */
 }
 @keyframes ref-breath{from{opacity:.45;transform:scale(.9)}to{opacity:1;transform:none}}
@@ -1475,7 +1476,7 @@ html:has(#passport[open]){overflow:hidden}
   background:radial-gradient(circle min(36vw,520px) at calc(100% + 140px) -140px,transparent 96.2%,rgba(150,170,235,.55) 96.6%,rgba(15,70,206,.18) 98.4%,transparent 100%),
     radial-gradient(38% 44% at 100% 0%,rgba(15,70,206,.42),rgba(15,70,206,.1) 50%,transparent 76%)}
 @media (prefers-reduced-motion:no-preference){
-  :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static]) main.sec--deep::after{animation:ref-breath 32s ease-in-out infinite alternate}
+  :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static])[data-motion] main.sec--deep::after{animation:ref-breath 32s ease-in-out infinite alternate}
 }
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep :is(.eyebrow,.lead){color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec--deep :is(h1,h2){color:var(--r-text)}

@@ -4,6 +4,8 @@
 після натискання (і з reduced-motion від початку) не біжить жодна CSS-анімація з тривалістю > 5 с (нескінченна
 теж) і не грає жодне відео. Короткі одноразові появи (≤ 5 с) дозволені — їх 2.2.2 не охоплює.
 """
+import pytest
+
 LONG_RUNNING = """() => document.getAnimations().filter(a => {
   const t = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; if (!t || a.playState !== 'running') return false;
   const total = (Number(t.duration) || 0) * (t.iterations === Infinity ? Infinity : (t.iterations || 1)) + (t.delay || 0);
@@ -36,3 +38,15 @@ def test_reduced_motion_never_starts_long_motion(page_factory):
     _tour(pg)
     assert pg.evaluate(LONG_RUNNING) == []
     assert pg.evaluate(PLAYING) == []
+
+
+@pytest.mark.parametrize('path', ['/ukryttia/', '/nemaie-takoi-storinky/'])
+def test_pages_without_pause_control_have_no_long_motion(page_factory, path):
+    """Кнопка паузи є лише на головній. Де її нема, довгий рух (ref-breath, 32 с без кінця) не мав засобу зупинки,
+    крім системного reduced-motion, — це порушення 2.2.2 (аудит 17.12, /ukryttia/ і 404). /privacy/ і /karta/ — без анімованих
+    секцій і без networkidle (тайли мапи); її покриває tests/test_karta_page.py."""
+    pg = page_factory(1440, 900, path=path)
+    assert pg.locator('#motionToggle').count() == 0                     # передумова: засобу паузи тут справді нема
+    assert pg.evaluate("document.querySelectorAll('main > :is(.on-deep,.on-light), main.sec--deep').length") > 0   # і є що анімувати
+    pg.evaluate("scrollTo(0, document.documentElement.scrollHeight)"); pg.wait_for_timeout(400)
+    assert pg.evaluate(LONG_RUNNING) == [], path
