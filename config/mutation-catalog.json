@@ -3823,6 +3823,36 @@
    "note": "Публічна адреса по http — проба «зелена» навіть без TLS."
   },
   {
+   "id": "M-OPS-replay-marks-unshown",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    if shown:\n        try:\n            mark.write_text",
+     "replace": "    if True:\n        try:\n            mark.write_text"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_that_could_not_show_keeps_the_alerts_for_next_login"
+   ],
+   "note": "Показ при вході не вдався — пропущені тривоги все одно позначено розібраними й втрачено."
+  },
+  {
+   "id": "M-OPS-replay-repeats-shown",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        if rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':",
+     "replace": "        if rec.get('unit') != 'plainbud-alert-selftest':"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_alerts_missed_without_a_session_are_shown_once_at_login"
+   ],
+   "note": "При вході повторно показуються вже побачені тривоги — шум, власник перестає читати."
+  },
+  {
    "id": "M-OPS-units-drift-silent",
    "task": "OPS-O1",
    "edits": [

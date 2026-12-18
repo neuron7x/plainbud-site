@@ -127,11 +127,66 @@ def step(unit, state=STATE, now=None, env=os.environ, show=None, telegram=None, 
     return rec
 
 
+def replay(state=STATE, show_text=None):
+    """Тривоги, яких стіл не показав (сесії не було: перезавантаження до входу — рецензія PR 289, Д4), — одним
+    сповіщенням при вході (plainbud-alert-replay.service, graphical-session.target). Межа — <state>/replayed (кількість
+    уже розібраних рядків журналу); повертає (кількість пропущених, показано?)."""
+    state = Path(state)
+    log = state / 'alerts.jsonl'
+    mark = state / 'replayed'
+    try:
+        lines = log.read_text(encoding='utf-8').splitlines()
+    except FileNotFoundError:
+        return 0, True                                        # тривог ще не було — нічого пропущеного
+    except OSError:
+        return 0, False
+    try:
+        done = int(mark.read_text().strip())
+    except (OSError, ValueError):
+        done = 0
+    if done > len(lines):                                     # журнал ротовано — рахуємо з початку нового
+        done = 0
+    missed = []
+    for line in lines[done:]:
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':
+            missed.append(rec)
+    shown = True
+    if missed:
+        units = sorted({r.get('unit', '?') for r in missed})
+        text = (f'ПЛЕЙНБУД: {len(missed)} тривог без вас (не було сесії): ' + ', '.join(units))[:300]
+        shown = (show_text or _show_text)(text, f'{state / "alerts.jsonl"} · journalctl --user -u <юніт>')
+    if shown:
+        try:
+            mark.write_text(f'{len(lines)}\n')
+        except OSError:
+            pass
+    return len(missed), shown
+
+
+def _show_text(title, body, run=subprocess.run, which=shutil.which):
+    exe = which('notify-send')
+    if not exe:
+        return False
+    return run([exe, '--urgency=critical', '--app-name=ПЛЕЙНБУД', '--icon=dialog-warning', title, body],
+               capture_output=True, text=True, timeout=15, check=False).returncode == 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('unit')
+    ap.add_argument('unit', nargs='?')
     ap.add_argument('--state', type=Path, default=STATE)
+    ap.add_argument('--replay', action='store_true', help='показати тривоги, пропущені без сесії (при вході)')
     a = ap.parse_args(argv)
+    if a.replay:
+        n, shown = replay(a.state)
+        print(json.dumps({'replay': n, 'shown': shown}, ensure_ascii=False))
+        return 0 if shown else 1
+    if not a.unit:
+        ap.error('потрібне ім’я юніта або --replay')
     rec = step(a.unit, a.state, code=exit_code(a.unit))
     print(json.dumps(rec, ensure_ascii=False))
     return 0 if rec['desktop'] in ('shown', 'quiet') or rec['telegram'] in ('sent', 'quiet') else 1

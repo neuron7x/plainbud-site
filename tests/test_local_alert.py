@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'ops'))
 
@@ -197,3 +199,53 @@ def test_end_to_end_the_exit_code_reaches_the_desktop_text(tmp_path):
     assert p.returncode == 0, (p.stdout, p.stderr)
     note = (tmp_path / 'note').read_text(encoding='utf-8')
     assert 'install.sh' in note and '"code": 3' in p.stdout, (note, p.stdout)
+
+
+# --- Д4 (рецензія PR 289): тривоги без сесії — при вході ---
+
+def _log(state, *recs):
+    state.mkdir(parents=True, exist_ok=True)
+    with open(state / 'alerts.jsonl', 'a', encoding='utf-8') as h:
+        for r in recs:
+            h.write(json.dumps(r, ensure_ascii=False) + '\n')
+
+
+def test_alerts_missed_without_a_session_are_shown_once_at_login(tmp_path):
+    local_alert = _la()
+    replay = getattr(local_alert, 'replay', None)
+    assert replay is not None, 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'plainbud-site-backup.service', 'desktop': 'unavailable'},
+         {'unit': 'pbt-site-health.service', 'desktop': 'shown'},
+         {'unit': 'plainbud-site-retention.service', 'desktop': 'error:FileNotFoundError'},
+         {'unit': 'plainbud-alert-selftest', 'desktop': 'unavailable'})
+    seen = []
+    n, shown = replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert (n, shown) == (2, True) and len(seen) == 1
+    assert 'plainbud-site-backup.service' in seen[0] and 'plainbud-site-retention.service' in seen[0]
+    assert 'pbt-site-health' not in seen[0]                                  # уже показана — не повторюємо
+    assert replay(tmp_path, show_text=lambda t, b: seen.append(t) or True) == (0, True) and len(seen) == 1
+
+
+def test_replay_that_could_not_show_keeps_the_alerts_for_next_login(tmp_path):
+    local_alert = _la()
+    replay = getattr(local_alert, 'replay', None)
+    assert replay is not None, 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'plainbud-site-backup.service', 'desktop': 'unavailable'})
+    assert replay(tmp_path, show_text=lambda t, b: False) == (1, False)
+    assert replay(tmp_path, show_text=lambda t, b: True) == (1, True)
+
+
+def test_replay_unit_starts_with_the_graphical_session():
+    unit = UNITS / 'plainbud-alert-replay.service'
+    assert unit.is_file(), 'немає юніта показу при вході'
+    text = unit.read_text(encoding='utf-8')
+    assert re.search(r'^WantedBy=graphical-session\.target$', text, re.M)
+    assert re.search(r'^ExecStart=/usr/bin/python3 ops/local_alert\.py --replay$', text, re.M)
+    assert 'enable plainbud-alert-replay.service' in (ROOT / 'ops' / 'install.sh').read_text(encoding='utf-8')
+
+
+def test_replay_without_any_alert_log_is_a_quiet_success(tmp_path):
+    local_alert = _la()
+    replay = getattr(local_alert, 'replay', None)
+    assert replay is not None, 'немає показу пропущених тривог'
+    assert replay(tmp_path / 'never', show_text=lambda t, b: pytest.fail('shown')) == (0, True)
