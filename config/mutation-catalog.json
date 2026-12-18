@@ -1523,6 +1523,51 @@
    "note": "Червона проба живого сайту знову блокує викатку виправлення для нього."
   },
   {
+   "id": "M-DEPLOY-pr-any-base",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "                and pr.get('base') == 'main'):",
+     "replace": "                ):"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_signed_commit_that_is_not_the_merge_of_a_pr_into_main_is_not_deployed"
+   ],
+   "note": "PR, злитий не в main, доводить коміт main."
+  },
+  {
+   "id": "M-DEPLOY-pr-any-sha",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if (isinstance(pr, dict) and pr.get('merge_commit_sha') == sha and pr.get('merged_at')",
+     "replace": "        if (isinstance(pr, dict) and pr.get('merged_at')"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_signed_commit_that_is_not_the_merge_of_a_pr_into_main_is_not_deployed"
+   ],
+   "note": "Будь-який злитий PR, що містить коміт, доводить його як злиття."
+  },
+  {
+   "id": "M-DEPLOY-pr-unmerged-accepted",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if (isinstance(pr, dict) and pr.get('merge_commit_sha') == sha and pr.get('merged_at')",
+     "replace": "        if (isinstance(pr, dict) and pr.get('merge_commit_sha') == sha"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_signed_commit_that_is_not_the_merge_of_a_pr_into_main_is_not_deployed"
+   ],
+   "note": "Пробний merge-коміт відкритого PR (merged_at null) зараховується як злиття."
+  },
+  {
    "id": "M-DEPLOY-proven-not-cached",
    "task": "AUDIT-1218",
    "edits": [
@@ -1663,7 +1708,7 @@
    "edits": [
     {
      "file": "ops/local_autodeploy.py",
-     "find": "    merged_by_github = signed and pulls.stdout.strip().isdigit() and int(pulls.stdout.strip()) >= 1",
+     "find": "    merged_by_github = signed and _is_pr_merge(sha, pulls.stdout)",
      "replace": "    merged_by_github = signed"
     }
    ],
