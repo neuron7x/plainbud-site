@@ -4694,6 +4694,36 @@
    "note": "Сховище без Range — відео не перемотується, а перемикання відбувається."
   },
   {
+   "id": "M-R2-stale-set-accepted",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if published != current:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_clips_changed_after_publication_turn_the_build_red_until_republished"
+   ],
+   "note": "Кліпи змінено після публікації — сторінка просить відсутній у сховищі префікс."
+  },
+  {
+   "id": "M-R2-validate-after-upload",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/media_publish.py",
+     "find": "    media_origin.validate(root, {'origin': origin})          # піддомен власного домену — ДО вивантаження ~100 МБ",
+     "replace": "    pass"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_publish.py::test_an_origin_outside_the_own_domain_is_refused_and_the_config_kept"
+   ],
+   "note": "Чужий origin перевіряється лише після вивантаження всього набору."
+  },
+  {
    "id": "M-RATE-net48-commit-not-charged",
    "task": "AUDIT-1218",
    "edits": [
