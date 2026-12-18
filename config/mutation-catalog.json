@@ -1418,6 +1418,21 @@
    "note": "Неперевірений PBT_CADDY_BIND вписує в Caddyfile довільні директиви (ін'єкція конфігурації)."
   },
   {
+   "id": "M-DEPLOY-dry-run-writes-blocked",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if not dry_run:                                      # dry-run не з'їдає тривогу справжнього такту (рецензія PR 295)",
+     "replace": "        if True:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_dry_run_does_not_swallow_the_alarm_of_the_real_tick"
+   ],
+   "note": "Dry-run пише blocked і глушить тривогу справжнього такту."
+  },
+  {
    "id": "M-DEPLOY-env-overwritten",
    "task": "OPS-DEPLOY",
    "edits": [
@@ -1493,6 +1508,21 @@
    "note": "Червона проба живого сайту знову блокує викатку виправлення для нього."
   },
   {
+   "id": "M-DEPLOY-provenance-any-app",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    return any(r.get('name') == PROVENANCE and r.get('app') == 'local' and r.get('conclusion') not in OK for r in runs)",
+     "replace": "    return any(r.get('name') == PROVENANCE and r.get('conclusion') not in OK for r in runs)"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_check_named_like_provenance_from_another_app_is_red_ci_not_a_security_alarm"
+   ],
+   "note": "Чужий застосунок з іменем PROVENANCE викликає хибну безпекову тривогу."
+  },
+  {
    "id": "M-DEPLOY-provenance-not-required",
    "task": "AUDIT-1218",
    "edits": [
@@ -1521,6 +1551,36 @@
     "tests/test_local_autodeploy.py::test_a_commit_not_made_by_a_github_merge_alerts_once_instead_of_a_quiet_red"
    ],
    "note": "Коміт не від злиття GitHub на main — тихий червоний без тривоги."
+  },
+  {
+   "id": "M-DEPLOY-provenance-tip-only",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if sha != target and _provenance_failed(runs_of(sha)):",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_direct_push_under_an_honest_merge_is_not_deployed_with_it"
+   ],
+   "note": "Походження лише верхівки: прямий push під чесним злиттям їде на живий сайт."
+  },
+  {
+   "id": "M-DEPLOY-rev-list-fail-open",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        return target                                        # діапазон не порахувати — не викочувати (fail-closed)",
+     "replace": "        return None"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_an_uncountable_range_is_treated_as_unproven"
+   ],
+   "note": "Збій rev-list вважається «усе доведено»."
   },
   {
    "id": "M-DEPLOY-rollback-budget-ignored",
