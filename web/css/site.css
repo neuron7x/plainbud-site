@@ -261,6 +261,15 @@ img,video,canvas,svg{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 /* WCAG 1.4.1: посилання серед тексту (політика, сторінки областей) відрізняються не лише кольором — рецензія PR 296 */
 .legal p a:not(.btn),.legal li a{text-decoration:underline;text-underline-offset:.15em}
+/* Текстові сторінки (політика, області): ритм і ієрархія — h1 більший за h2, проміжки між блоками, рядок ≤ ~80 знаків (аудит 18.12) */
+.legal{padding-block:clamp(48px,8vw,96px)}
+.legal .wrap{max-width:62ch}
+.legal h1{font-size:clamp(32px,4.2vw,52px);line-height:1.1;margin-bottom:.5em}
+.legal h2{font-size:clamp(22px,2.2vw,30px);line-height:1.2;margin:1.6em 0 .5em}
+.legal p,.legal ul{margin-bottom:1em}
+.legal ul{padding-left:1.2em;list-style:disc}
+.legal li{margin-bottom:.4em}
+.legal .row{display:flex;flex-wrap:wrap;gap:12px;margin-block:1.2em}
 h1,h2,h3,h4,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0}
 ul,ol{list-style:none}
 fieldset{border:0;min-width:0}
@@ -865,10 +874,11 @@ main section[id]{scroll-margin-top:88px}
 .dock{display:none}
 @media (max-width:699px) and (orientation:portrait) and (min-height:600px){
   body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
-  .dock{display:grid;grid-template-columns:1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:77;height:calc(60px + env(safe-area-inset-bottom));padding:0 60px env(safe-area-inset-bottom) 0;background:#0B1017;border-top:1px solid rgba(255,255,255,.14)}
+  .dock{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);position:fixed;left:0;right:0;bottom:0;z-index:77;height:calc(60px + env(safe-area-inset-bottom));padding:0 60px env(safe-area-inset-bottom) 0;background:#0B1017;border-top:1px solid rgba(255,255,255,.14)}
   .motion-toggle[hidden] ~ .dock{padding-right:0}
-  .dock a{display:flex;align-items:center;justify-content:center;gap:10px;font:700 13px/1 var(--f-b);letter-spacing:.1em;text-transform:uppercase}
+  .dock a{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 8px;text-align:center;white-space:nowrap;font:700 13px/1 var(--f-b);letter-spacing:.04em;text-transform:uppercase}   /* 360 px: «Передзвоніть мені» в один рядок (аудит 18.12) */
   .dock__call{color:#FFFFFF}
+  @media (max-width:340px){.dock a{gap:6px;padding:0 4px;font-size:12px;letter-spacing:.02em}}   /* 320 px — без обрізання підпису */
   .dock__call::before{content:"";width:9px;height:9px;background:#3DDC84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}
   .dock__go{background:var(--gold);color:#0B1017}
   .dock a:focus-visible{outline:3px solid #FFFFFF;outline-offset:-4px}
