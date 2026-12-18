@@ -3675,6 +3675,66 @@
    ]
   },
   {
+   "id": "M-OFFSITE-any-remote-type",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "    if remote_type != 'crypt':",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_only_an_encrypted_remote_is_accepted"
+   ],
+   "note": "Дані клієнтів ідуть у незашифроване сховище."
+  },
+  {
+   "id": "M-OFFSITE-no-integrity",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "        if c.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_a_truncated_upload_or_a_corrupt_snapshot_fails_loudly"
+   ],
+   "note": "Пошкоджений знімок відправляється як копія."
+  },
+  {
+   "id": "M-OFFSITE-no-size-check",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "    if got != snap.stat().st_size:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_a_truncated_upload_or_a_corrupt_snapshot_fails_loudly"
+   ],
+   "note": "Обрізана копія вважається успішною."
+  },
+  {
+   "id": "M-OFFSITE-rotates-foreign",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/offsite_backup.py",
+     "find": "    ours = sorted(n for n in listed if SNAPSHOT.fullmatch(n))",
+     "replace": "    ours = sorted(listed)"
+    }
+   ],
+   "oracle": [
+    "tests/test_offsite_backup.py::test_the_newest_whole_snapshot_goes_to_the_encrypted_store_and_only_ours_are_rotated"
+   ],
+   "note": "Ротація видаляє чужі файли у сховищі."
+  },
+  {
    "id": "M-OPS-01-heartbeat-is-healthy",
    "task": "OPS-01",
    "edits": [
