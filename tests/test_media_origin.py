@@ -108,6 +108,11 @@ def test_any_changed_media_byte_changes_the_set_hash_and_same_content_does_not(t
     ('https://media_x.plainbud.com.ua', 'https://plainbud.com.ua'),
     ("https://a'b.plainbud.com.ua", 'https://plainbud.com.ua'),
     ('https://evilplainbud.com.ua', 'https://plainbud.com.ua'),            # без крапки-межі
+    ('https://x.evilplainbud.com.ua', 'https://plainbud.com.ua'),          # піддомен суфікса-двійника
+    ('https://' + 'a' * 60 + '.' + 'b' * 60 + '.' + 'c' * 60 + '.' + 'd' * 60 + '.plainbud.com.ua', 'https://plainbud.com.ua'),  # > 253
+    ('https://media.x.lviv.ua', 'https://lviv.ua'),                        # власний url — регіональний суфікс
+    ('https://media.x.github.io', 'https://github.io'),                    # власний url — приватний суфікс
+    ('https://media.127.0.0.1', 'https://127.0.0.1'),                      # власний url — IP-літерал
     ('https://plainbud.com.ua', 'https://plainbud.com.ua'),                # сам домен — не піддомен
     ('https://media.x.com.ua', 'https://com.ua'),                          # L1: власний домен — публічний суфікс
     ('https://media.plainbud.com.ua', 'http://plainbud.com.ua'),           # власний url не https
@@ -186,10 +191,12 @@ def test_set_hash_covers_names_ignores_hidden_files_and_refuses_links(tmp_path):
     h = mo.set_hash(root)
     (root / 'web/media/video/.DS_Store').write_bytes(b'x')
     assert mo.set_hash(root) == h
-    f = sorted((root / 'web/media/video').glob('*.webp'))[0]
-    f.rename(f.with_name('zz-' + f.name))
+    f = root / 'web/media/video/hero-tall.webp'
+    f.rename(f.with_name('hero-tall2.webp'))                            # той самий порядок сортування, інше ім'я
     assert mo.set_hash(root) != h
-    (root / 'web/media/cine/link.mp4').symlink_to(f.with_name('zz-' + f.name))
+    f = root / 'web/media/video/hero-tall2.webp'
+    f.rename(f.with_name('zz-hero-tall.webp'))
+    (root / 'web/media/cine/link.mp4').symlink_to(root / 'web/media/video/zz-hero-tall.webp')
     with pytest.raises(mo.MediaOriginError):
         mo.set_hash(root)
 

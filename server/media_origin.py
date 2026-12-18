@@ -21,13 +21,16 @@ MEDIA_DIRS = ('video', 'cine')
 # '*') або не кодується в заголовок (кирилиця), не проходить. Мітка — RFC 1035/1123 у нижньому регістрі.
 _LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
 # Власний домен не може бути публічним суфіксом (L1: url «https://com.ua» дозволив би будь-який *.com.ua).
-_PUBLIC_SUFFIXES = frozenset({'ua', 'com', 'net', 'org', 'info', 'biz', 'eu', 'com.ua', 'org.ua', 'net.ua', 'in.ua', 'pp.ua',
-                              'kiev.ua', 'kyiv.ua', 'gov.ua', 'edu.ua', 'co.ua', 'biz.ua', 'poltava.ua', 'pl.ua'})
+_PUBLIC_SUFFIXES = frozenset({'ua', 'com', 'net', 'org', 'info', 'biz', 'eu', 'io', 'dev', 'app', 'com.ua', 'org.ua', 'net.ua',
+                              'in.ua', 'pp.ua', 'kiev.ua', 'kyiv.ua', 'gov.ua', 'edu.ua', 'co.ua', 'biz.ua', 'poltava.ua', 'pl.ua',
+                              'lviv.ua', 'lv.ua', 'odesa.ua', 'od.ua', 'kharkiv.ua', 'kh.ua', 'dp.ua', 'dnipro.ua', 'co.uk',
+                              'github.io', 'pages.dev', 'workers.dev', 'r2.dev', 'trycloudflare.com', 'ts.net'})
 
 
 def _host_ok(host):
     labels = host.split('.')
-    return 0 < len(host) <= 253 and len(labels) >= 2 and all(_LABEL.fullmatch(x) for x in labels)
+    return (0 < len(host) <= 253 and len(labels) >= 2 and all(_LABEL.fullmatch(x) for x in labels)
+            and not labels[-1].isdigit())                   # IP-літерал (127.0.0.1) — не домен
 
 
 class MediaOriginError(ValueError):

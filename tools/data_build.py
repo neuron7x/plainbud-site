@@ -36,7 +36,9 @@ ORDER_WITH_MEDIA_ORIGIN = ORDER + ('cine',)                # лише коли c
 
 
 def _media_origin(root):
-    spec = spec_from_file_location('_pbt_media_origin', Path(root) / 'server' / 'media_origin.py')
+    # Код перевірки — з репозиторію самого інструмента, а не з дерева, яке збираємо (рецензія PR 292: дерево даних без
+    # server/ падало FileNotFoundError, і збірка виконувала б чужий код). root — лише для конфігів і медіа.
+    spec = spec_from_file_location('_pbt_media_origin', ROOT / 'server' / 'media_origin.py')
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -70,11 +72,13 @@ def build(root=ROOT):
     site = _load(root, 'content/site.json', SITE_KEYS)
     merged = {'business': business, **catalog, **site}
     assert set(merged) == set(ORDER) and len(merged) == len(ORDER)
-    mo = _media_origin(root)
-    try:
-        media = mo.bases(root)                              # None — кліпи зі свого сервера, data.js як був
-    except mo.MediaOriginError as exc:
-        raise SourceError(f'config/media.json: {exc}') from exc
+    media = None                                            # немає config/media.json — кліпи зі свого сервера, data.js як був
+    if (Path(root) / 'config/media.json').exists():
+        mo = _media_origin(root)
+        try:
+            media = mo.bases(root)
+        except mo.MediaOriginError as exc:
+            raise SourceError(f'config/media.json: {exc}') from exc
     order = ORDER
     if media:
         merged['video'], merged['cine'] = media['video'], media['cine']
