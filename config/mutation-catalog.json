@@ -3928,6 +3928,21 @@
    "note": "Дві ротації між входами — увесь .1 мовчки губиться."
   },
   {
+   "id": "M-OPS-replay-inode-only",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    return st.st_ino, hashlib.sha256(first).hexdigest()[:16]",
+     "replace": "    return st.st_ino, 'x'"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_is_not_fooled_by_a_reused_inode"
+   ],
+   "note": "Ідентичність журналу лише за inode — на ext4 звільнений inode одразу дістається новому журналу, тривоги губляться."
+  },
+  {
    "id": "M-OPS-replay-marks-unshown",
    "task": "OPS-AUDIT-1812",
    "edits": [
@@ -3993,7 +4008,7 @@
    "edits": [
     {
      "file": "ops/local_alert.py",
-     "find": "    if m_ino == ino:",
+     "find": "    if m_ident == ident:",
      "replace": "    if True:"
     }
    ],

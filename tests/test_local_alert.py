@@ -316,3 +316,28 @@ def test_replay_after_two_rotations_reads_the_whole_rotated_file_and_one_rotatio
     seen.clear()
     n, _ = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
     assert n == 2 and 'x1.service' in seen[0] and 'x2.service' in seen[0], (n, seen)
+
+
+def test_replay_is_not_fooled_by_a_reused_inode(tmp_path, monkeypatch):
+    """CI 18.12 (ext4): звільнений inode мітки одразу дістався новому журналу — «той самий файл», .1 пропущено,
+    тривоги загублено. Ідентичність файла — inode + хеш першого рядка."""
+    local_alert = _la()
+    assert hasattr(local_alert, 'replay'), 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'first.service', 'desktop': 'shown', 'ts': 'A'})
+    assert local_alert.replay(tmp_path, show_text=lambda t, b: True) == (0, True)
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')
+    _log(tmp_path, {'unit': 'lost.service', 'desktop': 'unavailable', 'ts': 'B'})
+    real_stat = Path.stat
+    mark_ino = int((tmp_path / 'replayed').read_text().split()[0])
+
+    def reuse(self, *a, **k):                                   # новий журнал отримав inode мітки
+        st = real_stat(self, *a, **k)
+        if self.name == 'alerts.jsonl':
+            return type('S', (), {'st_ino': mark_ino, 'st_size': st.st_size})()
+        if self.name == 'alerts.jsonl.1':
+            return type('S', (), {'st_ino': mark_ino + 1, 'st_size': st.st_size})()
+        return st
+    monkeypatch.setattr(Path, 'stat', reuse)
+    seen = []
+    n, _ = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert n == 1 and 'lost.service' in seen[0], (n, seen)

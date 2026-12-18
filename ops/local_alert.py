@@ -135,32 +135,42 @@ def _jsonl(path):
         return []
 
 
+def _identity(path):
+    """(inode, sha256 першого рядка) — ідентичність файла журналу. Лише inode мало: файлова система віддає звільнений
+    inode новому журналу (ext4 — одразу: CI 18.12, рецензія PR 290), і тоді «той самий файл» хибний. Перший рядок не
+    змінюється від дописування і майже напевно різний у різних файлах (у ньому ts першої тривоги)."""
+    import hashlib
+    st = path.stat()
+    with open(path, 'rb') as h:
+        first = h.readline()
+    return st.st_ino, hashlib.sha256(first).hexdigest()[:16]
+
+
 def replay(state=STATE, show_text=None):
     """Тривоги, яких стіл не показав (сесії не було: перезавантаження до входу — рецензія PR 289, Д4), — одним
-    сповіщенням при вході (plainbud-alert-replay.service, graphical-session.target). Мітка <state>/replayed — «inode
-    кількість»: розібрано стільки рядків файла з цим inode. Журнал ротовано (inode інший) → дочитати решту .1 (якщо це
-    той самий inode) і новий файл з початку (рецензія PR 290, Д2: лічильник рядків ротації не бачив).
+    сповіщенням при вході (plainbud-alert-replay.service, graphical-session.target). Мітка <state>/replayed —
+    «inode хеш-першого-рядка кількість»: розібрано стільки рядків саме цього файла. Інший файл (ротація) → решта .1,
+    якщо .1 — файл мітки, інакше .1 цілком (дві ротації між входами, Н1), і новий файл з початку.
     Повертає (кількість пропущених, показано?)."""
     state = Path(state)
     log, old, mark = state / 'alerts.jsonl', state / 'alerts.jsonl.1', state / 'replayed'
     try:
-        ino = log.stat().st_ino
+        ident = _identity(log)
     except FileNotFoundError:
         return 0, True                                        # тривог ще не було — нічого пропущеного
     except OSError:
         return 0, False
     try:
-        m_ino, m_done = (int(x) for x in mark.read_text().split())
+        ino, digest, done = mark.read_text().split()
+        m_ident, m_done = (int(ino), digest), int(done)
     except (OSError, ValueError):
-        m_ino, m_done = ino, 0
+        m_ident, m_done = ident, 0
     lines = _jsonl(log)
-    if m_ino == ino:
+    if m_ident == ident:
         pending = lines[min(m_done, len(lines)):]
     else:
-        # .1 — той самий файл, що й у мітці (одна ротація): його решта після мітки. Інший inode (дві ротації між входами,
-        # рецензія PR 290, Н1): .1 цілком записаний після мітки — читати весь; файл мітки вже стерто, його решта втрачена.
         try:
-            same = old.stat().st_ino == m_ino
+            same = _identity(old) == m_ident
         except OSError:
             same = None
         old_lines = _jsonl(old) if same is not None else []
@@ -180,7 +190,7 @@ def replay(state=STATE, show_text=None):
         shown = (show_text or _show_text)(text, f'{log} · journalctl --user -u <юніт>')
     if shown:
         try:
-            mark.write_text(f'{ino} {len(lines)}\n')
+            mark.write_text(f'{ident[0]} {ident[1]} {len(lines)}\n')
         except OSError:
             pass
     return len(missed), shown
