@@ -86,7 +86,7 @@ Telegram. Заявка збережена до доставки; збій кан
 
 | Група | Файли |
 |---|---|
-| Генератори з `--check` (розділ 7) | `tools/data_build.py`, `tools/contacts_build.py`, `tools/fallback_build.py`, `tools/asset_version.py`, `tools/sky.py`, `tools/crane.py`, `tools/inline.py` |
+| Генератори з `--check` (розділ 7) | `tools/data_build.py`, `tools/contacts_build.py`, `tools/fallback_build.py`, `tools/asset_version.py`, `tools/regions_build.py`, `tools/sky.py`, `tools/crane.py`, `tools/inline.py` |
 | Графіка й палітра | `tools/logo.py`, `tools/lut.py`, `tools/reach.py`, `tools/sprocket.py`, `tools/track_tile.py`, `tools/reference_palette.py`, `tools/copyedit.py` |
 | Медіа сайту | `tools/media.py`, `tools/media_grid.py`, `tools/media_grid_report.py`, `tools/media_preview.py` (сітка кодування й перегляд варіантів для власника на раннері, workflow `media`), `tools/stock.py`, `tools/sr.py`, `tools/media_budget.py`, `tools/artifact_budget.py`, `tools/artifact_video_fit.py` |
 | Гейти зміни (розділ 9) | `tools/preflight.py` (локальний передпольот), `tools/red_on_base.py`, `tools/junit_ratchet.py`, `tools/mutation_run.py`, `tools/mutant_new.py`, `tools/logistics_vectors.mjs`, `tools/dom_sinks.py`, `tools/text_contrast.py`, `tools/bundle_contract.py`, `tools/security_static.py`, `tools/sast_gate.py`, `tools/ci/provision.sh` |
@@ -115,6 +115,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | `web/js/data.js` | `tools/data_build.py` з `config/business.json`, `data/catalog.json`, `content/site.json` | `--write` |
 | Реквізити, JSON-LD у `web/index.html` | `tools/contacts_build.py` | `--write` |
 | Перелік техніки без JS у `web/index.html` | `tools/fallback_build.py` | `--write` |
+| Сторінки областей `web/oblast/` (перелік + по області) | `tools/regions_build.py` з `data/regions.json` (відстані дорогами — `--refresh` локальним рушієм), `config/business.json`, `data/catalog.json` | `--write` |
 | `?v=` у посиланнях на медіа і шрифти | `tools/asset_version.py` | `--write` |
 | Блоки палітри й крана у `web/css/site.css` | `tools/sky.py`, `tools/crane.py` | `--write` |
 | `config/dom-sinks.json` | `tools/dom_sinks.py` | `--write` |
@@ -133,7 +134,7 @@ Telegram. Заявка збережена до доставки; збій кан
 ## 9. Перевірка зміни
 
 1. Гілка від свіжого `main` (будь-яка назва, крім `main`); прямий пуш у `main` закритий правилами GitHub.
-2. Локально: `make gate` = `js → sky → crane → data → contacts → assets → fallback → test → bundle → media-audit`,
+2. Локально: `make gate` = `js → sky → crane → data → contacts → assets → regions → fallback → test → bundle → media-audit`,
    далі дерево мусить бути чистим. Повний прогін — близько 30 хв; на машині власника його не запускати без його слова —
    CI на GitHub робить те саме.
 3. **Новий або змінений тест мусить бути червоним на базі** (`tools/red_on_base.py`): на базу кладеться вся тека

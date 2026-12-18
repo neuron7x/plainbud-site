@@ -1,0 +1,61 @@
+{
+ "_source": "tools/regions_build.py --refresh: маршрут дорогами (легковий профіль Valhalla) від центру Полтави до обласного центру, дані OpenStreetMap; лише цей файл є джерелом відстаней на сторінках областей",
+ "osm": "2026-12-12T21:21:21Z",
+ "origin": "Полтава",
+ "regions": [
+  {
+   "oblast": "Полтавська",
+   "slug": "poltavska",
+   "center": "Полтава",
+   "road_km": null
+  },
+  {
+   "oblast": "Черкаська",
+   "slug": "cherkaska",
+   "center": "Черкаси",
+   "road_km": 237
+  },
+  {
+   "oblast": "Дніпропетровська",
+   "slug": "dnipropetrovska",
+   "center": "Дніпро",
+   "road_km": 196
+  },
+  {
+   "oblast": "Харківська",
+   "slug": "kharkivska",
+   "center": "Харків",
+   "road_km": 146
+  },
+  {
+   "oblast": "Запорізька",
+   "slug": "zaporizka",
+   "center": "Запоріжжя",
+   "road_km": 261
+  },
+  {
+   "oblast": "Київська",
+   "slug": "kyivska",
+   "center": "Київ",
+   "road_km": 348
+  },
+  {
+   "oblast": "Кіровоградська",
+   "slug": "kirovohradska",
+   "center": "Кропивницький",
+   "road_km": 248
+  },
+  {
+   "oblast": "Чернігівська",
+   "slug": "chernihivska",
+   "center": "Чернігів",
+   "road_km": 448
+  },
+  {
+   "oblast": "Житомирська",
+   "slug": "zhytomyrska",
+   "center": "Житомир",
+   "road_km": 486
+  }
+ ]
+}

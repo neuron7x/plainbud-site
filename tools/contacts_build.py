@@ -111,13 +111,22 @@ def page_seo(business, loc):
     return '' if url is None else f'<link rel="canonical" href="{url}{loc}">\n<meta property="og:url" content="{url}{loc}">\n'
 
 
+def region_locs(root=ROOT):
+    """Сторінки областей (tools/regions_build.py, data/regions.json): перелік і по сторінці на область."""
+    path = root / 'data' / 'regions.json'
+    if not path.is_file():
+        return []
+    return ['/oblast/'] + [f'/oblast/{r["slug"]}/' for r in json.loads(path.read_text(encoding='utf-8'))['regions']]
+
+
 def robots_and_sitemap(business):
     """Вміст web/robots.txt і web/sitemap.xml (None — файла бути не повинно)."""
     url = site_url(business)
     robots = 'User-agent: *\nDisallow: /api/\n' + (f'\nSitemap: {url}/sitemap.xml\n' if url else '')
     sitemap = None if url is None else (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + ''.join(f'  <url><loc>{url}{loc}</loc></url>\n' for loc in ['/'] + [loc for _, loc in PAGES]) + '</urlset>\n')
+        + ''.join(f'  <url><loc>{url}{loc}</loc></url>\n' for loc in ['/'] + [loc for _, loc in PAGES] + region_locs())
+        + '</urlset>\n')
     return {'web/robots.txt': robots, 'web/sitemap.xml': sitemap}
 
 
