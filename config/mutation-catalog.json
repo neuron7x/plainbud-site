@@ -1513,8 +1513,8 @@
    "edits": [
     {
      "file": "ops/local_autodeploy.py",
-     "find": "        if any(r.get('name') == PROVENANCE and r.get('conclusion') not in OK for r in runs):",
-     "replace": "        if False:"
+     "find": "        if bad:\n            # у main є коміт",
+     "replace": "        if False:\n            # у main є коміт"
     }
    ],
    "oracle": [

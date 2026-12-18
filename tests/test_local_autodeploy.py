@@ -761,3 +761,9 @@ def test_a_check_named_like_provenance_from_another_app_is_red_ci_not_a_security
     spoof = lambda sha: GREEN + [{**PROVEN_FAIL, 'app': 'some-installed-app'}]
     code, rec = D.step(checkout, state, runs_of=spoof, activate_fn=lambda *a: pytest.fail('червоний CI'))
     assert (code, rec['event']) == (0, 'blocked_red_ci')
+
+
+def test_an_uncountable_range_is_treated_as_unproven(tmp_path):
+    """git rev-list не вдався (не репозиторій, зіпсований об'єкт) — діапазон не доведено, отже не викочувати."""
+    assert hasattr(D, '_unproven'), 'походження діапазону не перевіряється'
+    assert D._unproven(tmp_path, 'a' * 40, 'b' * 40, lambda sha: GREEN, GREEN) == 'b' * 40
