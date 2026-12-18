@@ -33,6 +33,7 @@ WHAT = {
     'plainbud-site-retention.service': 'є заявки без квитанції CRM понад 30 днів',
     'plainbud-site-backup.service': 'резервну копію бази заявок не створено',
     'plainbud-site-autodeploy.service': 'автодеплой: відкат або збій викатки',
+    'plainbud-public-probe.service': 'сайт недоступний ззовні — публічна адреса не відповідає (тунель, проксі чи DNS)',
     'plainbud-alert-selftest': 'перевірка каналу тривоги — дій не потрібно',
     'pbt-site-health.service': 'збій перевірки здоров’я сайту',
 }
@@ -42,6 +43,7 @@ BY_CODE = {
                                 2: 'немає місця на диску — заявки не зберігаються',
                                 3: 'сайт працює, але юніти ops/systemd не встановлені — запустіть ops/install.sh'},
     'plainbud-site-retention.service': {3: 'є заявки без квитанції CRM понад 30 днів'},
+    'plainbud-public-probe.service': {2: 'файл адреси ~/.config/plainbud-site/public-url некоректний'},
     'plainbud-outbox-health.service': {2: 'стан доставки заявок невідомий — причина в журналі юніта'},
 }
 ROTATE_BYTES = 1 << 20                                       # журнал тривог: > 1 МіБ → alerts.jsonl.1 (одна стара копія)

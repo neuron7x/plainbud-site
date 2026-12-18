@@ -21,7 +21,7 @@ def _la():
 
 UNITS = ROOT / 'ops' / 'systemd'
 WATCHED = ['pbt-site-health.service', 'plainbud-outbox-health.service', 'plainbud-site-backup.service',
-           'plainbud-site-retention.service', 'plainbud-site-autodeploy.service']
+           'plainbud-site-retention.service', 'plainbud-site-autodeploy.service', 'plainbud-public-probe.service']
 
 
 def _off(*a, **k):
