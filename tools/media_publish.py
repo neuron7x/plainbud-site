@@ -10,12 +10,12 @@ config/media.json не змінюється. Лише після повної п
 media_origin.load перевіряє, що origin — піддомен власного домену).
 """
 import hashlib
+import http.client
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
-import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -44,8 +44,17 @@ def rclone_copy(src, dst):
 
 
 def http_get(url, headers=None):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=120) as r:
+    """GET лише https (TLS з перевіркою сертифіката — типово http.client); без переадресацій: інша адреса — не доказ."""
+    m = re.fullmatch(r'https://([a-z0-9.-]+)(/[A-Za-z0-9_./-]*)', url)
+    if not m:
+        raise PublishError(f'адреса перевірки не https: {url[:80]}')
+    conn = http.client.HTTPSConnection(m.group(1), timeout=120)
+    try:
+        conn.request('GET', m.group(2), headers={'User-Agent': 'plainbud-media-publish', **(headers or {})})
+        r = conn.getresponse()
         return r.status, r.read()
+    finally:
+        conn.close()
 
 
 def publish(root, remote, origin, copy=rclone_copy, get=http_get):
