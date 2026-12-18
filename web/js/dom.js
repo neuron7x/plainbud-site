@@ -26,6 +26,14 @@
   const URL_ATTR = { href: /^(?:https:\/\/|mailto:|tel:|viber:\/\/chat\?number=|#|(?![a-z][a-z0-9+.-]*:|\/\/)[\w./?=&%-]*$)/i,
     src: /^(?:data:(?:image|video)\/[\w.+-]+;base64,|(?![a-z][a-z0-9+.-]*:|\/\/)[\w./-]+$)/i };
   URL_ATTR.poster = URL_ATTR.src;
+  /* Сховище кліпів на піддомені власного домену (config/media.json → window.PBT.video/cine, рецензія PR 292, H2): абсолютна
+     адреса src/poster пропускається ЛИШЕ з точним префіксом https://хост/v/<16 hex>/video|cine/ і простим ім'ям файла. */
+  const MEDIA_BASE = /^https:\/\/[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?\/v\/[0-9a-f]{16}\/(?:video|cine)\/$/;
+  const mediaBases = [];
+  function allowMediaBase(prefix) {
+    if (typeof prefix === 'string' && MEDIA_BASE.test(prefix) && !mediaBases.includes(prefix)) mediaBases.push(prefix);
+  }
+  const fromMediaBase = v => mediaBases.some(b => v.startsWith(b) && /^[\w.-]+$/.test(v.slice(b.length)));
   URL_ATTR.srcset = /^(?:(?![a-z][a-z0-9+.-]*:|\/\/)[\w./-]+ \dx(?:, (?![a-z][a-z0-9+.-]*:|\/\/)[\w./@-]+ \dx)*)$/i;
   /* Білий список імен (fail-closed): лише атрибути, які сайт реально вживає, плюс data-* і aria-* (не виконуються).
      Невідоме ім'я не ставиться (вбудований документ, formaction, action, xlink:href, ping, data) — так само, як on*. */
@@ -35,6 +43,7 @@
     const name = k.toLowerCase();
     if (!ATTR_NAMES.has(name) && !/^(?:data|aria)-[a-z][a-z0-9-]*$/.test(name)) return false;
     const rule = URL_ATTR[name];
+    if ((name === 'src' || name === 'poster') && fromMediaBase(String(v))) return true;
     return !rule || rule.test(String(v));
   }
   function append(n, kids) {
@@ -46,5 +55,5 @@
     return n;
   }
   const fill = (n, ...kids) => { n.replaceChildren(); return append(n, kids); };
-  return Object.freeze({ el, append, fill, attrOk });
+  return Object.freeze({ el, append, fill, attrOk, allowMediaBase });
 });

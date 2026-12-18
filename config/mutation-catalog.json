@@ -2700,12 +2700,72 @@
    "note": "Вибір джерела ігнорує powerEfficient: телефон знову декодує VP9 4:4:4 програмно."
   },
   {
+   "id": "M-MEDIA-csp-ignored",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "_MEDIA_CSP = (_load_sibling('media_origin') if not __package__ else __import__(__package__ + '.media_origin', fromlist=['x'])).csp_sources(ROOT)",
+     "replace": "_MEDIA_CSP = ''"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_server_csp_adds_exactly_the_origin_to_media_and_img_and_nowhere_else"
+   ],
+   "note": "Сервер ігнорує конфіг — кліпи зі сховища блокує CSP."
+  },
+  {
+   "id": "M-MEDIA-csp-in-script",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "f\"script-src 'self' {_inline_script_hashes()};",
+     "replace": "f\"script-src 'self'{_MEDIA_CSP} {_inline_script_hashes()};"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_server_csp_adds_exactly_the_origin_to_media_and_img_and_nowhere_else"
+   ],
+   "note": "Сховище медіа потрапляє в script-src."
+  },
+  {
+   "id": "M-MEDIA-dom-any-https",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "web/js/dom.js",
+     "find": "  const fromMediaBase = v => mediaBases.some(b => v.startsWith(b) && /^[\\w.-]+$/.test(v.slice(b.length)));",
+     "replace": "  const fromMediaBase = v => /^https:\\/\\//.test(v);"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_dom_factory_allows_absolute_media_only_under_the_exact_registered_base"
+   ],
+   "note": "Фабрика DOM пропускає будь-яку https-адресу."
+  },
+  {
+   "id": "M-MEDIA-dom-not-registered",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  [D.video, D.cine].forEach(b => { if (typeof b === 'string' && b.startsWith('https://')) window.PBTDom.allowMediaBase(b); });",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_cine_posters_from_the_media_store_reach_the_page"
+   ],
+   "note": "H2: постери «Масштабу» зі сховища порожні."
+  },
+  {
    "id": "M-MEDIA-foreign-domain",
    "task": "MEDIA-ORIGIN",
    "edits": [
     {
      "file": "server/media_origin.py",
-     "find": "    if not host.endswith('.' + own):",
+     "find": "    if not host.endswith('.' + own) or len(host.split('.')) <= len(own.split('.')):",
      "replace": "    if False:"
     }
    ],
@@ -2730,19 +2790,64 @@
    "note": "Префікс не залежить від вмісту — після оновлення кліпу кеш віддає старий назавжди."
   },
   {
+   "id": "M-MEDIA-host-grammar-off",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if not m or not _host_ok(host):",
+     "replace": "    if not m:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_invalid_origin_is_refused_by_build_and_server"
+   ],
+   "note": "H1: хост без граматики — порожні мітки у CSP."
+  },
+  {
    "id": "M-MEDIA-http-ok",
    "task": "MEDIA-ORIGIN",
    "edits": [
     {
      "file": "server/media_origin.py",
-     "find": "    if (u.scheme != 'https' or not host",
-     "replace": "    if (u.scheme not in ('https', 'http') or not host"
+     "find": "    m = re.fullmatch(r'https://([a-z0-9.-]+)/?', origin)",
+     "replace": "    m = re.fullmatch(r'https?://([a-z0-9.-]+)/?', origin)"
     }
    ],
    "oracle": [
     "tests/test_media_origin.py::test_invalid_origin_is_refused_by_build_and_server"
    ],
    "note": "Кліпи по http — змішаний вміст і підміна в дорозі."
+  },
+  {
+   "id": "M-MEDIA-loose-match",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    m = re.fullmatch(r'https://([a-z0-9.-]+)/?', origin)       # точний канонічний вигляд — ніякої нормалізації",
+     "replace": "    m = re.match(r'https://([^/]+)', origin)"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_invalid_origin_is_refused_by_build_and_server"
+   ],
+   "note": "H1: «;script-src 'unsafe-inline'» потрапляє в CSP — інлайн-скрипти виконуються."
+  },
+  {
+   "id": "M-MEDIA-public-suffix",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if not m or not _host_ok(m.group(1)) or m.group(1) in _PUBLIC_SUFFIXES:",
+     "replace": "    if not m or not _host_ok(m.group(1)):"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_invalid_origin_is_refused_by_build_and_server"
+   ],
+   "note": "L1: url «https://com.ua» дозволяє будь-який *.com.ua."
   },
   {
    "id": "M-MOTION-222-css-keeps-running",

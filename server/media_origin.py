@@ -14,9 +14,20 @@
 import hashlib
 import json
 from pathlib import Path
-import urllib.parse
+import re
 
 MEDIA_DIRS = ('video', 'cine')
+# Рецензія PR 292 (H1, M1): лише канонічний ASCII-хост — жоден символ, що розриває CSP (';', пробіл, табуляція, лапки, кома,
+# '*') або не кодується в заголовок (кирилиця), не проходить. Мітка — RFC 1035/1123 у нижньому регістрі.
+_LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
+# Власний домен не може бути публічним суфіксом (L1: url «https://com.ua» дозволив би будь-який *.com.ua).
+_PUBLIC_SUFFIXES = frozenset({'ua', 'com', 'net', 'org', 'info', 'biz', 'eu', 'com.ua', 'org.ua', 'net.ua', 'in.ua', 'pp.ua',
+                              'kiev.ua', 'kyiv.ua', 'gov.ua', 'edu.ua', 'co.ua', 'biz.ua', 'poltava.ua', 'pl.ua'})
+
+
+def _host_ok(host):
+    labels = host.split('.')
+    return 0 < len(host) <= 253 and len(labels) >= 2 and all(_LABEL.fullmatch(x) for x in labels)
 
 
 class MediaOriginError(ValueError):
@@ -24,13 +35,13 @@ class MediaOriginError(ValueError):
 
 
 def _business_host(root):
-    url = json.loads((root / 'config/business.json').read_text(encoding='utf-8')).get('url')
+    url = json.loads((Path(root) / 'config/business.json').read_text(encoding='utf-8')).get('url')
     if url is None:
         return None
-    host = urllib.parse.urlsplit(url).hostname
-    if not host:
-        raise MediaOriginError('config/business.json url без хоста')
-    return host.lower()
+    m = re.fullmatch(r'https://([a-z0-9.-]+)/?', url) if isinstance(url, str) else None
+    if not m or not _host_ok(m.group(1)) or m.group(1) in _PUBLIC_SUFFIXES:
+        raise MediaOriginError('config/business.json url: лише https://власний-домен (не публічний суфікс), без порту й шляху')
+    return m.group(1)
 
 
 def load(root):
@@ -49,15 +60,14 @@ def load(root):
         return None
     if not isinstance(origin, str):
         raise MediaOriginError('origin: рядок або null')
-    u = urllib.parse.urlsplit(origin)
-    host = (u.hostname or '').lower()
-    if (u.scheme != 'https' or not host or u.port is not None or u.username or u.password
-            or u.path not in ('', '/') or u.query or u.fragment):
-        raise MediaOriginError('origin: лише https://хост, без порту, шляху, запиту й облікових даних')
+    m = re.fullmatch(r'https://([a-z0-9.-]+)/?', origin)       # точний канонічний вигляд — ніякої нормалізації
+    host = m.group(1) if m else ''
+    if not m or not _host_ok(host):
+        raise MediaOriginError('origin: лише https://хост у нижньому регістрі ASCII, без порту, шляху, облікових даних і пробілів')
     own = _business_host(root)
     if own is None:
         raise MediaOriginError('origin заданий, а власного домену (config/business.json url) немає — перевірити піддомен нічим')
-    if not host.endswith('.' + own):
+    if not host.endswith('.' + own) or len(host.split('.')) <= len(own.split('.')):
         raise MediaOriginError(f'origin: лише піддомен власного домену {own}')
     return f'https://{host}'
 
@@ -66,9 +76,15 @@ def set_hash(root):
     """sha256[:16] по відсортованих «шлях\\tsha256» усіх файлів web/media/{video,cine} — версія всього набору."""
     lines = []
     for d in MEDIA_DIRS:
-        for f in sorted((Path(root) / 'web/media' / d).iterdir()):
-            if f.is_file():
-                lines.append(f'{d}/{f.name}\t{hashlib.sha256(f.read_bytes()).hexdigest()}')
+        base = Path(root) / 'web/media' / d
+        if not base.is_dir():
+            raise MediaOriginError(f'немає теки web/media/{d}')
+        for f in sorted(base.iterdir(), key=lambda x: x.name):
+            if f.name.startswith('.'):
+                continue                                    # службові (.DS_Store, swap) — не медіа сайту (L3)
+            if f.is_symlink() or not f.is_file():
+                raise MediaOriginError(f'web/media/{d}/{f.name}: лише звичайні файли (без посилань і підтек)')
+            lines.append(f'{d}/{f.name}\t{hashlib.sha256(f.read_bytes()).hexdigest()}')
     return hashlib.sha256('\n'.join(lines).encode('utf-8')).hexdigest()[:16]
 
 

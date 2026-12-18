@@ -66,6 +66,8 @@
   const mobileLayout = () => !wideMQ.matches;
   const phoneHuman = p => (p || '').replace(/^\+38(0\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
   const V_BASE = D.video || 'media/video/';
+  // config/media.json: кліпи зі сховища на піддомені власного домену — фабрика DOM пропускає рівно ці префікси (dom.js)
+  [D.video, D.cine].forEach(b => { if (typeof b === 'string' && b.startsWith('https://')) window.PBTDom.allowMediaBase(b); });
   const vsrc = (name, ext) => (D.videoData && D.videoData[name + '.' + ext]) || (V_BASE + name + '.' + ext);
 
   /* ───── профіль за можливостями ───── */

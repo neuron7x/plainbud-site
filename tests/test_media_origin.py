@@ -92,6 +92,26 @@ def test_any_changed_media_byte_changes_the_set_hash_and_same_content_does_not(t
     ('https://plainbud.com.ua.evil.example', 'https://plainbud.com.ua'),  # суфікс-підробка
     ('https://media.plainbud.com.ua', None),                              # домену немає — перевірити нічим
     (42, 'https://plainbud.com.ua'),                                      # не рядок
+    # рецензія PR 292 (H1): ін'єкція в CSP і нестандартні хости
+    ("https://x;script-src 'unsafe-inline' 'unsafe-eval' .plainbud.com.ua", 'https://plainbud.com.ua'),
+    ('https://media.plainbud.com.ua\t', 'https://plainbud.com.ua'),
+    ('https://m\nedia.plainbud.com.ua', 'https://plainbud.com.ua'),
+    (' https://media.plainbud.com.ua', 'https://plainbud.com.ua'),
+    ('https://*.plainbud.com.ua', 'https://plainbud.com.ua'),
+    ('https://.plainbud.com.ua', 'https://plainbud.com.ua'),
+    ('https://media..plainbud.com.ua', 'https://plainbud.com.ua'),
+    ('https://Media.plainbud.com.ua', 'https://plainbud.com.ua'),          # не канонічний регістр
+    ('https://media.plainbud.com.ua.', 'https://plainbud.com.ua'),         # кінцева крапка
+    ('https://медіа.plainbud.com.ua', 'https://plainbud.com.ua'),          # M1: не latin-1 — заголовок не кодується
+    ('https://media.plainbud.com.ua?x=1', 'https://plainbud.com.ua'),
+    ('https://media.plainbud.com.ua#x', 'https://plainbud.com.ua'),
+    ('https://media_x.plainbud.com.ua', 'https://plainbud.com.ua'),
+    ("https://a'b.plainbud.com.ua", 'https://plainbud.com.ua'),
+    ('https://evilplainbud.com.ua', 'https://plainbud.com.ua'),            # без крапки-межі
+    ('https://plainbud.com.ua', 'https://plainbud.com.ua'),                # сам домен — не піддомен
+    ('https://media.x.com.ua', 'https://com.ua'),                          # L1: власний домен — публічний суфікс
+    ('https://media.plainbud.com.ua', 'http://plainbud.com.ua'),           # власний url не https
+    ('https://media.plainbud.com.ua', 'https://plainbud.com.ua:8443'),     # власний url з портом
 ])
 def test_invalid_origin_is_refused_by_build_and_server(tmp_path, origin, url):
     """М4: збірка не пише data.js; сервер не стартує (автодеплой відкотить), а не роздає CSP з чужим джерелом."""
@@ -127,3 +147,98 @@ def test_missing_config_is_the_strict_default_but_a_broken_one_is_refused(tmp_pa
     (root / 'config/media.json').write_text('{"origin": ', encoding='utf-8')
     with pytest.raises(mo.MediaOriginError):
         mo.load(root)
+
+
+def _csp(root):
+    """Заголовок CSP, який зібрав би server/app.py у цьому дереві (імпорт без запуску сервера)."""
+    code = ("import sys; from importlib.util import spec_from_file_location, module_from_spec; "
+            "s = spec_from_file_location('app', 'server/app.py'); m = module_from_spec(s); s.loader.exec_module(m); "
+            "sys.stdout.write(m.SEC_HEADERS['Content-Security-Policy'])")
+    run = subprocess.run([sys.executable, '-c', code], cwd=root, capture_output=True, text=True, timeout=60,
+                         env={'PATH': '/usr/bin:/bin', 'PBT_DATA_DIR': str(root / 'data-dir')})
+    assert run.returncode == 0, run.stderr[-500:]
+    return dict(d.strip().split(' ', 1) for d in run.stdout.split(';') if d.strip())
+
+
+def test_server_csp_adds_exactly_the_origin_to_media_and_img_and_nowhere_else(tmp_path):
+    """M2: CSP із заданим origin — рівно одне джерело в media-src і img-src; script-src та решта — без змін."""
+    plain = _csp(_tree(tmp_path / 'a', None))
+    configured = _csp(_tree(tmp_path / 'b', 'https://media.plainbud.com.ua'))
+    assert configured['media-src'] == plain['media-src'] + ' https://media.plainbud.com.ua'
+    assert configured['img-src'] == plain['img-src'] + ' https://media.plainbud.com.ua'
+    assert {k: v for k, v in configured.items() if k not in ('media-src', 'img-src')} == \
+           {k: v for k, v in plain.items() if k not in ('media-src', 'img-src')}
+    assert list(configured) == list(plain)                              # жодної нової директиви (H1)
+
+
+def test_unknown_keys_in_media_config_are_refused(tmp_path):
+    mo = _mo()
+    root = _tree(tmp_path, None)
+    (root / 'config/media.json').write_text('{"origin": null, "bucket": "x"}', encoding='utf-8')
+    with pytest.raises(mo.MediaOriginError):
+        mo.load(root)
+
+
+def test_set_hash_covers_names_ignores_hidden_files_and_refuses_links(tmp_path):
+    """Перейменування — новий хеш; службові .DS_Store — ні; посилання — відмова (L3)."""
+    mo = _mo()
+    root = _tree(tmp_path, None)
+    h = mo.set_hash(root)
+    (root / 'web/media/video/.DS_Store').write_bytes(b'x')
+    assert mo.set_hash(root) == h
+    f = sorted((root / 'web/media/video').glob('*.webp'))[0]
+    f.rename(f.with_name('zz-' + f.name))
+    assert mo.set_hash(root) != h
+    (root / 'web/media/cine/link.mp4').symlink_to(f.with_name('zz-' + f.name))
+    with pytest.raises(mo.MediaOriginError):
+        mo.set_hash(root)
+
+
+def test_dom_factory_allows_absolute_media_only_under_the_exact_registered_base():
+    """H2: фабрика DOM відкидала абсолютні https — постери «Масштабу» зі сховища не з'являлись. Дозволено лише точний
+    префікс сховища (зареєстрований сторінкою) і просте ім'я файла; решта — як була."""
+    code = r"""
+const d = require('./web/js/dom.js');
+const base = 'https://media.plainbud.com.ua/v/0123456789abcdef/cine/';
+const out = {};
+out.before = d.attrOk('src', base + 'a-m.webp');
+d.allowMediaBase(base); d.allowMediaBase('https://evil.example/');        // друге — не формат сховища, ігнорується
+out.ok = d.attrOk('src', base + 'a-m.webp') && d.attrOk('poster', base + 'a-m.webp');
+out.traversal = d.attrOk('src', base + '../x.webp');
+out.query = d.attrOk('src', base + 'a.webp?x=1');
+out.other = d.attrOk('src', 'https://evil.example/a.webp');
+out.otherbase = d.attrOk('src', 'https://media.plainbud.com.ua/v/ffffffffffffffff/cine/a.webp');
+out.href = d.attrOk('href', 'javascript:alert(1)');
+process.stdout.write(JSON.stringify(out));
+"""
+    run = subprocess.run(['node', '-e', code], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    r = json.loads(run.stdout)
+    assert r == {'before': False, 'ok': True, 'traversal': False, 'query': False, 'other': False, 'otherbase': False,
+                 'href': False}, r
+
+
+def test_multifile_artifact_keeps_local_media_bases():
+    """M3: офлайн-артефакт везе медіа поруч — сховище медіа в ньому не діє."""
+    src = (ROOT / 'tools/inline.py').read_text(encoding='utf-8')
+    assert "window.PBT.video = 'media/video/'" in src and 'delete window.PBT.cine' in src
+
+
+def test_cine_posters_from_the_media_store_reach_the_page(browser, server):
+    """H2 у браузері: з базою сховища (як дасть config/media.json) постери «Масштабу» отримують src, а не порожні <img>.
+    Профіль reduced-motion — лише постери, без відео."""
+    base = 'https://media.plainbud.com.ua/v/0123456789abcdef/'
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+    try:
+        page = ctx.new_page()
+        def patch(route):
+            body = route.fetch().text() + f"\nwindow.PBT.video = '{base}video/';\nwindow.PBT.cine = '{base}cine/';\n"
+            route.fulfill(body=body, headers={'content-type': 'application/javascript; charset=utf-8'})
+        page.route('**/js/data.js*', patch)
+        page.route('https://media.plainbud.com.ua/**', lambda r: r.fulfill(status=404))   # мережу не чіпати
+        page.goto(server['base'], wait_until='load')
+        page.wait_for_timeout(500)
+        srcs = page.evaluate("[...document.querySelectorAll('#cine img')].map(i => i.getAttribute('src'))")
+        assert srcs and all(s and s.startswith(base + 'cine/') for s in srcs), srcs
+    finally:
+        ctx.close()
