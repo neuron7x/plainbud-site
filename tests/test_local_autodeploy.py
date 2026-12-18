@@ -673,7 +673,7 @@ def _fake_gh(monkeypatch, sha, commit_tsv):
 
     def fake(cmd, cwd=None, timeout=120):
         calls.append(cmd)
-        out = commit_tsv if cmd[2].endswith(sha) else json.dumps(GREEN)
+        out = commit_tsv if cmd[-1].endswith(sha) or cmd[2].endswith(sha) else ''.join(json.dumps(r) + '\n' for r in GREEN)
         return subprocess.CompletedProcess(cmd, 0, out, '')
     monkeypatch.setattr(D, 'run', fake)
     return calls
@@ -690,3 +690,38 @@ def test_only_a_merge_made_and_signed_by_github_can_be_deployed(monkeypatch):
         calls = _fake_gh(monkeypatch, sha, tsv)
         assert (tsv, D.gate(D.check_runs(sha))) == (tsv, verdict)
         assert any(c[2] == f'repos/{D.REPO}/commits/{sha}' for c in calls)
+
+
+def test_check_runs_reads_every_page_so_probes_cannot_push_required_checks_out(monkeypatch):
+    """Рецензія PR 295: per_page=100 без пагінації — після ~86 проб живого сайту на HEAD main обов'язкові перевірки
+    випадали з першої сторінки, ворота назавжди «pending»."""
+    sha = 'c' * 40
+    probe = {'status': 'completed', 'conclusion': 'success', 'name': 'Public /api/health and home page answer',
+             'app': 'github-actions'}
+    seen = []
+
+    def fake(cmd, cwd=None, timeout=120):
+        seen.append(cmd)
+        if any(str(c).endswith('/check-runs?per_page=100') for c in cmd):
+            out = ''.join(json.dumps(r) + '\n' for r in [probe] * 150 + GREEN)
+        else:
+            out = f'{sha}\tweb-flow\ttrue\tvalid\n'
+        return subprocess.CompletedProcess(cmd, 0, out, '')
+    monkeypatch.setattr(D, 'run', fake)
+    try:
+        runs = D.check_runs(sha)
+    except ValueError:                                         # кілька сторінок не розбираються як один JSON
+        runs = []
+    assert any('--paginate' in c for c in seen), seen
+    assert len(runs) == 150 + len(GREEN) + 1 and D.gate(runs) == 'green'
+
+
+def test_a_commit_not_made_by_a_github_merge_alerts_once_instead_of_a_quiet_red(live):
+    """Рецензія PR 295: SHA без підпису злиття GitHub на main — інцидент безпеки; раніше — тихий blocked_red_ci з кодом 0."""
+    origin, checkout, state = live
+    unproven = GREEN + [{'status': 'completed', 'conclusion': 'failure', 'app': 'local',
+                         'name': 'GitHub merge provenance (committer web-flow, signature valid)'}]
+    never = lambda *a: pytest.fail('не злиття GitHub не викочується')
+    code, rec = D.step(checkout, state, runs_of=lambda sha: unproven, activate_fn=never)
+    assert (code, rec['event']) == (1, 'provenance_failed')
+    assert D.step(checkout, state, runs_of=lambda sha: unproven, activate_fn=never) == (0, None)

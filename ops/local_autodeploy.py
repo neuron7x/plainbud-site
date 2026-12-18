@@ -118,8 +118,10 @@ def gate(runs):
 
 def check_runs(sha):
     """check-runs SHA (з застосунком-автором) + перевірка походження самого SHA як ще один run: не злиття GitHub → 'failure'."""
-    out = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',
-               '--jq', '[.check_runs[]|{status, conclusion, name, app: .app.slug}]'], timeout=60)
+    # Усі сторінки: проба живого сайту додає ~4 runs/год до HEAD main — за ~21 год без викатки обов'язкові перевірки
+    # випадали з першої сотні, ворота назавжди «pending» (рецензія PR 295). Один об'єкт JSON на рядок.
+    out = run(['gh', 'api', '--paginate', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',
+               '--jq', '.check_runs[]|{status, conclusion, name, app: .app.slug}'], timeout=60)
     if out.returncode:
         raise RuntimeError(f'gh api: {out.stderr.strip()[:200]}')
     meta = run(['gh', 'api', f'repos/{REPO}/commits/{sha}', '--jq',
@@ -129,7 +131,7 @@ def check_runs(sha):
         raise RuntimeError(f'gh api: {meta.stderr.strip()[:200]}')
     got = meta.stdout.strip().split('\t')
     merged_by_github = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']
-    return json.loads(out.stdout) + [{'status': 'completed', 'conclusion': 'success' if merged_by_github else 'failure',
+    return [json.loads(line) for line in out.stdout.splitlines() if line.strip()] + [{'status': 'completed', 'conclusion': 'success' if merged_by_github else 'failure',
                                       'name': PROVENANCE, 'app': 'local'}]
 
 
@@ -385,7 +387,8 @@ def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activat
     failed = state / 'failed'
     if failed.exists() and failed.read_text().strip() == target:
         return 0, None                                       # уже відкочений SHA не повторюємо, доки main не зрушить
-    verdict = gate(runs_of(target))
+    runs = runs_of(target)
+    verdict = gate(runs)
     if verdict == 'pending':
         return _pending(state, target, now, dry_run)
     (state / 'pending').unlink(missing_ok=True)
@@ -394,6 +397,9 @@ def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activat
         if last == target:
             return 0, None                                   # про той самий червоний SHA — один запис, не щотакту
         (state / 'blocked').write_text(target + '\n')
+        if any(r.get('name') == PROVENANCE and r.get('conclusion') not in OK for r in runs):
+            # main отримав коміт, якого не створило злиття GitHub — інцидент безпеки, а не червоний CI: юніт failed → тривога
+            return 1, {'event': 'provenance_failed', 'to': target, 'from': head}
         return 0, {'event': 'blocked_red_ci', 'to': target, 'from': head}
     if dry_run:
         return 0, {'event': 'would_deploy', 'to': target, 'from': head}
