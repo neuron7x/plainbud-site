@@ -4684,6 +4684,51 @@
    "note": "Квитанцію new:false на досиланні не прийнято — заявка без квитанції шлеться щодня вічно (рецензія PR 284, п.1)."
   },
   {
+   "id": "M-REGIONS-list-unchecked",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/regions_build.py",
+     "find": "    if names != business['regions']:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_a_region_list_that_disagrees_with_the_business_fails_closed"
+   ],
+   "note": "Перелік областей сторінок розходиться з бізнесом мовчки."
+  },
+  {
+   "id": "M-REGIONS-no-canonical",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/regions_build.py",
+     "find": "    seo = cb.page_seo({'url': url}, loc) if url else ''",
+     "replace": "    seo = ''"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_a_domain_gives_each_region_page_its_canonical_and_the_sitemap_lists_them"
+   ],
+   "note": "Сторінки областей без canonical."
+  },
+  {
+   "id": "M-REGIONS-sitemap-without-regions",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/contacts_build.py",
+     "find": "[loc for _, loc in PAGES] + region_locs())",
+     "replace": "[loc for _, loc in PAGES])"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_a_domain_gives_each_region_page_its_canonical_and_the_sitemap_lists_them"
+   ],
+   "note": "Сторінки областей поза sitemap.xml."
+  },
+  {
    "id": "M-REQUEUE-receipt-as-first-attempt",
    "task": "STORE-1712",
    "edits": [
@@ -4948,8 +4993,8 @@
    "edits": [
     {
      "file": "tools/contacts_build.py",
-     "find": "for loc in ['/'] + [loc for _, loc in PAGES])",
-     "replace": "for loc in ['/'])"
+     "find": "for loc in ['/'] + [loc for _, loc in PAGES] + region_locs())",
+     "replace": "for loc in ['/'] + region_locs())"
     }
    ],
    "oracle": [
