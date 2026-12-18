@@ -52,7 +52,9 @@ def run(target, directory, keep):
     if not m:
         raise OffsiteError('OFFSITE_REMOTE: очікується «назва:шлях»')
     name, path = m.groups()
-    remote_type = json.loads(rclone('config', 'dump')).get(name, {}).get('type')
+    # listremotes --long — назва й тип без секретів (config dump віддав би паролі всіх remote; рецензія PR 298)
+    types = dict(line.split(None, 1) for line in rclone('listremotes', '--long').splitlines() if line.strip())
+    remote_type = types.get(name + ':', '').strip() or None
     if remote_type != 'crypt':
         raise OffsiteError(f'remote {name!r} має тип {remote_type!r}, а не crypt — дані клієнтів лише зашифровано')
     base = f'{name}:{path}'.rstrip('/') + '/'
@@ -69,7 +71,10 @@ def run(target, directory, keep):
 
 
 def main():
-    keep = int(os.environ.get('OFFSITE_KEEP') or 14)
+    try:
+        keep = int(os.environ.get('OFFSITE_KEEP') or 14)
+    except ValueError:
+        keep = 0
     if keep < 1:
         print('offsite FAIL: OFFSITE_KEEP must be positive', file=sys.stderr)
         return 1

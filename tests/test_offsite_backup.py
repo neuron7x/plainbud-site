@@ -20,8 +20,8 @@ open(os.environ['FAKE_LOG'], 'a').write(' '.join(a) + '\n')
 def local(remote):
     name, path = remote.split(':', 1)
     return store / name / path
-if a[:2] == ['config', 'dump']:
-    print(json.dumps(cfg))
+if a[:2] == ['listremotes', '--long']:
+    print('\n'.join(f'{n}: {v["type"]}' for n, v in cfg.items()))
 elif a[0] == 'copyto':
     dst = local(a[2]); dst.parent.mkdir(parents=True, exist_ok=True)
     data = Path(a[1]).read_bytes()
