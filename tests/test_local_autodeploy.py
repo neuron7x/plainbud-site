@@ -725,3 +725,39 @@ def test_a_commit_not_made_by_a_github_merge_alerts_once_instead_of_a_quiet_red(
     code, rec = D.step(checkout, state, runs_of=lambda sha: unproven, activate_fn=never)
     assert (code, rec['event']) == (1, 'provenance_failed')
     assert D.step(checkout, state, runs_of=lambda sha: unproven, activate_fn=never) == (0, None)
+
+
+PROVEN_FAIL = {'status': 'completed', 'conclusion': 'failure', 'app': 'local',
+               'name': 'GitHub merge provenance (committer web-flow, signature valid)'}
+
+
+def test_a_direct_push_under_an_honest_merge_is_not_deployed_with_it(live):
+    """Рецензія PR 295 (раунд 2): походження перевірялось лише на верхівці main. Прямий push C, поверх нього чесне злиття
+    M — C їхав на живий сайт разом з M. Тепер перевіряється кожен коміт першого батька, що поїде."""
+    origin, checkout, state = live
+    pushed = git(origin, 'rev-parse', 'HEAD')                 # «2» — коміт не від злиття GitHub
+    (origin / 'f').write_text('3'); git(origin, 'commit', '-qam', '3')
+    merge = git(origin, 'rev-parse', 'HEAD')
+    never = lambda *a: pytest.fail('коміт не від злиття GitHub не викочується')
+    runs = lambda sha: GREEN + [PROVEN_FAIL] if sha == pushed else GREEN
+    code, rec = D.step(checkout, state, runs_of=runs, activate_fn=never)
+    assert (code, rec['event'], rec.get('commit'), rec['to']) == (1, 'provenance_failed', pushed, merge)
+    assert D.step(checkout, state, runs_of=runs, activate_fn=never) == (0, None)
+
+
+def test_a_dry_run_does_not_swallow_the_alarm_of_the_real_tick(live):
+    """Рецензія PR 295 (раунд 2): dry-run писав blocked — справжній такт після нього мовчав (0, None)."""
+    origin, checkout, state = live
+    never = lambda *a: pytest.fail('не викочується')
+    unproven = lambda sha: GREEN + [PROVEN_FAIL]
+    assert D.step(checkout, state, dry_run=True, runs_of=unproven, activate_fn=never)[0] == 1
+    code, rec = D.step(checkout, state, runs_of=unproven, activate_fn=never)
+    assert (code, rec['event']) == (1, 'provenance_failed')
+
+
+def test_a_check_named_like_provenance_from_another_app_is_red_ci_not_a_security_alarm(live):
+    """Рецензія PR 295 (раунд 2): будь-який застосунок міг назватись PROVENANCE і викликати хибну безпекову тривогу."""
+    origin, checkout, state = live
+    spoof = lambda sha: GREEN + [{**PROVEN_FAIL, 'app': 'some-installed-app'}]
+    code, rec = D.step(checkout, state, runs_of=spoof, activate_fn=lambda *a: pytest.fail('червоний CI'))
+    assert (code, rec['event']) == (0, 'blocked_red_ci')

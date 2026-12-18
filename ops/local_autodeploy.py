@@ -135,6 +135,24 @@ def check_runs(sha):
                                       'name': PROVENANCE, 'app': 'local'}]
 
 
+def _provenance_failed(runs):
+    return any(r.get('name') == PROVENANCE and r.get('app') == 'local' and r.get('conclusion') not in OK for r in runs)
+
+
+def _unproven(checkout, frm, target, runs_of, target_runs):
+    """Перший коміт першого батька з frm..target (те, що поїде на живий сайт), який не є злиттям GitHub; None — усі є.
+    Лише верхівки мало: прямий push C під чесним злиттям M їхав би разом з M (рецензія PR 295, раунд 2)."""
+    if _provenance_failed(target_runs):
+        return target
+    out = run(['git', 'rev-list', '--first-parent', f'{frm}..{target}'], cwd=checkout)
+    if out.returncode:
+        return target                                        # діапазон не порахувати — не викочувати (fail-closed)
+    for sha in out.stdout.split():
+        if sha != target and _provenance_failed(runs_of(sha)):
+            return sha
+    return None
+
+
 def verify(checkout):
     """health + smoke на loopback, з повторами до HEALTH_WAIT_S (старт сервера ~1–3 с)."""
     end = time.monotonic() + HEALTH_WAIT_S
@@ -326,11 +344,14 @@ def _adopt(checkout, state, head, current, runs_of, activate_fn, now, dry_run):
         return _not_verified(state, head, current, 'цей SHA уже відкочено', dry_run)
     if _read(state / 'adopted') == head:
         return _not_verified(state, head, current, 'прийняття цього SHA вже пробували', dry_run)
-    verdict = gate(runs_of(head))
+    runs = runs_of(head)
+    verdict = gate(runs)
     if verdict == 'pending':
         return _pending(state, head, now, dry_run)
     if verdict != 'green':
         return _not_verified(state, head, current, 'CI HEAD червоний', dry_run)
+    if _unproven(checkout, current, head, runs_of, runs):
+        return _not_verified(state, head, current, 'коміт не від злиття GitHub', dry_run)
     if dry_run:
         return 0, {'event': 'would_adopt', 'head': head, 'current': current}
     _write_atomic(state / 'adopted', head + '\n')            # до активації: збій запису → жодного перезапуску
@@ -393,13 +414,15 @@ def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activat
         return _pending(state, target, now, dry_run)
     (state / 'pending').unlink(missing_ok=True)
     last = (state / 'blocked').read_text().strip() if (state / 'blocked').exists() else ''
-    if verdict == 'red':
+    bad = _unproven(checkout, head, target, runs_of, runs)
+    if verdict == 'red' or bad:
         if last == target:
-            return 0, None                                   # про той самий червоний SHA — один запис, не щотакту
-        (state / 'blocked').write_text(target + '\n')
-        if any(r.get('name') == PROVENANCE and r.get('conclusion') not in OK for r in runs):
-            # main отримав коміт, якого не створило злиття GitHub — інцидент безпеки, а не червоний CI: юніт failed → тривога
-            return 1, {'event': 'provenance_failed', 'to': target, 'from': head}
+            return 0, None                                   # про той самий SHA — один запис, не щотакту
+        if not dry_run:                                      # dry-run не з'їдає тривогу справжнього такту (рецензія PR 295)
+            (state / 'blocked').write_text(target + '\n')
+        if bad:
+            # у main є коміт, якого не створило злиття GitHub — інцидент безпеки, а не червоний CI: юніт failed → тривога
+            return 1, {'event': 'provenance_failed', 'to': target, 'from': head, 'commit': bad}
         return 0, {'event': 'blocked_red_ci', 'to': target, 'from': head}
     if dry_run:
         return 0, {'event': 'would_deploy', 'to': target, 'from': head}
