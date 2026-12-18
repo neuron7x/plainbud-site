@@ -58,6 +58,12 @@ OK = {'success', 'skipped', 'neutral'}
 # Перевірки ЖИВОГО сайту за розкладом (не коду): GitHub чіпляє їхній run до HEAD main. Сайт лежить → червоний probe на SHA
 # виправлення → ворота «red» → виправлення ніколи не викотиться, сайт лежить далі (аудит 18.12). Стан коду вони не описують.
 MONITORS = frozenset({'Public /api/health and home page answer'})
+# Зелене зараховується лише від GitHub Actions: check-run з тим самим ім'ям може створити будь-який GitHub App із checks:write
+# на цьому репо (аудит 18.12). Червоне — від будь-кого (fail-closed: підроблена відмова лише зупиняє викатку, не пропускає код).
+ACTIONS_APP = 'github-actions'
+# Походження SHA: кожен коміт main, що викочується, — злиття, створене самим GitHub (committer web-flow, підпис GitHub valid;
+# 25/25 комітів main першого батька на 18.12). Прямий push повз PR (викрадений токен, обхід ruleset) такого підпису не має.
+PROVENANCE = 'GitHub merge provenance (committer web-flow, signature valid)'
 HEALTH_WAIT_S = 45
 # Ops-аудит 18.12: збої, що досі давали код 0 щотакту (протухлий токен gh, мережа) і «pending» без кінця (ім'я
 # обов'язкової перевірки змінилось, а REQUIRED береться з живої, старої копії) — тепер, якщо тривають, код 1
@@ -107,15 +113,24 @@ def gate(runs):
         return 'pending'
     if not all(r.get('conclusion') in OK for r in runs):
         return 'red'
-    return 'green' if REQUIRED <= {r.get('name') for r in runs} else 'pending'
+    return 'green' if REQUIRED <= {r.get('name') for r in runs if r.get('app') == ACTIONS_APP} else 'pending'
 
 
 def check_runs(sha):
+    """check-runs SHA (з застосунком-автором) + перевірка походження самого SHA як ще один run: не злиття GitHub → 'failure'."""
     out = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',
-               '--jq', '[.check_runs[]|{status, conclusion, name}]'], timeout=60)
+               '--jq', '[.check_runs[]|{status, conclusion, name, app: .app.slug}]'], timeout=60)
     if out.returncode:
         raise RuntimeError(f'gh api: {out.stderr.strip()[:200]}')
-    return json.loads(out.stdout)
+    meta = run(['gh', 'api', f'repos/{REPO}/commits/{sha}', '--jq',
+                '[.sha, (.committer.login // ""), (.commit.verification.verified|tostring), (.commit.verification.reason // "")]'
+                ' | @tsv'], timeout=60)
+    if meta.returncode:
+        raise RuntimeError(f'gh api: {meta.stderr.strip()[:200]}')
+    got = meta.stdout.strip().split('\t')
+    merged_by_github = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']
+    return json.loads(out.stdout) + [{'status': 'completed', 'conclusion': 'success' if merged_by_github else 'failure',
+                                      'name': PROVENANCE, 'app': 'local'}]
 
 
 def verify(checkout):

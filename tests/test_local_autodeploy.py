@@ -7,7 +7,8 @@ import pytest
 
 import ops.local_autodeploy as D
 
-GREEN = [{'status': 'completed', 'conclusion': 'success', 'name': n} for n in sorted(getattr(D, 'REQUIRED', ()))]
+GREEN = [{'status': 'completed', 'conclusion': 'success', 'name': n, 'app': 'github-actions'}
+         for n in sorted(getattr(D, 'REQUIRED', ()))]
 
 
 def git(cwd, *a):
@@ -657,3 +658,35 @@ def test_every_monitor_name_is_a_real_scheduled_job_that_never_runs_on_push():
             found[m.group(1).strip()] = (re.search(r'(?m)^  schedule:', text) is not None,
                                          re.search(r'(?m)^  (push|pull_request):', text) is not None)
     assert {n: found.get(n) for n in D.MONITORS} == {n: (True, False) for n in D.MONITORS}
+
+
+def test_green_counts_only_from_github_actions_and_red_from_anyone():
+    """Аудит 18.12: ворота рахували ім'я check-run без автора — будь-який GitHub App із checks:write міг «позеленити» SHA."""
+    forged = [{**r, 'app': 'some-installed-app'} for r in GREEN]
+    assert D.gate(forged) == 'pending'
+    assert D.gate(GREEN[:-1] + [forged[-1]]) == 'pending'
+    assert D.gate(GREEN + [{'status': 'completed', 'conclusion': 'failure', 'name': 'x', 'app': 'some-installed-app'}]) == 'red'
+
+
+def _fake_gh(monkeypatch, sha, commit_tsv):
+    calls = []
+
+    def fake(cmd, cwd=None, timeout=120):
+        calls.append(cmd)
+        out = commit_tsv if cmd[2].endswith(sha) else json.dumps(GREEN)
+        return subprocess.CompletedProcess(cmd, 0, out, '')
+    monkeypatch.setattr(D, 'run', fake)
+    return calls
+
+
+def test_only_a_merge_made_and_signed_by_github_can_be_deployed(monkeypatch):
+    sha, other = 'a' * 40, 'b' * 40
+    cases = [(f'{sha}\tweb-flow\ttrue\tvalid\n', 'green'),              # злиття, створене GitHub
+             (f'{sha}\tneuron7x\ttrue\tvalid\n', 'red'),               # прямий push власним підписаним комітом
+             (f'{sha}\tweb-flow\tfalse\tunsigned\n', 'red'),
+             (f'{other}\tweb-flow\ttrue\tvalid\n', 'red'),              # відповідь не про той SHA
+             ('', 'red')]
+    for tsv, verdict in cases:
+        calls = _fake_gh(monkeypatch, sha, tsv)
+        assert (tsv, D.gate(D.check_runs(sha))) == (tsv, verdict)
+        assert any(c[2] == f'repos/{D.REPO}/commits/{sha}' for c in calls)

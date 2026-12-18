@@ -434,7 +434,7 @@
    "edits": [
     {
      "file": "ops/local_autodeploy.py",
-     "find": "    return 'green' if REQUIRED <= {r.get('name') for r in runs} else 'pending'\n",
+     "find": "    return 'green' if REQUIRED <= {r.get('name') for r in runs if r.get('app') == ACTIONS_APP} else 'pending'\n",
      "replace": "    return 'green' if len(runs) >= 6 else 'pending'\n"
     }
    ],
