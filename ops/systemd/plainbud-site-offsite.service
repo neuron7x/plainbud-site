@@ -1,0 +1,16 @@
+# ПЛЕЙНБУД: копія заявок поза ноутбуком (ops/offsite_backup.py) — найновіший знімок ops/backup.py у зашифроване
+# сховище rclone (лише remote типу crypt). Без ~/.config/plainbud-site/offsite.env (OFFSITE_REMOTE=…) — пропуск.
+[Unit]
+Description=ПЛЕЙНБУД: копія заявок поза ноутбуком (зашифровано)
+OnFailure=plainbud-alert@%n.service
+After=network-online.target plainbud-site-backup.service
+ConditionPathExists=%h/.config/plainbud-site/offsite.env
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+Environment=PBT_DATA_DIR=%h/.local/share/plainbud-site
+EnvironmentFile=%h/.config/plainbud-site/offsite.env
+ExecStart=/usr/bin/python3 ops/offsite_backup.py
+TimeoutStartSec=900
+UMask=0077
