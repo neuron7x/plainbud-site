@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Тривога про збій юніта сайту на ЦЬОМУ хості: OnFailure=plainbud-alert@%n.service кожного нагляду ПЛЕЙНБУД.
+
+Ops-аудит 18.12: збій нагляду (заявки не доходять у CRM, бекап не створено, retention exit 3, відкат автодеплою, сайт
+перезапущено сторожем) видно було лише в `systemctl --user --failed` — монітора юнітів сайту в CRM немає (відповідь
+сесії CRM 18.12), Telegram без токена мовчить. Тут три канали, жоден не несе даних клієнтів — лише ім'я юніта:
+  1. журнал тривог <state>/alerts.jsonl (дописується завжди — слід лишається, навіть якщо сповіщення не показалось);
+  2. сповіщення робочого столу власника (notify-send, критичне — висить, доки не закриють), не частіше QUIET_S на юніт;
+  3. Telegram через ops/alert.py, якщо TELEGRAM_* налаштовано (інакше 'off').
+Код: 0 — показано або приглушено; 1 — жоден живий канал не спрацював (журнал systemd цього юніта це покаже).
+
+    local_alert.py <ім'я юніта, що впав> [--state DIR]
+Самоперевірка після встановлення — тим самим шляхом, що й справжня тривога (оточення user-менеджера, EnvironmentFile):
+    systemctl --user start plainbud-alert@plainbud-alert-selftest.service   (сповіщення «дій не потрібно»)
+Без сесії робочого столу (екран входу після перезавантаження) стіл — 'unavailable', код 1; слід лишається в журналі.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import alert  # noqa: E402
+
+QUIET_S = 3600
+STATE = Path.home() / '.local/state/plainbud-site'
+WHAT = {
+    'plainbud-outbox-health.service': 'заявки не доходять у CRM (або стан доставки невідомий)',
+    'plainbud-site-retention.service': 'є заявки без квитанції CRM понад 30 днів',
+    'plainbud-site-backup.service': 'резервну копію бази заявок не створено',
+    'plainbud-site-autodeploy.service': 'автодеплой: відкат або збій викатки',
+    'plainbud-alert-selftest': 'перевірка каналу тривоги — дій не потрібно',
+    'pbt-site-health.service': 'збій перевірки здоров’я сайту',
+}
+# Код виходу юніта → точна причина (рецензія PR 289, Д1: exit 3 — «юніти не встановлені», сайт здоровий; не «диск»).
+BY_CODE = {
+    'pbt-site-health.service': {1: 'сайт не відповідав або база зламана — перезапущено сторожем',
+                                2: 'немає місця на диску — заявки не зберігаються',
+                                3: 'сайт працює, але юніти ops/systemd не встановлені — запустіть ops/install.sh'},
+    'plainbud-site-retention.service': {3: 'є заявки без квитанції CRM понад 30 днів'},
+    'plainbud-outbox-health.service': {2: 'стан доставки заявок невідомий — причина в журналі юніта'},
+}
+ROTATE_BYTES = 1 << 20                                       # журнал тривог: > 1 МіБ → alerts.jsonl.1 (одна стара копія)
+
+
+def exit_code(unit, run=subprocess.run):
+    """Код виходу юніта, що впав; None — невідомо або процес убито сигналом (ExecMainCode ≠ 1 = CLD_EXITED: тоді
+    ExecMainStatus — номер сигналу, і SIGINT=2 читався б як «немає місця на диску», рецензія PR 289, З1)."""
+    try:
+        out = run(['systemctl', '--user', 'show', '-p', 'ExecMainCode', '-p', 'ExecMainStatus', unit],
+                  capture_output=True, text=True, timeout=10, check=False)
+        if out.returncode:
+            return None
+        props = dict(line.split('=', 1) for line in out.stdout.splitlines() if '=' in line)
+        if props.get('ExecMainCode') != '1' or not props.get('ExecMainStatus', '').isdigit():
+            return None
+        return int(props['ExecMainStatus'])
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def text_for(unit, code=None):
+    return BY_CODE.get(unit, {}).get(code) or WHAT.get(unit, 'збій юніта')
+
+
+def desktop(unit, run=subprocess.run, which=shutil.which, code=None):
+    """True — сповіщення передано демону сповіщень сесії (rc 0). Немає сесії/демона — rc ≠ 0 → False."""
+    exe = which('notify-send')
+    if not exe:
+        return False
+    out = run([exe, '--urgency=critical', '--app-name=ПЛЕЙНБУД', '--icon=dialog-warning',
+               f'ПЛЕЙНБУД: {text_for(unit, code)}', f'journalctl --user -u {unit} -n 30'],
+              capture_output=True, text=True, timeout=15, check=False)
+    return out.returncode == 0
+
+
+def step(unit, state=STATE, now=None, env=os.environ, show=None, telegram=None, code=None):
+    """Повертає словник подій каналів; збій одного каналу чи запису стану не скасовує інших (Д5: диск повний — саме
+    тоді, коли сторож здоров'я падає з кодом 2)."""
+    show = show or (lambda u: desktop(u, code=code))
+    telegram = telegram or alert.send
+    now = time.time() if now is None else now
+    state = Path(state)
+    rec = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S%z', time.localtime(now)), 'unit': unit, 'code': code}
+    try:
+        state.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    mark = state / f'alert-{unit}'
+    try:
+        age = now - mark.stat().st_mtime
+        quiet = 0 <= age < QUIET_S                           # Д2: мітка з майбутнього (годинник відкотився) не глушить
+    except OSError:
+        quiet = False
+    if quiet:
+        rec['desktop'] = 'quiet'
+    else:
+        try:
+            rec['desktop'] = 'shown' if show(unit) else 'unavailable'
+        except (OSError, subprocess.SubprocessError) as e:
+            rec['desktop'] = f'error:{type(e).__name__}'
+        if rec['desktop'] == 'shown':
+            try:
+                mark.touch()
+                os.utime(mark, (now, now))
+            except OSError:
+                pass
+    try:
+        rec['telegram'] = telegram(f'unit-{unit}', env, state=state, now=now,
+                                   text=f'{text_for(unit, code)} ({unit})', quiet_s=QUIET_S)
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — мережа Telegram не скасовує журнал і стіл
+        rec['telegram'] = f'error:{type(e).__name__}'
+    try:
+        log = state / 'alerts.jsonl'
+        if log.is_file() and log.stat().st_size > ROTATE_BYTES:   # Д7: без безмежного росту
+            os.replace(log, state / 'alerts.jsonl.1')
+        with open(log, 'a', encoding='utf-8') as h:
+            h.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except OSError as e:
+        rec['log'] = f'error:{type(e).__name__}'
+    return rec
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('unit')
+    ap.add_argument('--state', type=Path, default=STATE)
+    a = ap.parse_args(argv)
+    rec = step(a.unit, a.state, code=exit_code(a.unit))
+    print(json.dumps(rec, ensure_ascii=False))
+    return 0 if rec['desktop'] in ('shown', 'quiet') or rec['telegram'] in ('sent', 'quiet') else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -3,6 +3,8 @@
 # старше LEAD_RETENTION_DAYS (30) — код 3 (юніт failed).
 [Unit]
 Description=ПЛЕЙНБУД lead retention (CRM-accepted deleted after 7 days; undelivered never deleted, exit 3 after 30 days)
+# Збій нагляду → тривога власнику (ops/local_alert.py: стіл, журнал тривог, Telegram якщо є) — ops-аудит 18.12
+OnFailure=plainbud-alert@%n.service
 
 [Service]
 Type=oneshot

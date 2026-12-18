@@ -1,0 +1,13 @@
+# ПЛЕЙНБУД: тривога про збій юніта %i (OnFailure= наглядів). ops/local_alert.py: журнал тривог
+# ~/.local/state/plainbud-site/alerts.jsonl, критичне сповіщення робочого столу (раз на годину на юніт), Telegram — якщо
+# у alert.env є TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID (рішення власника B8). Без даних клієнтів — лише ім'я юніта.
+# Сам OnFailure= не має: тривога про тривогу — петля.
+[Unit]
+Description=ПЛЕЙНБУД тривога: збій %i
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+EnvironmentFile=-%h/.config/plainbud-site/alert.env
+ExecStart=/usr/bin/python3 ops/local_alert.py %i
+UMask=0077

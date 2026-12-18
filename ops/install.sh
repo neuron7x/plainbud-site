@@ -19,6 +19,8 @@ mkdir -p -- "$dst"
 for unit in "${services[@]}" "${timers[@]}"; do
     install -m 0644 -- "ops/systemd/$unit" "$dst/$unit"
 done
+# Тривога про збій наглядів (OnFailure=plainbud-alert@%n.service) — шаблон, вмикати не треба.
+install -m 0644 -- ops/systemd/plainbud-alert@.service "$dst/plainbud-alert@.service"
 install -d -m 0755 -- "$dst/$site.d"
 install -m 0644 -- "ops/systemd/$site.d/log.conf" "$dst/$site.d/log.conf"
 

@@ -1,5 +1,7 @@
 [Unit]
 Description=ПЛЕЙНБУД autodeploy: origin/main лише з повністю зеленим CI, health+smoke, автоматичний відкат
+# Збій нагляду → тривога власнику (ops/local_alert.py: стіл, журнал тривог, Telegram якщо є) — ops-аудит 18.12
+OnFailure=plainbud-alert@%n.service
 ConditionPathExists=!%h/.local/state/pbt-power-guard/stopped.json
 
 [Service]
