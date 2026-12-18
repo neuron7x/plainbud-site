@@ -42,6 +42,7 @@ BY_CODE = {
     'pbt-site-health.service': {1: 'сайт не відповідав або база зламана — перезапущено сторожем',
                                 2: 'немає місця на диску — заявки не зберігаються',
                                 3: 'сайт працює, але юніти ops/systemd не встановлені — запустіть ops/install.sh'},
+    'plainbud-site-backup.service': {3: 'копію створено, але годинник хоста позаду останньої — перевірте час (ротацію зупинено)'},
     'plainbud-site-retention.service': {3: 'є заявки без квитанції CRM понад 30 днів'},
     'plainbud-public-probe.service': {2: 'файл адреси ~/.config/plainbud-site/public-url некоректний'},
     'plainbud-outbox-health.service': {2: 'стан доставки заявок невідомий — причина в журналі юніта'},

@@ -88,6 +88,13 @@ def main():
         tmp = None
 
         previous = sorted(entry for entry in OUT.glob('leads-*.db') if entry != dst)
+        if previous and previous[-1].name > dst.name:
+            # Ops-аудит 18.12 (п.7): ім'я — час; годинник відстав (RTC після втрати живлення, NTP недоступний) → новий
+            # знімок сортується найстаршим, і ротація щоразу стирала б попередній свіжий, тримаючи старі. Знімок
+            # збережено, ротацію пропущено, код 3 → тривога (OnFailure); людина виправляє годинник.
+            print(f'backup OK, але годинник позаду останнього знімка: {dst.name} заявок={count}; ротацію пропущено',
+                  file=sys.stderr)
+            return 3
         expired = previous[:max(0, len(previous) - (KEEP - 1))]
         for entry in expired:
             entry.unlink()

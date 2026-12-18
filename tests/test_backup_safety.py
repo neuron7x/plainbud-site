@@ -276,10 +276,12 @@ def test_backup_keeps_the_just_published_snapshot_after_clock_rollback(tmp_path)
     assert backup.main() == 0
     with sqlite3.connect(db) as connection:
         connection.execute("INSERT INTO leads(created,type,payload) VALUES('2026','rent','{}')")
-    assert backup.main() == 0
-    snapshots = list(out.glob('leads-*.db'))
-    assert [path.name for path in snapshots] == ['leads-20261126-145900-000000100.db']
-    with sqlite3.connect(snapshots[0]) as connection:
+    # Ops-аудит 18.12 (п.7): відкат годинника → новий знімок сортується найстаршим; ротація за іменем стирала б
+    # попередній свіжий щоразу. Тепер: знімок опубліковано, жоден не стерто, код 3 (тривога «годинник позаду»).
+    assert backup.main() == 3
+    snapshots = sorted(path.name for path in out.glob('leads-*.db'))
+    assert snapshots == ['leads-20261126-145900-000000100.db', 'leads-20261126-150000-000000100.db']
+    with sqlite3.connect(out / snapshots[0]) as connection:
         assert connection.execute('SELECT count(*) FROM leads').fetchone() == (2,)
 
 

@@ -3643,6 +3643,21 @@
    "note": "ENOSPC на записі стану зупиняє відкат — поганий SHA лишається наживо (Н3)."
   },
   {
+   "id": "M-OPS-backup-clock-guard-off",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/backup.py",
+     "find": "        if previous and previous[-1].name > dst.name:",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_backup_safety.py::test_backup_keeps_the_just_published_snapshot_after_clock_rollback"
+   ],
+   "note": "Годинник відстав — кожен бекап стирає попередній свіжий, глибина відновлення схлопується мовчки."
+  },
+  {
    "id": "M-OPS-backup-no-onfailure",
    "task": "OPS-AUDIT-1812",
    "edits": [
