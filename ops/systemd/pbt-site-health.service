@@ -20,4 +20,6 @@ Environment=UNITS_DRIFT_GRACE_S=3600
 # карта відповідала 503 без кінця. Щохвилинний такт здоров'я піднімає й рушій. start ідемпотентний; власні умови юніта
 # рушія (немає даних, стоїть маркер сторожа) його не пускають; «-» — збій старту рушія не валить перевірку сайту.
 ExecStartPre=-/usr/bin/systemctl --user start --no-block plainbud-geo.service
-ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || { /usr/bin/systemctl --user restart pbt-site.service; exit 1; }; exit $rc'
+# Рецензія PR 289 (Д8): сторож живлення CRM міг зупинити сайт ПОСЕРЕД перевірки (Condition — лише на старті) — тоді
+# це не збій: маркер перевіряється ще раз перед перезапуском, і сайт не піднімається проти сторожа.
+ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || { [ ! -e %h/.local/state/pbt-power-guard/stopped.json ] || exit 0; /usr/bin/systemctl --user restart pbt-site.service; exit 1; }; exit $rc'

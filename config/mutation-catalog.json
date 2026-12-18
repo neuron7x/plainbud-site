@@ -3763,6 +3763,21 @@
    "note": "Брак місця на диску дає код перезапуску: сайт перезапускається щохвилини без жодної користі."
   },
   {
+   "id": "M-OPS-health-restarts-under-guard",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/systemd/pbt-site-health.service",
+     "find": "[ ! -e %h/.local/state/pbt-power-guard/stopped.json ] || exit 0; ",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_health_watchdog.py::test_health_shell_semantics_including_a_guard_stop_mid_check"
+   ],
+   "note": "Сторож живлення CRM зупинив сайт посеред перевірки — сторож здоров'я піднімає його назад, ноутбук розряджається."
+  },
+  {
    "id": "M-OPS-lead-db-ignores-state-dir",
    "task": "OPS-STATE-PATH",
    "edits": [
