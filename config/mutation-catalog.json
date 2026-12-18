@@ -1748,6 +1748,21 @@
    "note": "Нижня панель телефону знову веде до теми, а не до номера — довший шлях до заявки."
   },
   {
+   "id": "M-DOMAIN-no-rollback",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/set_domain.py",
+     "find": "            path.write_text(before, encoding='utf-8')\n            for t, _ in STEPS:",
+     "replace": "            for t, _ in STEPS:"
+    }
+   ],
+   "oracle": [
+    "tests/test_set_domain.py::test_a_failing_generator_rolls_the_config_back"
+   ],
+   "note": "Збій генератора лишає config з новим url без похідних файлів."
+  },
+  {
    "id": "M-ENV-file-path-ignored",
    "task": "TEST-ISOLATION",
    "edits": [
