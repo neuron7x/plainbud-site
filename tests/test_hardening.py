@@ -570,8 +570,34 @@ def test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_
     s = srv(TRUST_PROXY='1', RATE_ANY_10MIN='1000', RATE_LEAD_NET_10MIN='3', RATE_LEAD_NET_DAY='100')
     for i in range(3):
         assert _lead(s, f'k-net48-a{i:03d}', xff=f'2001:db8:aa:{i + 1:x}::1')[0] == 201
-    assert _lead(s, 'k-net48-a999', xff='2001:db8:aa:ff::1')[0] == 429          # 4-та /64 тієї ж /48
-    assert _lead(s, 'k-net48-b001', xff='2001:db8:bb:1::1')[0] == 201           # інша /48
+    assert _lead(s, 'k-net48-a999', xff='2001:db8:aa:ffff::1')[0] == 429        # 4-та /64 тієї ж /48, інша /56
+    assert _lead(s, 'k-net48-b001', xff='2001:db8:ab:1::1')[0] == 201           # сусідня /48 тієї ж /44 — своя квота
     for i in range(5):
         assert _lead(s, f'k-net48-v4{i:03d}', xff=f'198.51.100.{i + 1}')[0] == 201
     assert s.rows('SELECT count(*) FROM leads') == [(9,)]
+
+
+def test_the_network_lead_quota_slides_with_its_window_and_survives_pruning(monkeypatch):
+    """Рецензія PR 294: вікно 10 хв і очищення _net — під тестом. Вичерпана /48 відкривається через 10 хв (а не через
+    добу); очищення словника не скидає живу квоту мережі (інакше 20 заявок щохвилини замість 20 за 10 хв)."""
+    import server.ratelimit as rl
+    assert hasattr(rl, 'NET_LIMITS') and hasattr(rl, '_net'), 'немає квоти заявок на мережу IPv6 /48'
+    for name in ('_hits', '_active_ips', '_overflow', '_agg', '_net'):
+        monkeypatch.setattr(rl, name, {})
+    monkeypatch.setattr(rl, '_last_prune', [0.0])
+    monkeypatch.setitem(rl.NET_LIMITS, 'lead', (2, 600))
+    clock = [10_000.0]
+    monkeypatch.setattr(rl.time, 'monotonic', lambda: clock[0])
+
+    def lead(i):
+        ip = f'2001:db8:aa:{i:x}::1'
+        if not rl.rate_ok(ip, 'lead', 'lead_day', commit=False):
+            return 429
+        rl.rate_commit(ip, 'lead', 'lead_day')
+        return 201
+    assert [lead(1), lead(2), lead(3)] == [201, 201, 429]
+    clock[0] += 120
+    rl._prune(clock[0], force=True)
+    assert lead(4) == 429                                     # очищення не забуло живу мережу
+    clock[0] += 481                                           # 601 с від перших двох — вікно 10 хв минуло
+    assert lead(5) == 201
