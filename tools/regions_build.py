@@ -47,13 +47,23 @@ def load(root=ROOT):
     for r in regions:
         if not SLUG.fullmatch(r['slug']):
             raise RegionsError(f'slug {r["slug"]!r}')
+        works = r.get('works', [])
+        if not isinstance(works, list) or not all(isinstance(w, str) and 10 <= len(w) <= 200 for w in works):
+            raise RegionsError(f'{r["oblast"]}: works — перелік реальних робіт (рядки 10–200 знаків)')
     if len({r['slug'] for r in regions}) != len(regions):
         raise RegionsError('slug повторюється')
     return data, business, catalog
 
 
-def _head(title, description, url, loc, extra=''):
-    seo = cb.page_seo({'url': url}, loc) if url else ''
+def indexable(region):
+    """Сторінка області йде в пошук лише з власним змістом — хоча б одна реальна робота в області (works від власника).
+    Без нього 9 сторінок збігаються на ~97 % і за політикою Google — «сторінки-ворота» (doorway, рецензія PR 296):
+    тоді noindex, поза sitemap, але сторінка є — для людей і для реклами на область."""
+    return bool(region.get('works'))
+
+
+def _head(title, description, url, loc, extra='', index=True):
+    seo = (cb.page_seo({'url': url}, loc) if url else '') + ('' if index else '<meta name="robots" content="noindex, follow">\n')
     return ('<!doctype html>\n<html lang="uk" data-theme="sky">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<title>{escape(title)}</title>\n<meta name="description" content="{escape(description)}">\n'
@@ -82,23 +92,27 @@ def page(region, data, business, catalog, regions):
         ld['provider']['url'] = url + '/'
     extra = ('<script type="application/ld+json">\n' + json.dumps(ld, ensure_ascii=False, separators=(',', ':'))
              + '\n</script>\n')
+    groups = list(dict.fromkeys(m['group'] for m in catalog['materials']))
+    materials = ', '.join(groups[:1] + [g[0].lower() + g[1:] for g in groups[1:]])
+    works = ''.join(f'      <li>{escape(w)}</li>\n' for w in region.get('works', []))
+    works = f'    <h2>Роботи в області</h2>\n    <ul>\n{works}    </ul>\n' if works else ''
     cats = ''.join(f'      <li><strong>{escape(c["name"])}</strong> — {escape(c["lead"])}</li>\n' for c in catalog['cats'])
     others = ' · '.join(f'<a href="/oblast/{r["slug"]}/">{escape(r["oblast"])}</a>' for r in regions if r is not region)
     body = (f'    <p class="eyebrow">ПЛЕЙНБУД · {escape(obl)} область</p>\n'
             f'    <h1>Оренда спецтехніки з оператором у {escape(loc_name)} області</h1>\n'
-            f'    <p>Працюємо по всій {escape(loc_name)} області: подамо техніку з оператором на ваш об’єкт. '
+            f'    <p>Працюємо в {escape(loc_name)} області: подамо техніку з оператором на ваш об’єкт. '
             'Вартість — з ПДВ, погоджується під об’єкт.</p>\n'
             f'    <p class="row"><a class="btn" href="tel:{phone}">Зателефонувати {escape(shown)}</a>'
             f'<a class="btn btn--ghost" href="/#zapyt">Залишити заявку</a></p>\n'
-            f'    <h2>Техніка</h2>\n    <ul>\n{cats}    </ul>\n'
-            '    <h2>Матеріали</h2>\n    <p>Пісок, гранітний щебінь, відсів, ЩПС і бут. Доставку у ваш район '
+            f'{works}    <h2>Техніка</h2>\n    <ul>\n{cats}    </ul>\n'
+            f'    <h2>Матеріали</h2>\n    <p>{escape(materials)}. Доставку у ваш район '
             'уточнить менеджер.</p>\n'
             '    <h2>Укриття ПМУ-10</h2>\n    <p>Первинне укриття на 10 осіб: виготовляємо, доставляємо й монтуємо. '
             '<a href="/ukryttia/">Комплектація і ціна</a>.</p>\n'
             f'    <h2>Інші області</h2>\n    <p>{others}</p>\n'
             f'    <p><small>{escape(business["legalName"])}, ЄДРПОУ {escape(business["edrpou"])}.</small></p>\n')
     title = f'Оренда спецтехніки — {obl} область | ПЛЕЙНБУД'
-    return _head(title, description, url, f'/oblast/{region["slug"]}/', extra) + body + TAIL
+    return _head(title, description, url, f'/oblast/{region["slug"]}/', extra, indexable(region)) + body + TAIL
 
 
 def hub(data, business, regions):
@@ -109,8 +123,8 @@ def hub(data, business, regions):
             f'    <ul>\n{items}    </ul>\n'
             '    <p class="row"><a class="btn" href="/">На головну</a><a class="btn btn--ghost" href="/#zapyt">'
             'Залишити заявку</a></p>\n')
-    return _head('Області роботи — ПЛЕЙНБУД', 'Оренда спецтехніки з оператором, матеріали й укриття ПМУ-10 у дев’яти '
-                 'областях України.', url, '/oblast/') + body + TAIL
+    return _head('Області роботи — ПЛЕЙНБУД', 'Оренда спецтехніки з оператором, матеріали й укриття ПМУ-10: області '
+                 'України, де працює ПЛЕЙНБУД.', url, '/oblast/') + body + TAIL
 
 
 def build(root=ROOT):

@@ -50,7 +50,8 @@ def test_every_region_of_the_business_has_an_honest_page_with_the_phone():
         html = page.read_text(encoding='utf-8')
         assert f'<h1>Оренда спецтехніки з оператором у {r["oblast"][:-1]}ій області</h1>' in html
         assert f'href="tel:{phone}"' in html and 'з ПДВ' in html
-        assert f'Працюємо по всій {r["oblast"][:-1]}ій області' in html
+        assert f'Працюємо в {r["oblast"][:-1]}ій області' in html and 'по всій' not in html   # частина громад окупована
+        assert ('noindex' in html) == (not r.get('works'))                        # без власного змісту — не в пошук
         assert 'км' not in re.sub(r'<[^>]+>', ' ', html) and 'від Полтави' not in html   # власник 18.12: не «доставка з Полтави»
     hub = (ROOT / 'web' / 'oblast' / 'index.html').read_text(encoding='utf-8')
     assert all(f'href="/oblast/{r["slug"]}/"' in hub for r in data['regions'])
@@ -70,6 +71,7 @@ def test_a_region_list_that_disagrees_with_the_business_fails_closed(tmp_path):
 def test_a_domain_gives_each_region_page_its_canonical_and_the_sitemap_lists_them(tmp_path):
     tree = _tree(tmp_path)
     _edit(tree, 'config/business.json', lambda d: d.update(url='https://plainbud.example'))
+    _edit(tree, 'data/regions.json', lambda d: d['regions'][3].update(works=['Очищення ставка амфібією, 2026']))
     assert _run(tree, '--check').returncode == 1                      # сторінки відстали від нового домену — помилка
     assert _run(tree, '--write').returncode == 0 and _run(tree, '--check').returncode == 0
     html = (tree / 'web/oblast/kharkivska/index.html').read_text(encoding='utf-8')
@@ -77,7 +79,9 @@ def test_a_domain_gives_each_region_page_its_canonical_and_the_sitemap_lists_the
     run = subprocess.run([sys.executable, '-s', 'tools/contacts_build.py', '--write'], cwd=tree, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
     locs = re.findall(r'<loc>https://plainbud\.example([^<]+)</loc>', (tree / 'web/sitemap.xml').read_text(encoding='utf-8'))
-    assert '/oblast/' in locs and '/oblast/kharkivska/' in locs and len([x for x in locs if x.startswith('/oblast/')]) == 10
+    assert [x for x in locs if x.startswith('/oblast/')] == ['/oblast/', '/oblast/kharkivska/']   # решта — noindex
+    assert 'noindex' not in html and '<h2>Роботи в області</h2>' in html and 'Очищення ставка амфібією, 2026' in html
+    assert 'noindex' in (tree / 'web/oblast/zaporizka/index.html').read_text(encoding='utf-8')
 
 
 def test_a_region_page_is_served_and_wcag22aa_clean(page_factory):
@@ -87,3 +91,10 @@ def test_a_region_page_is_served_and_wcag22aa_clean(page_factory):
     res = pg.evaluate('axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})')
     bad = [(v['id'], v['impact'], [n['target'] for n in v['nodes']][:3]) for v in res['violations']]
     assert not bad, bad
+
+
+def test_a_work_that_is_not_a_real_sentence_fails_closed(tmp_path):
+    tree = _tree(tmp_path)
+    _edit(tree, 'data/regions.json', lambda d: d['regions'][0].update(works=['так']))
+    run = _run(tree, '--check')
+    assert run.returncode == 1 and 'works' in run.stderr

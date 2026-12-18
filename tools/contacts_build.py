@@ -119,16 +119,18 @@ def region_locs(root=ROOT):
     path = root / 'data' / 'regions.json'
     if not path.is_file():
         return []
-    return ['/oblast/'] + [f'/oblast/{r["slug"]}/' for r in json.loads(path.read_text(encoding='utf-8'))['regions']]
+    # лише сторінки з власним змістом (works) — решта noindex (tools/regions_build.py indexable)
+    return ['/oblast/'] + [f'/oblast/{r["slug"]}/' for r in json.loads(path.read_text(encoding='utf-8'))['regions']
+                           if r.get('works')]
 
 
-def robots_and_sitemap(business):
+def robots_and_sitemap(business, root=ROOT):
     """Вміст web/robots.txt і web/sitemap.xml (None — файла бути не повинно)."""
     url = site_url(business)
     robots = 'User-agent: *\nDisallow: /api/\n' + (f'\nSitemap: {url}/sitemap.xml\n' if url else '')
     sitemap = None if url is None else (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + ''.join(f'  <url><loc>{url}{loc}</loc></url>\n' for loc in ['/'] + [loc for _, loc in PAGES] + region_locs())
+        + ''.join(f'  <url><loc>{url}{loc}</loc></url>\n' for loc in ['/'] + [loc for _, loc in PAGES] + region_locs(root))
         + '</urlset>\n')
     return {'web/robots.txt': robots, 'web/sitemap.xml': sitemap}
 
@@ -212,7 +214,7 @@ def main(argv=None, root=ROOT):
     except (ContactsError, OSError, ValueError, KeyError) as exc:
         print(f'contacts_build: {exc}', file=sys.stderr)
         return 1
-    files = robots_and_sitemap(business)
+    files = robots_and_sitemap(business, root)
     for rel, loc in PAGES:                                    # інші сторінки: слот SEO — як і на головній, лише звідси
         try:
             page = (root / rel).read_text(encoding='utf-8')
