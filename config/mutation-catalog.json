@@ -5023,7 +5023,7 @@
    "edits": [
     {
      "file": "tools/contacts_build.py",
-     "find": "            print(f'contacts_build: слот SEO (<!-- seo:begin … seo:end -->) не знайдено в {rel}', file=sys.stderr)\n            return 1",
+     "find": "            print(f'contacts_build: <meta name=\"description\"> не знайдено в {rel}', file=sys.stderr)\n            return 1",
      "replace": "            continue"
     }
    ],

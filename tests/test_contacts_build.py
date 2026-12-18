@@ -243,7 +243,6 @@ def test_every_indexable_page_gets_its_own_canonical_and_is_in_the_sitemap(tmp_p
 def test_a_subpage_whose_seo_slot_was_removed_fails_closed(tmp_path):
     tree = _tree(tmp_path)
     page = tree / 'web/ukryttia/index.html'
-    page.write_text(re.sub(r'<!-- seo:begin.*?<!-- seo:end -->\n', '', page.read_text(encoding='utf-8'), flags=re.S),
-                    encoding='utf-8')
+    page.write_text(re.sub(r'<meta name="description"[^\n]*\n', '', page.read_text(encoding='utf-8')), encoding='utf-8')
     run = _run(tree, '--check')
     assert run.returncode == 1 and 'web/ukryttia/index.html' in run.stderr

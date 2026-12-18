@@ -33,6 +33,9 @@ PLACEHOLDER = re.compile(r'\splaceholder="[^"]*"')       # приклад фор
 JSON_LD = re.compile(r'(<script type="application/ld\+json">\n)(.*?)(\n</script>)', re.S)
 SEO = re.compile(r'(<!-- seo:begin[^\n]*-->\n)(.*?)(<!-- seo:end -->)', re.S)
 OG_IMAGE = '/media/logo/og-plainbud.jpg'
+# Інші сторінки — без коментарів-міток (сторінка укриття їх не допускає, tests/test_ukryttia.py): canonical і og:url
+# стоять одразу після meta description і переписуються лише тут.
+SUBSEO = re.compile(r'(<meta name="description"[^\n]*\n)((?:<link rel="canonical"[^\n]*\n<meta property="og:url"[^\n]*\n)?)')
 SOCIAL = ('telegram', 'viber', 'whatsapp', 'instagram', 'tiktok', 'facebook', 'youtube')
 # Інші сторінки для пошуку (сторінка 404 — noindex, її тут немає): canonical і og:url — на себе, і всі вони в sitemap.xml.
 # До 18.12 sitemap мав лише головну, а /ukryttia/ (товарна сторінка) — без canonical.
@@ -216,9 +219,9 @@ def main(argv=None, root=ROOT):
         except OSError as exc:
             print(f'contacts_build: {exc}', file=sys.stderr)
             return 1
-        seo = SEO.search(page)
+        seo = SUBSEO.search(page)
         if not seo:
-            print(f'contacts_build: слот SEO (<!-- seo:begin … seo:end -->) не знайдено в {rel}', file=sys.stderr)
+            print(f'contacts_build: <meta name="description"> не знайдено в {rel}', file=sys.stderr)
             return 1
         files[rel] = page[:seo.start(2)] + page_seo(business, loc) + page[seo.end(2):]
     if '--check' in args:
