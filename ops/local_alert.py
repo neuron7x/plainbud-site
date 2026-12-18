@@ -33,6 +33,7 @@ WHAT = {
     'plainbud-site-retention.service': 'є заявки без квитанції CRM понад 30 днів',
     'plainbud-site-backup.service': 'резервну копію бази заявок не створено',
     'plainbud-site-autodeploy.service': 'автодеплой: відкат або збій викатки',
+    'plainbud-public-probe.service': 'сайт недоступний ззовні — тунель, проксі чи DNS (або адреса змінилась: ~/.config/plainbud-site/public-url)',
     'plainbud-alert-selftest': 'перевірка каналу тривоги — дій не потрібно',
     'pbt-site-health.service': 'збій перевірки здоров’я сайту',
 }
@@ -41,7 +42,9 @@ BY_CODE = {
     'pbt-site-health.service': {1: 'сайт не відповідав або база зламана — перезапущено сторожем',
                                 2: 'немає місця на диску — заявки не зберігаються',
                                 3: 'сайт працює, але юніти ops/systemd не встановлені — запустіть ops/install.sh'},
+    'plainbud-site-backup.service': {3: 'копію створено, але є знімок із пізнішим часом — годинник позаду або знімок з майбутнього; ротацію зупинено'},
     'plainbud-site-retention.service': {3: 'є заявки без квитанції CRM понад 30 днів'},
+    'plainbud-public-probe.service': {2: 'файл адреси ~/.config/plainbud-site/public-url некоректний'},
     'plainbud-outbox-health.service': {2: 'стан доставки заявок невідомий — причина в журналі юніта'},
 }
 ROTATE_BYTES = 1 << 20                                       # журнал тривог: > 1 МіБ → alerts.jsonl.1 (одна стара копія)
@@ -125,11 +128,94 @@ def step(unit, state=STATE, now=None, env=os.environ, show=None, telegram=None, 
     return rec
 
 
+def _jsonl(path):
+    try:
+        return path.read_text(encoding='utf-8').splitlines()
+    except FileNotFoundError:
+        return []
+
+
+def _identity(path):
+    """(inode, sha256 першого рядка) — ідентичність файла журналу. Лише inode мало: файлова система віддає звільнений
+    inode новому журналу (ext4 — одразу: CI 18.12, рецензія PR 290), і тоді «той самий файл» хибний. Перший рядок не
+    змінюється від дописування і майже напевно різний у різних файлах (у ньому ts першої тривоги)."""
+    import hashlib
+    st = path.stat()
+    with open(path, 'rb') as h:
+        first = h.readline()
+    return st.st_ino, hashlib.sha256(first).hexdigest()[:16]
+
+
+def replay(state=STATE, show_text=None):
+    """Тривоги, яких стіл не показав (сесії не було: перезавантаження до входу — рецензія PR 289, Д4), — одним
+    сповіщенням при вході (plainbud-alert-replay.service, graphical-session.target). Мітка <state>/replayed —
+    «inode хеш-першого-рядка кількість»: розібрано стільки рядків саме цього файла. Інший файл (ротація) → решта .1,
+    якщо .1 — файл мітки, інакше .1 цілком (дві ротації між входами, Н1), і новий файл з початку.
+    Повертає (кількість пропущених, показано?)."""
+    state = Path(state)
+    log, old, mark = state / 'alerts.jsonl', state / 'alerts.jsonl.1', state / 'replayed'
+    try:
+        ident = _identity(log)
+    except FileNotFoundError:
+        return 0, True                                        # тривог ще не було — нічого пропущеного
+    except OSError:
+        return 0, False
+    try:
+        ino, digest, done = mark.read_text().split()
+        m_ident, m_done = (int(ino), digest), int(done)
+    except (OSError, ValueError):
+        m_ident, m_done = ident, 0
+    lines = _jsonl(log)
+    if m_ident == ident:
+        pending = lines[min(m_done, len(lines)):]
+    else:
+        try:
+            same = _identity(old) == m_ident
+        except OSError:
+            same = None
+        old_lines = _jsonl(old) if same is not None else []
+        pending = (old_lines[m_done:] if same else old_lines) + lines
+    missed = []
+    for line in pending:
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(rec, dict) and rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':
+            missed.append(rec)
+    shown = True
+    if missed:
+        units = sorted({str(r.get('unit', '?')) for r in missed})
+        text = (f'ПЛЕЙНБУД: {len(missed)} тривог без вас (не було сесії): ' + ', '.join(units))[:300]
+        shown = (show_text or _show_text)(text, f'{log} · journalctl --user -u <юніт>')
+    if shown:
+        try:
+            mark.write_text(f'{ident[0]} {ident[1]} {len(lines)}\n')
+        except OSError:
+            pass
+    return len(missed), shown
+
+
+def _show_text(title, body, run=subprocess.run, which=shutil.which):
+    exe = which('notify-send')
+    if not exe:
+        return False
+    return run([exe, '--urgency=critical', '--app-name=ПЛЕЙНБУД', '--icon=dialog-warning', title, body],
+               capture_output=True, text=True, timeout=15, check=False).returncode == 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('unit')
+    ap.add_argument('unit', nargs='?')
     ap.add_argument('--state', type=Path, default=STATE)
+    ap.add_argument('--replay', action='store_true', help='показати тривоги, пропущені без сесії (при вході)')
     a = ap.parse_args(argv)
+    if a.replay:
+        n, shown = replay(a.state)
+        print(json.dumps({'replay': n, 'shown': shown}, ensure_ascii=False))
+        return 0 if shown else 1
+    if not a.unit:
+        ap.error('потрібне ім’я юніта або --replay')
     rec = step(a.unit, a.state, code=exit_code(a.unit))
     print(json.dumps(rec, ensure_ascii=False))
     return 0 if rec['desktop'] in ('shown', 'quiet') or rec['telegram'] in ('sent', 'quiet') else 1

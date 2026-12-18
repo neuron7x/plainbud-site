@@ -66,7 +66,7 @@ def test_no_free_disk_is_reported_but_never_restarted():
 def test_units_restart_only_on_the_restart_code():
     user = (ROOT / 'ops' / 'systemd' / 'pbt-site-health.service').read_text(encoding='utf-8')
     # ops-аудит 18.12: після перезапуску — exit 1 (OnFailure= → тривога), а не код restart (0), що маскував збій
-    assert "ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || { /usr/bin/systemctl --user restart pbt-site.service; exit 1; }; exit $rc'" in user
+    assert "ExecStart=/bin/sh -c '/usr/bin/python3 ops/health.py; rc=$?; [ $rc -ne 1 ] || { [ ! -e %h/.local/state/pbt-power-guard/stopped.json ] || exit 0; /usr/bin/systemctl --user restart pbt-site.service; exit 1; }; exit $rc'" in user
     assert 'ops/health.py ||' not in user                             # «будь-який ненульовий код → перезапуск» більше немає
     system = (ROOT / 'ops' / 'systemd' / 'system' / 'pbt-site-health.service').read_text(encoding='utf-8')
     assert 'ExecStart=/usr/bin/python3 ops/health.py\nSuccessExitStatus=2\n' in system and 'OnFailure=pbt-site-restart.service' in system
@@ -108,3 +108,29 @@ def test_fresh_drift_or_only_the_crm_owned_site_unit_is_not_an_alarm(tmp_path):
     assert watch([OK], **_drift_env(tmp_path / 'b', ['pbt-site.service'], mark_age_s=7200)) == (0, 1)                   # ім'я тримає CRM
     assert watch([OK], **{k: v for k, v in _drift_env(tmp_path / 'c', ['plainbud-x.timer'], 7200).items()
                           if k != 'UNITS_DRIFT_GRACE_S'}) == (0, 1)                                                      # перевірку не ввімкнено
+
+
+def _health_shell(tmp_path, health_rc, guard):
+    """ExecStart сторожа, виконаний sh з підставними health.py і systemctl (%h → тимчасовий дім)."""
+    import re
+    import subprocess
+    line = next(l for l in (ROOT / 'ops' / 'systemd' / 'pbt-site-health.service').read_text(encoding='utf-8').splitlines()
+                if l.startswith('ExecStart='))
+    script = re.match(r"ExecStart=/bin/sh -c '(.*)'$", line).group(1).replace('%h', str(tmp_path))
+    script = script.replace('/usr/bin/python3 ops/health.py', f'(exit {health_rc})')
+    script = script.replace('/usr/bin/systemctl', f'echo >> {tmp_path}/restarts')
+    if guard:
+        (tmp_path / '.local/state/pbt-power-guard').mkdir(parents=True)
+        (tmp_path / '.local/state/pbt-power-guard/stopped.json').write_text('{}')
+    rc = subprocess.run(['/bin/sh', '-c', script], timeout=10).returncode
+    restarts = (tmp_path / 'restarts').read_text().count('\n') if (tmp_path / 'restarts').exists() else 0
+    return rc, restarts
+
+
+def test_health_shell_semantics_including_a_guard_stop_mid_check(tmp_path):
+    """Семантика ExecStart, виконана sh (рецензія PR 289: досі перевірявся лише збіг рядка). Д8: сторож живлення
+    зупинив сайт посеред перевірки — не перезапуск і не збій."""
+    cases = {(0, False): (0, 0), (1, False): (1, 1), (2, False): (2, 0), (3, False): (3, 0), (1, True): (0, 0)}
+    for (hrc, guard), want in cases.items():
+        d = tmp_path / f'{hrc}-{guard}'; d.mkdir()
+        assert _health_shell(d, hrc, guard) == want, (hrc, guard)

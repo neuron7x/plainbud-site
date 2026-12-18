@@ -276,10 +276,12 @@ def test_backup_keeps_the_just_published_snapshot_after_clock_rollback(tmp_path)
     assert backup.main() == 0
     with sqlite3.connect(db) as connection:
         connection.execute("INSERT INTO leads(created,type,payload) VALUES('2026','rent','{}')")
-    assert backup.main() == 0
-    snapshots = list(out.glob('leads-*.db'))
-    assert [path.name for path in snapshots] == ['leads-20261126-145900-000000100.db']
-    with sqlite3.connect(snapshots[0]) as connection:
+    # Ops-аудит 18.12 (п.7): відкат годинника → новий знімок сортується найстаршим; ротація за іменем стирала б
+    # попередній свіжий щоразу. Тепер: знімок опубліковано, жоден не стерто, код 3 (тривога «годинник позаду»).
+    assert backup.main() == 3
+    snapshots = sorted(path.name for path in out.glob('leads-*.db'))
+    assert snapshots == ['leads-20261126-145900-000000100.db', 'leads-20261126-150000-000000100.db']
+    with sqlite3.connect(out / snapshots[0]) as connection:
         assert connection.execute('SELECT count(*) FROM leads').fetchone() == (2,)
 
 
@@ -336,3 +338,29 @@ def test_restore_drill_does_not_count_leads_deleted_after_a_crm_receipt_as_lost(
     report = restore_drill.drill(snapshot, 10)
     assert report['status'] == 'PASS' and report['restored_leads'] == 2, report
     assert report['rpo_gap_ids'] == 0 and report['deleted_after_crm_receipt'] == 8, report
+
+
+def test_a_foreign_file_in_the_backup_directory_does_not_stop_rotation(tmp_path):
+    """Рецензія PR 290 (Д1): ручний leads-before-migration.db ('b' > '2') вимикав ротацію назавжди з кодом 3."""
+    db, out = tmp_path / 'leads.db', tmp_path / 'backups'
+    _seed(db)
+    out.mkdir()
+    (out / 'leads-before-migration.db').write_bytes(b'manual')
+    backup = _module(db, out, 1)
+    dates = iter(('20261126-150000', '20261126-160000'))
+    backup.time = SimpleNamespace(strftime=lambda _: next(dates), time_ns=lambda: 100)
+    assert backup.main() == 0 and backup.main() == 0
+    assert sorted(p.name for p in out.glob('leads-*.db')) == ['leads-20261126-160000-000000100.db', 'leads-before-migration.db']
+
+
+def test_rotation_never_deletes_a_foreign_file_that_sorts_first(tmp_path):
+    """Рецензія PR 290 (Н2): «чужі файли ротація не чіпає» — leads-00-manual.db сортується першим."""
+    db, out = tmp_path / 'leads.db', tmp_path / 'backups'
+    _seed(db)
+    out.mkdir()
+    (out / 'leads-00-manual.db').write_bytes(b'manual')
+    backup = _module(db, out, 1)
+    dates = iter(('20261126-150000', '20261126-160000'))                 # два прогони: ротація реально щось стирає
+    backup.time = SimpleNamespace(strftime=lambda _: next(dates), time_ns=lambda: 100)
+    assert backup.main() == 0 and backup.main() == 0
+    assert sorted(p.name for p in out.glob('leads-*.db')) == ['leads-00-manual.db', 'leads-20261126-160000-000000100.db']

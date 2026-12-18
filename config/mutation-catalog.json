@@ -3643,6 +3643,36 @@
    "note": "ENOSPC на записі стану зупиняє відкат — поганий SHA лишається наживо (Н3)."
   },
   {
+   "id": "M-OPS-backup-clock-guard-off",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/backup.py",
+     "find": "        if stamped and stamped[-1].name > dst.name:",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_backup_safety.py::test_backup_keeps_the_just_published_snapshot_after_clock_rollback"
+   ],
+   "note": "Годинник відстав — кожен бекап стирає попередній свіжий, глибина відновлення схлопується мовчки."
+  },
+  {
+   "id": "M-OPS-backup-foreign-blocks",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/backup.py",
+     "find": "        stamped = [entry for entry in previous if SNAPSHOT.fullmatch(entry.name)]",
+     "replace": "        stamped = list(previous)"
+    }
+   ],
+   "oracle": [
+    "tests/test_backup_safety.py::test_a_foreign_file_in_the_backup_directory_does_not_stop_rotation"
+   ],
+   "note": "Ручна копія в теці бекапів назавжди зупиняє ротацію з кодом 3 і стирається ротацією."
+  },
+  {
    "id": "M-OPS-backup-no-onfailure",
    "task": "OPS-AUDIT-1812",
    "edits": [
@@ -3656,6 +3686,21 @@
     "tests/test_local_alert.py::test_every_watch_unit_raises_the_alert_on_failure"
    ],
    "note": "Бекап, що падає, знову видно лише в systemctl --user --failed."
+  },
+  {
+   "id": "M-OPS-backup-rotation-deletes-foreign",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/backup.py",
+     "find": "        expired = stamped[:max(0",
+     "replace": "        expired = previous[:max(0"
+    }
+   ],
+   "oracle": [
+    "tests/test_backup_safety.py::test_rotation_never_deletes_a_foreign_file_that_sorts_first"
+   ],
+   "note": "Ротація стирає ручну копію бази, що сортується першою."
   },
   {
    "id": "M-OPS-geo-left-down-after-guard",
@@ -3748,6 +3793,21 @@
    "note": "Брак місця на диску дає код перезапуску: сайт перезапускається щохвилини без жодної користі."
   },
   {
+   "id": "M-OPS-health-restarts-under-guard",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/systemd/pbt-site-health.service",
+     "find": "[ ! -e %h/.local/state/pbt-power-guard/stopped.json ] || exit 0; ",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_health_watchdog.py::test_health_shell_semantics_including_a_guard_stop_mid_check"
+   ],
+   "note": "Сторож живлення CRM зупинив сайт посеред перевірки — сторож здоров'я піднімає його назад, ноутбук розряджається."
+  },
+  {
    "id": "M-OPS-lead-db-ignores-state-dir",
    "task": "OPS-STATE-PATH",
    "edits": [
@@ -3791,6 +3851,171 @@
     "tests/test_outbox_repair.py::test_leads_accepted_before_the_channel_existed_reach_it_after_backfill"
    ],
    "note": "Звіт без --apply змінює чергу доставки: власник не встигає вирішити, чи слати старі заявки."
+  },
+  {
+   "id": "M-OPS-public-probe-down-ok",
+   "task": "OPS-PUBLIC-PROBE",
+   "edits": [
+    {
+     "file": "ops/public_probe.py",
+     "find": "    return 0 if ok else 1",
+     "replace": "    return 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_public_probe.py::test_dead_public_address_fails_the_unit"
+   ],
+   "note": "Мертва публічна адреса (тунель упав) — код 0, тривоги нема: повтор 18.12."
+  },
+  {
+   "id": "M-OPS-public-probe-http-anywhere",
+   "task": "OPS-PUBLIC-PROBE",
+   "edits": [
+    {
+     "file": "ops/public_probe.py",
+     "find": "(u.scheme != 'https' and not (u.scheme == 'http' and loopback))",
+     "replace": "(u.scheme not in ('https', 'http'))"
+    }
+   ],
+   "oracle": [
+    "tests/test_public_probe.py::test_unconfigured_is_off_and_invalid_is_2"
+   ],
+   "note": "Публічна адреса по http — проба «зелена» навіть без TLS."
+  },
+  {
+   "id": "M-OPS-public-probe-query-ok",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/public_probe.py",
+     "find": " or u.path or u.query:",
+     "replace": " or u.path:"
+    }
+   ],
+   "oracle": [
+    "tests/test_public_probe.py::test_unconfigured_is_off_and_invalid_is_2"
+   ],
+   "note": "Адреса із запитом приймається — проба ходить не на корінь сайту."
+  },
+  {
+   "id": "M-OPS-replay-cli-always-ok",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        return 0 if shown else 1",
+     "replace": "        return 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_skips_quiet_and_broken_lines_and_the_cli_reports_failure"
+   ],
+   "note": "Показ пропущених тривог не вдався — юніт успішний, слід губиться."
+  },
+  {
+   "id": "M-OPS-replay-drops-second-rotation",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        old_lines = _jsonl(old) if same is not None else []",
+     "replace": "        old_lines = _jsonl(old) if same else []"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_after_two_rotations_reads_the_whole_rotated_file_and_one_rotation_does_not_repeat"
+   ],
+   "note": "Дві ротації між входами — увесь .1 мовчки губиться."
+  },
+  {
+   "id": "M-OPS-replay-inode-only",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    return st.st_ino, hashlib.sha256(first).hexdigest()[:16]",
+     "replace": "    return st.st_ino, 'x'"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_is_not_fooled_by_a_reused_inode"
+   ],
+   "note": "Ідентичність журналу лише за inode — на ext4 звільнений inode одразу дістається новому журналу, тривоги губляться."
+  },
+  {
+   "id": "M-OPS-replay-marks-unshown",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    if shown:\n        try:\n            mark.write_text",
+     "replace": "    if True:\n        try:\n            mark.write_text"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_that_could_not_show_keeps_the_alerts_for_next_login"
+   ],
+   "note": "Показ при вході не вдався — пропущені тривоги все одно позначено розібраними й втрачено."
+  },
+  {
+   "id": "M-OPS-replay-quiet-repeated",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "rec.get('desktop') not in ('shown', 'quiet')",
+     "replace": "rec.get('desktop') != 'shown'"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_skips_quiet_and_broken_lines_and_the_cli_reports_failure"
+   ],
+   "note": "Приглушені тривоги показуються знову при вході — шум."
+  },
+  {
+   "id": "M-OPS-replay-repeats-before-mark",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        pending = (old_lines[m_done:] if same else old_lines) + lines",
+     "replace": "        pending = old_lines + lines"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_after_two_rotations_reads_the_whole_rotated_file_and_one_rotation_does_not_repeat"
+   ],
+   "note": "Після ротації вже показані при минулому вході тривоги показуються знову."
+  },
+  {
+   "id": "M-OPS-replay-repeats-shown",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        if isinstance(rec, dict) and rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':",
+     "replace": "        if isinstance(rec, dict) and rec.get('unit') != 'plainbud-alert-selftest':"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_alerts_missed_without_a_session_are_shown_once_at_login"
+   ],
+   "note": "При вході повторно показуються вже побачені тривоги — шум, власник перестає читати."
+  },
+  {
+   "id": "M-OPS-replay-rotation-blind",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    if m_ident == ident:",
+     "replace": "    if True:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_sees_alerts_across_a_log_rotation"
+   ],
+   "note": "Після ротації журналу тривога, пропущена без сесії, не показується й при вході."
   },
   {
    "id": "M-OPS-units-drift-silent",

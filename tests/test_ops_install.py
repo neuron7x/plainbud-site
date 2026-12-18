@@ -9,9 +9,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "pbt-site.service"
-SERVICES = [SITE, "pbt-site-health.service", "plainbud-site-backup.service", "plainbud-site-autodeploy.service", "plainbud-geo.service", "plainbud-outbox-health.service", "plainbud-site-retention.service"]
-TIMERS = ["pbt-site-health.timer", "plainbud-site-backup.timer", "plainbud-site-autodeploy.timer", "plainbud-outbox-health.timer", "plainbud-site-retention.timer"]
-TEMPLATES = ["plainbud-alert@.service"]                     # OnFailure= наглядів (ops-аудит 18.12)
+SERVICES = [SITE, "pbt-site-health.service", "plainbud-site-backup.service", "plainbud-site-autodeploy.service", "plainbud-geo.service", "plainbud-outbox-health.service", "plainbud-site-retention.service", "plainbud-public-probe.service"]
+TIMERS = ["pbt-site-health.timer", "plainbud-site-backup.timer", "plainbud-site-autodeploy.timer", "plainbud-outbox-health.timer", "plainbud-site-retention.timer", "plainbud-public-probe.timer"]
+TEMPLATES = ["plainbud-alert@.service", "plainbud-alert-replay.service"]                     # OnFailure= наглядів (ops-аудит 18.12)
 DROPIN = f"{SITE}.d"
 
 
@@ -89,6 +89,7 @@ def test_install_restarts_running_service_before_activating_timers(installer):
         f"restart {SITE}",
         f"is-active --quiet {SITE}",
         "enable --now " + " ".join(TIMERS),
+        "enable plainbud-alert-replay.service",
         "enable --now plainbud-geo.service",
     ]
     assert set(path.name for path in units.iterdir()) == set(SERVICES + TIMERS + TEMPLATES + [DROPIN])

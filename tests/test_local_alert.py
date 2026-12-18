@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'ops'))
 
@@ -21,7 +23,7 @@ def _la():
 
 UNITS = ROOT / 'ops' / 'systemd'
 WATCHED = ['pbt-site-health.service', 'plainbud-outbox-health.service', 'plainbud-site-backup.service',
-           'plainbud-site-retention.service', 'plainbud-site-autodeploy.service']
+           'plainbud-site-retention.service', 'plainbud-site-autodeploy.service', 'plainbud-public-probe.service']
 
 
 def _off(*a, **k):
@@ -197,3 +199,145 @@ def test_end_to_end_the_exit_code_reaches_the_desktop_text(tmp_path):
     assert p.returncode == 0, (p.stdout, p.stderr)
     note = (tmp_path / 'note').read_text(encoding='utf-8')
     assert 'install.sh' in note and '"code": 3' in p.stdout, (note, p.stdout)
+
+
+# --- Д4 (рецензія PR 289): тривоги без сесії — при вході ---
+
+def _log(state, *recs):
+    state.mkdir(parents=True, exist_ok=True)
+    with open(state / 'alerts.jsonl', 'a', encoding='utf-8') as h:
+        for r in recs:
+            h.write(json.dumps(r, ensure_ascii=False) + '\n')
+
+
+def test_alerts_missed_without_a_session_are_shown_once_at_login(tmp_path):
+    local_alert = _la()
+    replay = getattr(local_alert, 'replay', None)
+    assert replay is not None, 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'plainbud-site-backup.service', 'desktop': 'unavailable'},
+         {'unit': 'pbt-site-health.service', 'desktop': 'shown'},
+         {'unit': 'plainbud-site-retention.service', 'desktop': 'error:FileNotFoundError'},
+         {'unit': 'plainbud-alert-selftest', 'desktop': 'unavailable'})
+    seen = []
+    n, shown = replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert (n, shown) == (2, True) and len(seen) == 1
+    assert 'plainbud-site-backup.service' in seen[0] and 'plainbud-site-retention.service' in seen[0]
+    assert 'pbt-site-health' not in seen[0]                                  # уже показана — не повторюємо
+    assert replay(tmp_path, show_text=lambda t, b: seen.append(t) or True) == (0, True) and len(seen) == 1
+
+
+def test_replay_that_could_not_show_keeps_the_alerts_for_next_login(tmp_path):
+    local_alert = _la()
+    replay = getattr(local_alert, 'replay', None)
+    assert replay is not None, 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'plainbud-site-backup.service', 'desktop': 'unavailable'})
+    assert replay(tmp_path, show_text=lambda t, b: False) == (1, False)
+    assert replay(tmp_path, show_text=lambda t, b: True) == (1, True)
+
+
+def test_replay_unit_starts_with_the_graphical_session():
+    unit = UNITS / 'plainbud-alert-replay.service'
+    assert unit.is_file(), 'немає юніта показу при вході'
+    text = unit.read_text(encoding='utf-8')
+    assert re.search(r'^WantedBy=graphical-session\.target$', text, re.M)
+    assert re.search(r'^ExecStart=/usr/bin/python3 ops/local_alert\.py --replay$', text, re.M)
+    assert 'enable plainbud-alert-replay.service' in (ROOT / 'ops' / 'install.sh').read_text(encoding='utf-8')
+
+
+def test_replay_without_any_alert_log_is_a_quiet_success(tmp_path):
+    local_alert = _la()
+    replay = getattr(local_alert, 'replay', None)
+    assert replay is not None, 'немає показу пропущених тривог'
+    assert replay(tmp_path / 'never', show_text=lambda t, b: pytest.fail('shown')) == (0, True)
+
+
+def test_replay_sees_alerts_across_a_log_rotation(tmp_path):
+    """Рецензія PR 290 (Д2): мітка-лічильник не бачила ротації, коли новий журнал довший за мітку."""
+    local_alert = _la()
+    assert hasattr(local_alert, 'replay'), 'немає показу пропущених тривог'
+    _log(tmp_path, *[{'unit': 'pbt-site-health.service', 'desktop': 'shown'}] * 3)
+    assert local_alert.replay(tmp_path, show_text=lambda t, b: True) == (0, True)       # мітка: inode, 3
+    _log(tmp_path, {'unit': 'plainbud-site-backup.service', 'desktop': 'unavailable'})  # без сесії
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')                    # ротація
+    _log(tmp_path, *[{'unit': 'plainbud-site-retention.service', 'desktop': 'unavailable'}] * 5)
+    seen = []
+    n, shown = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert n == 6 and 'plainbud-site-backup.service' in seen[0], (n, seen)
+
+
+def test_replay_skips_quiet_and_broken_lines_and_the_cli_reports_failure(tmp_path):
+    local_alert = _la()
+    assert hasattr(local_alert, 'replay'), 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'a', 'desktop': 'quiet'})
+    with open(tmp_path / 'alerts.jsonl', 'a', encoding='utf-8') as h:
+        h.write('{обрізаний рядок\n')
+    assert local_alert.replay(tmp_path, show_text=lambda t, b: pytest.fail('shown')) == (0, True)
+    _log(tmp_path, {'unit': 'b', 'desktop': 'unavailable'})
+    env = {'PATH': str(tmp_path / 'nobin'), 'HOME': str(tmp_path)}                    # notify-send немає
+    p = subprocess.run([sys.executable, str(ROOT / 'ops' / 'local_alert.py'), '--replay', '--state', str(tmp_path)],
+                       env=env, capture_output=True, text=True, timeout=30)
+    assert p.returncode == 1 and '"shown": false' in p.stdout, (p.returncode, p.stdout, p.stderr)
+
+
+def test_backup_code_3_text_names_the_clock_or_a_future_snapshot():
+    local_alert = _la()
+    t = local_alert.text_for('plainbud-site-backup.service', 3)
+    assert 'годинник' in t and 'з майбутнього' in t and 'ротацію' in t
+
+
+def test_replay_unit_waits_for_the_session_and_probe_units_are_bounded():
+    for name in ('plainbud-alert-replay.service', 'plainbud-public-probe.service', 'plainbud-public-probe.timer'):
+        assert (UNITS / name).is_file(), name
+    replay = (UNITS / 'plainbud-alert-replay.service').read_text(encoding='utf-8')
+    assert re.search(r'^After=graphical-session\.target$', replay, re.M)
+    probe = (UNITS / 'plainbud-public-probe.service').read_text(encoding='utf-8')
+    assert re.search(r'^TimeoutStartSec=240$', probe, re.M)                              # 3 спроби × (20 с + 30 с) < 240
+    timer = (UNITS / 'plainbud-public-probe.timer').read_text(encoding='utf-8')
+    assert re.search(r'^Persistent=true$', timer, re.M)
+
+
+def test_replay_after_two_rotations_reads_the_whole_rotated_file_and_one_rotation_does_not_repeat(tmp_path):
+    """Рецензія PR 290 (Н1, Н2): дві ротації між входами — .1 цілком після мітки, читати весь; одна ротація —
+    уже показане до мітки (включно з unavailable, показаним на минулому вході) не повторювати."""
+    local_alert = _la()
+    assert hasattr(local_alert, 'replay'), 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'old-unshown.service', 'desktop': 'unavailable'})
+    assert local_alert.replay(tmp_path, show_text=lambda t, b: True) == (1, True)        # показано; мітка I0, 1
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')                    # ротація 1 (I0 → .1)
+    _log(tmp_path, {'unit': 'mid.service', 'desktop': 'unavailable'})                  # I1
+    seen = []
+    n, _ = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert n == 1 and 'old-unshown' not in seen[0] and 'mid.service' in seen[0], seen   # одна ротація: без повтору
+    _log(tmp_path, {'unit': 'late.service', 'desktop': 'unavailable'})                 # у I1 після мітки
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')                    # ротація 1 (I1 → .1)
+    _log(tmp_path, {'unit': 'x1.service', 'desktop': 'unavailable'})                   # I2
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')                    # ротація 2 (I2 → .1, I1 стерто)
+    _log(tmp_path, {'unit': 'x2.service', 'desktop': 'unavailable'})                   # I3
+    seen.clear()
+    n, _ = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert n == 2 and 'x1.service' in seen[0] and 'x2.service' in seen[0], (n, seen)
+
+
+def test_replay_is_not_fooled_by_a_reused_inode(tmp_path, monkeypatch):
+    """CI 18.12 (ext4): звільнений inode мітки одразу дістався новому журналу — «той самий файл», .1 пропущено,
+    тривоги загублено. Ідентичність файла — inode + хеш першого рядка."""
+    local_alert = _la()
+    assert hasattr(local_alert, 'replay'), 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'first.service', 'desktop': 'shown', 'ts': 'A'})
+    assert local_alert.replay(tmp_path, show_text=lambda t, b: True) == (0, True)
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')
+    _log(tmp_path, {'unit': 'lost.service', 'desktop': 'unavailable', 'ts': 'B'})
+    real_stat = Path.stat
+    mark_ino = int((tmp_path / 'replayed').read_text().split()[0])
+
+    def reuse(self, *a, **k):                                   # новий журнал отримав inode мітки
+        st = real_stat(self, *a, **k)
+        if self.name == 'alerts.jsonl':
+            return type('S', (), {'st_ino': mark_ino, 'st_size': st.st_size})()
+        if self.name == 'alerts.jsonl.1':
+            return type('S', (), {'st_ino': mark_ino + 1, 'st_size': st.st_size})()
+        return st
+    monkeypatch.setattr(Path, 'stat', reuse)
+    seen = []
+    n, _ = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert n == 1 and 'lost.service' in seen[0], (n, seen)

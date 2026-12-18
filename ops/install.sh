@@ -12,8 +12,8 @@ if ! target_dir=$(cd -P -- "$checkout" 2>/dev/null && pwd -P) || [[ "$source_dir
 fi
 
 site=pbt-site.service
-services=("$site" pbt-site-health.service plainbud-site-backup.service plainbud-site-autodeploy.service plainbud-geo.service plainbud-outbox-health.service plainbud-site-retention.service)
-timers=(pbt-site-health.timer plainbud-site-backup.timer plainbud-site-autodeploy.timer plainbud-outbox-health.timer plainbud-site-retention.timer)
+services=("$site" pbt-site-health.service plainbud-site-backup.service plainbud-site-autodeploy.service plainbud-geo.service plainbud-outbox-health.service plainbud-site-retention.service plainbud-public-probe.service)
+timers=(pbt-site-health.timer plainbud-site-backup.timer plainbud-site-autodeploy.timer plainbud-outbox-health.timer plainbud-site-retention.timer plainbud-public-probe.timer)
 dst="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p -- "$dst"
 for unit in "${services[@]}" "${timers[@]}"; do
@@ -21,6 +21,7 @@ for unit in "${services[@]}" "${timers[@]}"; do
 done
 # Тривога про збій наглядів (OnFailure=plainbud-alert@%n.service) — шаблон, вмикати не треба.
 install -m 0644 -- ops/systemd/plainbud-alert@.service "$dst/plainbud-alert@.service"
+install -m 0644 -- ops/systemd/plainbud-alert-replay.service "$dst/plainbud-alert-replay.service"
 install -d -m 0755 -- "$dst/$site.d"
 install -m 0644 -- "ops/systemd/$site.d/log.conf" "$dst/$site.d/log.conf"
 
@@ -37,5 +38,7 @@ systemctl --user enable "$site"
 systemctl --user restart "$site"
 systemctl --user is-active --quiet "$site"
 systemctl --user enable --now "${timers[@]}"
+# пропущені без сесії тривоги — при вході (graphical-session.target); --now не треба: сесія вже йде
+systemctl --user enable plainbud-alert-replay.service
 # рушій карти стартує лише з даними (ConditionPathExists у юніті): без них enable нічого не запускає
 systemctl --user enable --now plainbud-geo.service

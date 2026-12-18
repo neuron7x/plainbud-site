@@ -1,0 +1,13 @@
+# ПЛЕЙНБУД: проба публічної адреси з хоста (ops/public_probe.py) — падіння тунелю чи проксі, коли сам сайт живий.
+# Адреса — ~/.config/plainbud-site/public-url; немає — нічого не робить. Збій 3 спроб → rc 1 → тривога (OnFailure).
+[Unit]
+Description=ПЛЕЙНБУД: публічна адреса відповідає
+OnFailure=plainbud-alert@%n.service
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+ExecStart=/usr/bin/python3 ops/public_probe.py
+TimeoutStartSec=240
+UMask=0077

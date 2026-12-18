@@ -1,0 +1,15 @@
+# ПЛЕЙНБУД: при вході в графічну сесію — одне сповіщення про тривоги, яких стіл не показав, поки сесії не було
+# (перезавантаження вночі, збій бекапу о 03:00 до входу; рецензія PR 289, Д4). ops/local_alert.py --replay.
+[Unit]
+Description=ПЛЕЙНБУД: пропущені тривоги при вході
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/plainbud-site
+ExecStart=/usr/bin/python3 ops/local_alert.py --replay
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target
