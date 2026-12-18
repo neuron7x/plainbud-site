@@ -4349,6 +4349,51 @@
    "note": "Прийнята заявка не списується з квоти /48: перевірка є, а лічильник не росте."
   },
   {
+   "id": "M-RATE-net48-prefix-44",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "f'{addr}/48', strict=False)) if addr.version == 6 else None",
+     "replace": "f'{addr}/44', strict=False)) if addr.version == 6 else None"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Мережа квоти — /44: сусідні абоненти (різні /48) ділять одну квоту."
+  },
+  {
+   "id": "M-RATE-net48-prefix-56",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "f'{addr}/48', strict=False)) if addr.version == 6 else None",
+     "replace": "f'{addr}/56', strict=False)) if addr.version == 6 else None"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Мережа квоти — /56 замість /48: ротація /56 усередині /48 знову дає нові квоти."
+  },
+  {
+   "id": "M-RATE-net48-prune-wipes",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "    for key in [k for k, h in _net.items() if not any(ts and now - ts[-1] < NET_LIMITS[b][1] for b, ts in h.items())]:",
+     "replace": "    for key in [k for k, h in _net.items() if True]:"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_lead_quota_slides_with_its_window_and_survives_pruning"
+   ],
+   "note": "Очищення стирає всі квоти мереж щохвилини: 20 заявок за хвилину замість 20 за 10 хв."
+  },
+  {
    "id": "M-RATE-net48-quota-unchecked",
    "task": "AUDIT-1218",
    "edits": [
@@ -4362,6 +4407,21 @@
     "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
    ],
    "note": "Квоту /48 не перевіряють: ротація /64 однієї /48 знову дає необмежені заявки."
+  },
+  {
+   "id": "M-RATE-net48-window-ignored",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "    return all(len([t for t in hist.get(b, ()) if now - t < NET_LIMITS[b][1]]) < NET_LIMITS[b][0]",
+     "replace": "    return all(len(hist.get(b, ())) < NET_LIMITS[b][0]"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_lead_quota_slides_with_its_window_and_survives_pruning"
+   ],
+   "note": "Вікно 10 хв не діє: вичерпана /48 заблокована до доби."
   },
   {
    "id": "M-RCPT-any-2xx-is-receipt",
