@@ -17,6 +17,8 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import contacts_build as cb  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from server import media_origin  # noqa: E402
 
 STEPS = (('data_build.py', '--write'), ('contacts_build.py', '--write'), ('asset_version.py', '--write'),
          ('regions_build.py', '--write'))
@@ -35,6 +37,10 @@ def main(argv=None, root=ROOT):
     try:
         if url is not None:
             cb.site_url({'url': url})                      # той самий валідатор, що й у генераторі: https://домен
+            host = url.rstrip('/')[len('https://'):]
+            # і той, що для сховища медіа: не публічний суфікс (https://com.ua), без порту (рецензія PR 300)
+            if ':' in host or not media_origin._host_ok(host) or host in media_origin._PUBLIC_SUFFIXES:
+                raise cb.ContactsError(f'url {url!r}: лише https://власний-домен у нижньому регістрі, без порту')
     except cb.ContactsError as exc:
         print(f'set_domain: {exc}', file=sys.stderr)
         return 1
@@ -47,9 +53,9 @@ def main(argv=None, root=ROOT):
         done = run(root, tool, flag)
         if done.returncode:
             path.write_text(before, encoding='utf-8')
-            for t, _ in STEPS:                               # повернути похідні файли до старого url
-                run(root, t, '--write')
-            print(f'set_domain: {tool} {flag} — {done.stderr.strip()[:300]}; url повернуто', file=sys.stderr)
+            undo = [t for t, _ in STEPS if run(root, t, '--write').returncode]   # повернути похідні файли до старого url
+            state = 'url повернуто' if not undo else f'url повернуто, але відкат {undo} не вдався — перевірте git status'
+            print(f'set_domain: {tool} {flag} — {done.stderr.strip()[:300]}; {state}', file=sys.stderr)
             return 1
     print(f'set_domain: url = {data["url"]}; data.js, canonical, sitemap, ?v=, сторінки областей — оновлено й перевірено')
     return 0

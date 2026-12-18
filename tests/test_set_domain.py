@@ -47,7 +47,8 @@ def test_one_command_sets_the_domain_everywhere_and_clear_leaves_no_trace(tmp_pa
 def test_a_bad_url_changes_nothing(tmp_path):
     tree = _tree(tmp_path)
     before = _snapshot(tree)
-    for bad in ('http://plainbud.example', 'plainbud.example', 'https://plainbud.example/path'):
+    for bad in ('http://plainbud.example', 'plainbud.example', 'https://plainbud.example/path', 'https://com.ua',
+                'https://plainbud.com.ua:443', 'https://..ua'):
         run = _run(tree, bad)
         assert run.returncode == 1 and 'url' in run.stderr, bad
     assert _snapshot(tree) == before
@@ -59,7 +60,7 @@ def test_a_failing_generator_rolls_the_config_back(tmp_path):
     data = json.loads(regions.read_text(encoding='utf-8'))
     data['regions'][0]['slug'] = 'BAD'                                  # regions_build відмовить (slug лише [a-z])
     regions.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    config = (tree / 'config/business.json').read_bytes()
+    before = _snapshot(tree)
     run = _run(tree, 'https://plainbud.example')
     assert run.returncode == 1 and 'url повернуто' in run.stderr
-    assert (tree / 'config/business.json').read_bytes() == config
+    assert _snapshot(tree) == before                                    # і config, і похідні файли — як були
