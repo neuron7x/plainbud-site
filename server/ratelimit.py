@@ -35,6 +35,15 @@ LIMITS = {'any': (int(ENV('RATE_ANY_10MIN') or 60), 600), 'geo': (int(ENV('RATE_
           # одному джерелу; HMAC-SHA256 і так не перебрати). Правильний підпис цією квотою не обмежується.
           'sigfail': (int(ENV('RATE_SIGFAIL_10MIN') or 20), 600)}
 _BUCKETS = tuple(LIMITS)
+# Аудит 18.12: квота заявок діяла лише на /64, а агрегат /48 вмикався тільки після заповнення обох ярусів (40 960
+# ідентичностей). Одна /48 (тунель-брокер видає безкоштовно) = 65 536 /64 × 5 заявок за 10 хв — повінь у CRM. Тепер прийняті
+# заявки з IPv6 списуються ще й з квоти своєї /48. IPv4 — без мережевої квоти: мобільний CGNAT ділить /24 між тисячами
+# абонентів, а нові IPv4-адреси коштують атакувальнику дорого.
+NET_LIMITS = {'lead': (int(ENV('RATE_LEAD_NET_10MIN') or 20), 600), 'lead_day': (int(ENV('RATE_LEAD_NET_DAY') or 100), 86400)}
+RATE_NET_CAP = int(ENV('RATE_NET_CAP') or 8192)
+if RATE_NET_CAP < 1 or min(lim for lim, _ in NET_LIMITS.values()) < 1:
+    raise ValueError('RATE_NET_CAP and RATE_LEAD_NET_* must be positive')
+_net = {}                                               # «/48» → {кошик: [моменти]}; порядок вставки = давність
 
 
 _last_prune = [0.0]
@@ -53,6 +62,8 @@ def _prune(now, force=False):
         del _active_ips[ip]
     for key in [k for k in _agg if k not in live]:
         del _agg[key]
+    for key in [k for k, h in _net.items() if not any(ts and now - ts[-1] < NET_LIMITS[b][1] for b, ts in h.items())]:
+        del _net[key]
     for ip, values in list(_overflow.items()):
         kept = tuple(ts if ts and now - ts[-1] < LIMITS[b][1] else None
                      for b, ts in zip(_BUCKETS, values))
@@ -117,6 +128,33 @@ def _aggregate(ip):
     return 'agg:' + str(ipaddress.ip_network(f'{addr}/{48 if addr.version == 6 else 24}', strict=False))
 
 
+def _net_key(identity):
+    """Мережа IPv6-ідентичності (/48) для квоти заявок; IPv4 і нерозбірне — None (без мережевої квоти)."""
+    try:
+        addr = ipaddress.ip_address(identity.split('/', 1)[0])
+    except ValueError:
+        return None
+    return str(ipaddress.ip_network(f'{addr}/48', strict=False)) if addr.version == 6 else None
+
+
+def _net_ok(identity, buckets, now):
+    hist = _net.get(_net_key(identity)) or {}
+    return all(len([t for t in hist.get(b, ()) if now - t < NET_LIMITS[b][1]]) < NET_LIMITS[b][0]
+               for b in buckets if b in NET_LIMITS)
+
+
+def _net_charge(identity, buckets, now):
+    key, used = _net_key(identity), [b for b in buckets if b in NET_LIMITS]
+    if key is None or not used:
+        return
+    hist = _net.pop(key, None) or {}
+    if len(_net) >= RATE_NET_CAP:                       # найдавніша мережа поступається місцем (8192 /48 — не ротація)
+        del _net[next(iter(_net))]
+    for b in used:
+        hist[b] = [t for t in hist.get(b, ()) if now - t < NET_LIMITS[b][1]] + [now]
+    _net[key] = hist
+
+
 def _touch_agg(key):
     _agg.pop(key, None)
     if len(_agg) >= RATE_AGG_CAP:                       # найдавніша агрегатна квота поступається місцем
@@ -150,12 +188,14 @@ def rate_ok(ip, *buckets, commit=True):
             lim, win = LIMITS[b]
             if len([t for t in _history(key, b) if now - t < win]) >= lim:
                 return False
+        if not _net_ok(ip, buckets, now):
+            return False
         if key == ip and not _touch(ip, now):
             return False
-        ip = key
         if commit:
+            _net_charge(ip, buckets, now)
             for b in buckets:
-                _hits[(ip, b)] = [t for t in _hits.get((ip, b), []) if now - t < LIMITS[b][1]] + [now]
+                _hits[(key, b)] = [t for t in _hits.get((key, b), []) if now - t < LIMITS[b][1]] + [now]
         return True
 
 
@@ -164,6 +204,7 @@ def rate_commit(ip, *buckets):
     ip = rate_identity(ip)
     with _hits_lock:
         now = time.monotonic()
+        _net_charge(ip, buckets, now)
         if ip not in _active_ips and ip not in _overflow and _aggregate(ip) in _agg:
             ip = _aggregate(ip)
             _touch_agg(ip)
