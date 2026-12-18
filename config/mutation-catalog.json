@@ -1048,6 +1048,21 @@
    "note": "Тест Trusted Types з вимкненим CSP проходить завжди — вироджений доказ; сторож мусить це побачити."
   },
   {
+   "id": "M-CSS-breath-without-pause-control",
+   "task": "WCAG-222",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ":not([data-quality=static])[data-motion] main > :is(.on-deep,.on-light)::after{animation:ref-breath",
+     "replace": ":not([data-quality=static]) main > :is(.on-deep,.on-light)::after{animation:ref-breath"
+    }
+   ],
+   "oracle": [
+    "tests/test_motion_pause_wcag222.py::test_pages_without_pause_control_have_no_long_motion"
+   ],
+   "note": "Подих ref-breath (32 с, нескінченний) знову біжить на /ukryttia/, де нема кнопки паузи: порушення WCAG 2.2.2."
+  },
+  {
    "id": "M-CUTOVER-short-cert-go",
    "task": "PRR.T",
    "edits": [
