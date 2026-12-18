@@ -756,7 +756,10 @@
     kind.addEventListener('change', syncBrief);
     machine.addEventListener('change', showMachine);
     const dateBounds = input => { input.min = kyivToday(); input.max = kyivLastDate(); };
-    [date, $('#date')].filter(Boolean).forEach(input => { dateBounds(input); input.addEventListener('focus', () => dateBounds(input)); });
+    /* Аудит 17.12: межі дати — у простій, не в start() (Intl ≈ 25–30 мс на CPU ×4 у довгій задачі завантаження); фокус
+       поля виставляє їх і так — раніше, ніж відкриється вибір дати. */
+    const later = fn => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 1));
+    [date, $('#date')].filter(Boolean).forEach(input => { later(() => dateBounds(input)); input.addEventListener('focus', () => dateBounds(input)); });
     $('#park').addEventListener('click', event => {
       const link = event.target.closest('[data-estimate-machine]');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -880,19 +883,21 @@
 
   /* ───── ВАЛІДАЦІЯ ЗАЯВКИ: той самий контракт, що й сервер ───── */
   const kyivLastDate = () => '2099-12-31';   // server/domain.py DATE_MAX — технічна межа, сумісна з золотим вектором CRM
+  /** @type {Intl.DateTimeFormat|null} */
+  let kyivFormat = null;   // аудит 17.12: створення форматера — ≈ 25–30 мс на CPU ×4; один раз на сторінку, не на виклик
   const kyivToday = () => {
-    /** @type {Intl.DateTimeFormatOptions} */
-    const opts = { year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601', numberingSystem: 'latn' };
-    // Locale fallback can reorder date fields; compare only explicitly assembled ISO dates.
-    const iso = formatter => {
-      const parts = Object.fromEntries(formatter.formatToParts(new Date()).map(part => [part.type, part.value]));
-      return `${parts.year}-${parts.month}-${parts.day}`;
-    };
-    // Browsers with tzdata older than 2022b know only the old zone name; a RangeError here would silently block the form.
-    for (const timeZone of ['Europe/Kyiv', 'Europe/Kiev']) {
-      try { return iso(new Intl.DateTimeFormat('en-CA', { ...opts, timeZone })); } catch { /* next name */ }
+    if (!kyivFormat) {
+      /** @type {Intl.DateTimeFormatOptions} */
+      const opts = { year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601', numberingSystem: 'latn' };
+      // Browsers with tzdata older than 2022b know only the old zone name; a RangeError here would silently block the form.
+      for (const timeZone of ['Europe/Kyiv', 'Europe/Kiev']) {
+        try { kyivFormat = new Intl.DateTimeFormat('en-CA', { ...opts, timeZone }); break; } catch { /* next name */ }
+      }
+      kyivFormat = kyivFormat || new Intl.DateTimeFormat('en-CA', opts);
     }
-    return iso(new Intl.DateTimeFormat('en-CA', opts));
+    // Locale fallback can reorder date fields; compare only explicitly assembled ISO dates.
+    const parts = Object.fromEntries(kyivFormat.formatToParts(new Date()).map(part => [part.type, part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
   };
   const V = {
     contact(method, s) {
