@@ -11,6 +11,7 @@ config/business.json і data/catalog.json. Людина шукає «екска�
 """
 from html import escape
 import json
+import urllib.parse
 from pathlib import Path
 import re
 import sys
@@ -103,7 +104,7 @@ def page(region, data, business, catalog, regions):
             f'    <p>Працюємо в {escape(loc_name)} області: подамо техніку з оператором на ваш об’єкт. '
             'Вартість — з ПДВ, погоджується під об’єкт.</p>\n'
             f'    <p class="row"><a class="btn" href="tel:{phone}">Зателефонувати {escape(shown)}</a>'
-            f'<a class="btn btn--ghost" href="/#zapyt">Залишити заявку</a></p>\n'
+            f'<a class="btn btn--ghost" href="/?obl={urllib.parse.quote(region["oblast"])}#zapyt">Залишити заявку</a></p>\n'
             f'{works}    <h2>Техніка</h2>\n    <ul>\n{cats}    </ul>\n'
             f'    <h2>Матеріали</h2>\n    <p>{escape(materials)}. Доставку у ваш район '
             'уточнить менеджер.</p>\n'

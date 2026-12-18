@@ -160,9 +160,9 @@ const functions = ['heroHD', 'attachVideo'].map(name => {
   if (!found) throw new Error('Missing hero function: ' + name);
   return found[0];
 });
-const helpers = ['vsrc', 'wideMQ', 'mobileLayout'].map(name => {   // wideMQ/portraitMQ — розміри вікна через MediaQueryList
+const helpers = ['vsrc', 'wideMQ', 'mobileLayout', 'slowNet'].map(name => {   // wideMQ/portraitMQ — розміри вікна через MediaQueryList
   const found = source.split('\n').find(line => line.trimStart().startsWith('const ' + name + ' ='));
-  if (!found && name !== 'wideMQ') throw new Error('Missing hero helper: ' + name);
+  if (!found && name !== 'wideMQ' && name !== 'slowNet') throw new Error('Missing hero helper: ' + name);   // slowNet — з 18.12
   return found || '';
 });
 const go = source.match(/      const go = \(\) => \{\n[\s\S]*?\n      \};/);   // \n після {: однорядковий go() з afterLcp — не той

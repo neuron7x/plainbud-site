@@ -124,7 +124,7 @@ def test_a_form_placeholder_is_an_example_not_a_contact():
 
 def test_a_missing_slot_fails_closed(tmp_path):
     tree = _tree(tmp_path)
-    _html(tree, lambda text: text.replace(' data-edrpou>', '>', 1))
+    _html(tree, lambda text: text.replace(' data-edrpou>', '>'))           # усі входження слота (їх кілька)
     result = _run(tree, '--write')
     assert result.returncode == 1 and 'edrpou-text' in result.stderr
 
