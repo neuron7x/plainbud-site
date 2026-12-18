@@ -3,13 +3,11 @@
 config/business.json і data/catalog.json. Людина шукає «екскаватор Харків» — бачить сторінку саме про Харківську
 область з телефоном (рішення власника 18.12.2026: «хто шукає послуги, які ми надаємо, — дзвонить нам»).
 
-Чесність понад охоплення: на сторінці лише факти з джерел. Міста області автоматично НЕ перелічуються — частина громад
-Запорізької, Харківської й Чернігівської областей окупована або прифронтова, і «працюємо в …» було б неправдою.
-Унікальне для області — назва, обласний центр і відстань дорогами від Полтави (data/regions.json, OpenStreetMap).
+Лише факти з джерел. Міста області НЕ перелічуються (частина громад окупована або прифронтова — «працюємо в …» було б
+неправдою); відстаней і «від Полтави» немає — компанія працює в усіх областях, не з одного міста (власник 18.12).
 
   python3 tools/regions_build.py --write    згенерувати сторінки
   python3 tools/regions_build.py --check    сторінки = вихід генератора (make gate), інакше код 1
-  python3 tools/regions_build.py --refresh  перерахувати відстані живим рушієм маршрутів (лише локально)
 """
 from html import escape
 import json
@@ -49,10 +47,6 @@ def load(root=ROOT):
     for r in regions:
         if not SLUG.fullmatch(r['slug']):
             raise RegionsError(f'slug {r["slug"]!r}')
-        km = r['road_km']
-        if r['center'] == data['origin'] and km is not None or r['center'] != data['origin'] and not (
-                isinstance(km, int) and 1 <= km <= 2000):
-            raise RegionsError(f'{r["oblast"]}: відстань {km!r} не відповідає центру {r["center"]!r}')
     if len({r['slug'] for r in regions}) != len(regions):
         raise RegionsError('slug повторюється')
     return data, business, catalog
@@ -75,10 +69,8 @@ TAIL = '  </div>\n</main>\n</body>\n</html>\n'
 def page(region, data, business, catalog, regions):
     phone = business['contacts']['phone']
     shown = cb.shown_phone(phone)
-    obl, loc_name, center = region['oblast'], locative(region['oblast']), region['center']
+    obl, loc_name = region['oblast'], locative(region['oblast'])
     url = cb.site_url(business)
-    where = ('Ми в Полтаві — працюємо по всій області.' if center == data['origin'] else
-             f'{center} — {region["road_km"]} км дорогами від Полтави; працюємо по всій області.')
     description = (f'Оренда спецтехніки з оператором у {loc_name} області: екскаватори, амфібії, бульдозери, автокрани '
                    f'25–120 т, навантажувачі, трали. Вартість з ПДВ під ваш об’єкт. ☎ {shown}')
     ld = {'@context': 'https://schema.org', '@type': 'Service', 'serviceType': 'Оренда спецтехніки з оператором',
@@ -94,7 +86,8 @@ def page(region, data, business, catalog, regions):
     others = ' · '.join(f'<a href="/oblast/{r["slug"]}/">{escape(r["oblast"])}</a>' for r in regions if r is not region)
     body = (f'    <p class="eyebrow">ПЛЕЙНБУД · {escape(obl)} область</p>\n'
             f'    <h1>Оренда спецтехніки з оператором у {escape(loc_name)} області</h1>\n'
-            f'    <p>{escape(where)} Подамо техніку на ваш об’єкт, вартість — з ПДВ, погоджується під об’єкт.</p>\n'
+            f'    <p>Працюємо по всій {escape(loc_name)} області: подамо техніку з оператором на ваш об’єкт. '
+            'Вартість — з ПДВ, погоджується під об’єкт.</p>\n'
             f'    <p class="row"><a class="btn" href="tel:{phone}">Зателефонувати {escape(shown)}</a>'
             f'<a class="btn btn--ghost" href="/#zapyt">Залишити заявку</a></p>\n'
             f'    <h2>Техніка</h2>\n    <ul>\n{cats}    </ul>\n'
@@ -103,24 +96,21 @@ def page(region, data, business, catalog, regions):
             '    <h2>Укриття ПМУ-10</h2>\n    <p>Первинне укриття на 10 осіб: виготовляємо, доставляємо й монтуємо. '
             '<a href="/ukryttia/">Комплектація і ціна</a>.</p>\n'
             f'    <h2>Інші області</h2>\n    <p>{others}</p>\n'
-            f'    <p><small>Відстань — маршрут дорогами за даними OpenStreetMap станом на {data["osm"][:10]}. '
-            f'{escape(business["legalName"])}, ЄДРПОУ {escape(business["edrpou"])}.</small></p>\n')
+            f'    <p><small>{escape(business["legalName"])}, ЄДРПОУ {escape(business["edrpou"])}.</small></p>\n')
     title = f'Оренда спецтехніки — {obl} область | ПЛЕЙНБУД'
     return _head(title, description, url, f'/oblast/{region["slug"]}/', extra) + body + TAIL
 
 
 def hub(data, business, regions):
     url = cb.site_url(business)
-    items = ''.join(f'      <li><a href="/oblast/{r["slug"]}/">{escape(r["oblast"])} область</a> — '
-                    + (f'{escape(r["center"])}, {r["road_km"]} км від Полтави' if r['road_km'] else escape(r['center']))
-                    + '</li>\n' for r in regions)
+    items = ''.join(f'      <li><a href="/oblast/{r["slug"]}/">{escape(r["oblast"])} область</a></li>\n' for r in regions)
     body = ('    <p class="eyebrow">ПЛЕЙНБУД</p>\n    <h1>Області роботи</h1>\n'
             '    <p>Оренда спецтехніки з оператором, матеріали з доставкою й укриття ПМУ-10.</p>\n'
             f'    <ul>\n{items}    </ul>\n'
             '    <p class="row"><a class="btn" href="/">На головну</a><a class="btn btn--ghost" href="/#zapyt">'
             'Залишити заявку</a></p>\n')
-    return _head('Області роботи — ПЛЕЙНБУД', 'Оренда спецтехніки з оператором у Полтавській та восьми сусідніх '
-                 'областях: відстані дорогами від Полтави.', url, '/oblast/') + body + TAIL
+    return _head('Області роботи — ПЛЕЙНБУД', 'Оренда спецтехніки з оператором, матеріали й укриття ПМУ-10 у дев’яти '
+                 'областях України.', url, '/oblast/') + body + TAIL
 
 
 def build(root=ROOT):
@@ -133,32 +123,9 @@ def build(root=ROOT):
     return {rel: av.stamp_page(text, root / 'web') for rel, text in files.items()}
 
 
-def refresh(root=ROOT):
-    """Перерахувати road_km живим рушієм (локально: ~/.local/share/plainbud-site/geo, рушій на 127.0.0.1:4181)."""
-    import server.geo as g
-    import server.geodesy as gd
-    geo = Path.home() / '.local/share/plainbud-site/geo'
-    g.bind(gd, geo, 'http://127.0.0.1:4181')
-    data = json.loads((root / REGIONS).read_text(encoding='utf-8'))
-    pick = lambda c: next(h for h in g.search(c) if h['name'] == c and h['kind'] == 'city')   # noqa: E731
-    origin = pick(data['origin'])
-    for r in data['regions']:
-        if r['center'] == data['origin']:
-            r['road_km'] = None
-            continue
-        c = pick(r['center'])
-        g.begin(60)
-        r['road_km'] = round(g.route((origin['lat'], origin['lon']), (c['lat'], c['lon']), truck=False)['auto']['km'])
-    data['osm'] = json.loads((geo / 'manifest.json').read_text(encoding='utf-8'))['osm']['timestamp']
-    (root / REGIONS).write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-
-
 def main(argv=None, root=ROOT):
     args = sys.argv[1:] if argv is None else argv
     try:
-        if '--refresh' in args:
-            sys.path.insert(0, str(root))
-            refresh(root)
         files = build(root)
     except (RegionsError, OSError, ValueError, KeyError) as exc:
         print(f'regions_build: {exc}', file=sys.stderr)

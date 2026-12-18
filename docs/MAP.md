@@ -115,7 +115,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | `web/js/data.js` | `tools/data_build.py` з `config/business.json`, `data/catalog.json`, `content/site.json` | `--write` |
 | Реквізити, JSON-LD у `web/index.html` | `tools/contacts_build.py` | `--write` |
 | Перелік техніки без JS у `web/index.html` | `tools/fallback_build.py` | `--write` |
-| Сторінки областей `web/oblast/` (перелік + по області) | `tools/regions_build.py` з `data/regions.json` (відстані дорогами — `--refresh` локальним рушієм), `config/business.json`, `data/catalog.json` | `--write` |
+| Сторінки областей `web/oblast/` (перелік + по області) | `tools/regions_build.py` з `data/regions.json`, `config/business.json`, `data/catalog.json` | `--write` |
 | `?v=` у посиланнях на медіа і шрифти | `tools/asset_version.py` | `--write` |
 | Блоки палітри й крана у `web/css/site.css` | `tools/sky.py`, `tools/crane.py` | `--write` |
 | `config/dom-sinks.json` | `tools/dom_sinks.py` | `--write` |

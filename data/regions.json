@@ -1,61 +1,41 @@
 {
- "_source": "tools/regions_build.py --refresh: маршрут дорогами (легковий профіль Valhalla) від центру Полтави до обласного центру, дані OpenStreetMap; лише цей файл є джерелом відстаней на сторінках областей",
- "osm": "2026-12-12T21:21:21Z",
- "origin": "Полтава",
+ "_source": "Області роботи (сторінки web/oblast/ — tools/regions_build.py). Перелік мусить збігатися з config/business.json.",
  "regions": [
   {
    "oblast": "Полтавська",
-   "slug": "poltavska",
-   "center": "Полтава",
-   "road_km": null
+   "slug": "poltavska"
   },
   {
    "oblast": "Черкаська",
-   "slug": "cherkaska",
-   "center": "Черкаси",
-   "road_km": 237
+   "slug": "cherkaska"
   },
   {
    "oblast": "Дніпропетровська",
-   "slug": "dnipropetrovska",
-   "center": "Дніпро",
-   "road_km": 196
+   "slug": "dnipropetrovska"
   },
   {
    "oblast": "Харківська",
-   "slug": "kharkivska",
-   "center": "Харків",
-   "road_km": 146
+   "slug": "kharkivska"
   },
   {
    "oblast": "Запорізька",
-   "slug": "zaporizka",
-   "center": "Запоріжжя",
-   "road_km": 261
+   "slug": "zaporizka"
   },
   {
    "oblast": "Київська",
-   "slug": "kyivska",
-   "center": "Київ",
-   "road_km": 348
+   "slug": "kyivska"
   },
   {
    "oblast": "Кіровоградська",
-   "slug": "kirovohradska",
-   "center": "Кропивницький",
-   "road_km": 248
+   "slug": "kirovohradska"
   },
   {
    "oblast": "Чернігівська",
-   "slug": "chernihivska",
-   "center": "Чернігів",
-   "road_km": 448
+   "slug": "chernihivska"
   },
   {
    "oblast": "Житомирська",
-   "slug": "zhytomyrska",
-   "center": "Житомир",
-   "road_km": 486
+   "slug": "zhytomyrska"
   }
  ]
 }

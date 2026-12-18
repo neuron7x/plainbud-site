@@ -1,5 +1,5 @@
 """Сторінки областей (tools/regions_build.py): людина шукає «екскаватор Харків» — сторінка саме про Харківську область,
-з телефоном і чесною відстанню дорогами від Полтави. Без вигаданих міст: частина громад окупована чи прифронтова."""
+з телефоном. Без вигаданих міст (частина громад окупована чи прифронтова) і без «від Полтави» (власник 18.12)."""
 import json
 from pathlib import Path
 import re
@@ -50,11 +50,8 @@ def test_every_region_of_the_business_has_an_honest_page_with_the_phone():
         html = page.read_text(encoding='utf-8')
         assert f'<h1>Оренда спецтехніки з оператором у {r["oblast"][:-1]}ій області</h1>' in html
         assert f'href="tel:{phone}"' in html and 'з ПДВ' in html
-        if r['road_km'] is None:
-            assert 'Ми в Полтаві — працюємо по всій області.' in html
-        else:
-            assert f'{r["center"]} — {r["road_km"]} км дорогами від Полтави' in html
-        assert 'OpenStreetMap станом на ' + data['osm'][:10] in html
+        assert f'Працюємо по всій {r["oblast"][:-1]}ій області' in html
+        assert 'км' not in re.sub(r'<[^>]+>', ' ', html) and 'від Полтави' not in html   # власник 18.12: не «доставка з Полтави»
     hub = (ROOT / 'web' / 'oblast' / 'index.html').read_text(encoding='utf-8')
     assert all(f'href="/oblast/{r["slug"]}/"' in hub for r in data['regions'])
     assert '<a href="oblast/">Області роботи</a>' in (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
@@ -66,7 +63,7 @@ def test_a_region_list_that_disagrees_with_the_business_fails_closed(tmp_path):
     run = _run(tree, '--check')
     assert run.returncode == 1 and 'config/business.json' in run.stderr
     tree2 = _tree(tmp_path / 'b')
-    _edit(tree2, 'data/regions.json', lambda d: d['regions'][3].update(road_km=None))      # не Полтава — відстань обов'язкова
+    _edit(tree2, 'data/regions.json', lambda d: d['regions'][3].update(slug='Kharkiv/../x'))      # slug лише [a-z]
     assert _run(tree2, '--check').returncode == 1
 
 
