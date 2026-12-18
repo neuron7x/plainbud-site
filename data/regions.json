@@ -1,0 +1,29 @@
+{
+ "_source": "Області роботи (сторінки web/oblast/ — tools/regions_build.py). Перелік мусить збігатися з config/business.json.",
+ "regions": [
+  {
+   "oblast": "Полтавська",
+   "slug": "poltavska"
+  },
+  {
+   "oblast": "Черкаська",
+   "slug": "cherkaska"
+  },
+  {
+   "oblast": "Дніпропетровська",
+   "slug": "dnipropetrovska"
+  },
+  {
+   "oblast": "Харківська",
+   "slug": "kharkivska"
+  },
+  {
+   "oblast": "Київська",
+   "slug": "kyivska"
+  },
+  {
+   "oblast": "Кіровоградська",
+   "slug": "kirovohradska"
+  }
+ ]
+}
