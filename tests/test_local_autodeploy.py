@@ -668,12 +668,14 @@ def test_green_counts_only_from_github_actions_and_red_from_anyone():
     assert D.gate(GREEN + [{'status': 'completed', 'conclusion': 'failure', 'name': 'x', 'app': 'some-installed-app'}]) == 'red'
 
 
-def _fake_gh(monkeypatch, sha, commit_tsv):
+def _fake_gh(monkeypatch, sha, commit_tsv, merged_prs='1\n'):
     calls = []
 
     def fake(cmd, cwd=None, timeout=120):
         calls.append(cmd)
-        out = commit_tsv if cmd[-1].endswith(sha) or cmd[2].endswith(sha) else ''.join(json.dumps(r) + '\n' for r in GREEN)
+        url = next((c for c in cmd if str(c).startswith('repos/')), '')
+        out = (merged_prs if url.endswith('/pulls') else commit_tsv if url.endswith(sha)
+               else ''.join(json.dumps(r) + '\n' for r in GREEN))
         return subprocess.CompletedProcess(cmd, 0, out, '')
     monkeypatch.setattr(D, 'run', fake)
     return calls
@@ -704,6 +706,8 @@ def test_check_runs_reads_every_page_so_probes_cannot_push_required_checks_out(m
         seen.append(cmd)
         if any(str(c).endswith('/check-runs?per_page=100') for c in cmd):
             out = ''.join(json.dumps(r) + '\n' for r in [probe] * 150 + GREEN)
+        elif any(str(c).endswith('/pulls') for c in cmd):
+            out = '1\n'
         else:
             out = f'{sha}\tweb-flow\ttrue\tvalid\n'
         return subprocess.CompletedProcess(cmd, 0, out, '')
@@ -766,4 +770,78 @@ def test_a_check_named_like_provenance_from_another_app_is_red_ci_not_a_security
 def test_an_uncountable_range_is_treated_as_unproven(tmp_path):
     """git rev-list не вдався (не репозиторій, зіпсований об'єкт) — діапазон не доведено, отже не викочувати."""
     assert hasattr(D, '_unproven'), 'походження діапазону не перевіряється'
-    assert D._unproven(tmp_path, 'a' * 40, 'b' * 40, lambda sha: GREEN, GREEN) == 'b' * 40
+    assert D._unproven(tmp_path, tmp_path, 'a' * 40, 'b' * 40, lambda sha: GREEN) == 'b' * 40
+
+
+def test_a_signed_commit_that_is_not_the_merge_of_a_pr_into_main_is_not_deployed(monkeypatch):
+    """Рецензія PR 295 (раунд 3): web-flow підписує й коміти з вебредактора, Contents API, createCommitOnBranch. Ознака
+    злиття PR — PR у main, чий merge_commit_sha — саме цей SHA."""
+    sha = 'd' * 40
+    signed = f'{sha}\tweb-flow\ttrue\tvalid\n'
+    for prs, verdict in (('1\n', 'green'), ('0\n', 'red'), ('', 'red')):
+        calls = _fake_gh(monkeypatch, sha, signed, merged_prs=prs)
+        assert (prs, D.gate(D.check_runs(sha))) == (prs, verdict)
+        assert any(str(c).endswith(f'commits/{sha}/pulls') for cmd in calls for c in cmd)
+
+
+def _chain(origin, *labels):
+    shas = {}
+    for label in labels:
+        (origin / 'f').write_text(label); git(origin, 'commit', '-qam', label)
+        shas[label] = git(origin, 'rev-parse', 'HEAD')
+    return shas
+
+
+def test_a_direct_push_three_merges_deep_is_still_found(live):
+    """Рецензія PR 295 (раунд 3): тест мав один проміжний коміт — мутант «лише коміт під верхівкою» виживав."""
+    origin, checkout, state = live
+    pushed = git(origin, 'rev-parse', 'HEAD')
+    shas = _chain(origin, 'm1', 'm2', 'm3')
+    runs = lambda sha: GREEN + [PROVEN_FAIL] if sha == pushed else GREEN
+    code, rec = D.step(checkout, state, runs_of=runs, activate_fn=lambda *a: pytest.fail('не викочується'))
+    assert (code, rec['event'], rec.get('commit'), rec['to']) == (1, 'provenance_failed', pushed, shas['m3'])
+
+
+def test_only_the_first_parent_line_is_checked_so_a_normal_merge_deploys(live):
+    """Рецензія PR 295 (раунд 3): без --first-parent кожен коміт гілки PR (committer — людина) давав би хибну тривогу."""
+    origin, checkout, state = live
+    git(origin, 'switch', '-qc', 'feature')
+    branch = _chain(origin, 'b1', 'b2')
+    git(origin, 'switch', '-q', 'main')
+    git(origin, 'merge', '-q', '--no-ff', '-m', 'merge', 'feature')
+    runs = lambda sha: GREEN + [PROVEN_FAIL] if sha in branch.values() else GREEN
+    def act(c, sha):
+        git(c, 'checkout', '-q', '--detach', sha); return True, 'smoke PASS'
+    code, rec = D.step(checkout, state, runs_of=runs, activate_fn=act)
+    assert (code, rec['event']) == (0, 'deployed'), rec
+
+
+def test_adopting_a_manually_switched_head_checks_the_whole_range(live):
+    """Рецензія PR 295 (раунд 3): шлях _adopt (ручний git switch --detach origin/main) не мав тесту на діапазон."""
+    origin, checkout, state = live
+    current = git(checkout, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(current + '\n')
+    pushed = git(origin, 'rev-parse', 'HEAD')
+    merge = _chain(origin, 'm1')['m1']
+    git(checkout, 'fetch', '-q', 'origin', 'main'); git(checkout, 'switch', '-q', '--detach', merge)
+    runs = lambda sha: GREEN + [PROVEN_FAIL] if sha == pushed else GREEN
+    code, rec = D.step(checkout, state, runs_of=runs, activate_fn=lambda *a: pytest.fail('не приймається'))
+    assert code == 1 and 'злиття' in json.dumps(rec, ensure_ascii=False), rec
+
+
+def test_a_proven_commit_is_checked_once_across_ticks(live):
+    """Рецензія PR 295 (раунд 3): без кешу після довгої перерви кожен такт перевіряв ті самі сотні комітів."""
+    assert hasattr(D, '_unproven'), 'походження діапазону не перевіряється'
+    origin, checkout, state = live
+    shas = _chain(origin, 'm1', 'm2', 'm3')
+    asked = []
+    runs = lambda sha: asked.append(sha) or GREEN
+    D.step(checkout, state, dry_run=False, runs_of=lambda sha: asked.append(sha) or GREEN[:2],
+           activate_fn=lambda *a: pytest.fail('pending'))       # ціль pending — діапазон ще не рахується
+    def act(c, sha):
+        git(c, 'checkout', '-q', '--detach', sha); return True, 'smoke PASS'
+    assert D.step(checkout, state, runs_of=runs, activate_fn=act)[1]['event'] == 'deployed'
+    first = list(asked)
+    asked.clear()
+    D._unproven(checkout, state, git(checkout, 'rev-parse', 'HEAD~4'), shas['m3'], runs)
+    assert asked == [] and len(first) >= 3, (first, asked)

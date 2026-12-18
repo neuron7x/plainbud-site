@@ -130,7 +130,15 @@ def check_runs(sha):
     if meta.returncode:
         raise RuntimeError(f'gh api: {meta.stderr.strip()[:200]}')
     got = meta.stdout.strip().split('\t')
-    merged_by_github = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']
+    signed = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']
+    # web-flow підписує й коміти з вебредактора, Contents API, createCommitOnBranch (рецензія PR 295, раунд 3) — тож
+    # ще й PR у main, чий merge_commit_sha — саме цей SHA: ознака злиття PR, а не будь-якого коміту від імені GitHub.
+    pulls = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/pulls', '--jq',
+                 f'[.[] | select(.merge_commit_sha == "{sha}" and .merged_at != null and .base.ref == "main")] | length'],
+                timeout=60)
+    if pulls.returncode:
+        raise RuntimeError(f'gh api: {pulls.stderr.strip()[:200]}')
+    merged_by_github = signed and pulls.stdout.strip().isdigit() and int(pulls.stdout.strip()) >= 1
     return [json.loads(line) for line in out.stdout.splitlines() if line.strip()] + [{'status': 'completed', 'conclusion': 'success' if merged_by_github else 'failure',
                                       'name': PROVENANCE, 'app': 'local'}]
 
@@ -139,17 +147,30 @@ def _provenance_failed(runs):
     return any(r.get('name') == PROVENANCE and r.get('app') == 'local' and r.get('conclusion') not in OK for r in runs)
 
 
-def _unproven(checkout, frm, target, runs_of, target_runs):
-    """Перший коміт першого батька з frm..target (те, що поїде на живий сайт), який не є злиттям GitHub; None — усі є.
-    Лише верхівки мало: прямий push C під чесним злиттям M їхав би разом з M (рецензія PR 295, раунд 2)."""
-    if _provenance_failed(target_runs):
-        return target
+PROVEN_KEEP = 2000                                            # доведені SHA — незмінний факт; останні 2000 (~2 місяці злиттів)
+
+
+def _unproven(checkout, state, frm, target, runs_of, dry_run=False):
+    """Перший коміт першого батька з frm..target, крім самої цілі (її перевіряє виклик), який не є злиттям PR від GitHub;
+    None — усі є. Лише верхівки мало: прямий push C під чесним злиттям M їхав би разом з M (рецензія PR 295, раунд 2).
+    Доведені SHA кешуються в state/proven: після довгої перерви такт не перевіряє ті самі сотні комітів щоразу, а
+    перерваний за тайм-аутом такт не втрачає зробленого (рецензія PR 295, раунд 3)."""
     out = run(['git', 'rev-list', '--first-parent', f'{frm}..{target}'], cwd=checkout)
     if out.returncode:
         return target                                        # діапазон не порахувати — не викочувати (fail-closed)
-    for sha in out.stdout.split():
-        if sha != target and _provenance_failed(runs_of(sha)):
+    cache = Path(state) / 'proven'
+    known = set(cache.read_text(encoding='utf-8').split()) if cache.exists() else set()
+    for sha in reversed(out.stdout.split()):                 # від найстаршого: кеш росте в порядку історії
+        if sha == target or sha in known:
+            continue
+        if _provenance_failed(runs_of(sha)):
             return sha
+        if not dry_run:
+            with open(cache, 'a', encoding='utf-8') as f:
+                f.write(sha + '\n')
+            known.add(sha)
+    if not dry_run and len(known) > 2 * PROVEN_KEEP:
+        _write_atomic(cache, '\n'.join(cache.read_text(encoding='utf-8').split()[-PROVEN_KEEP:]) + '\n')
     return None
 
 
@@ -350,7 +371,7 @@ def _adopt(checkout, state, head, current, runs_of, activate_fn, now, dry_run):
         return _pending(state, head, now, dry_run)
     if verdict != 'green':
         return _not_verified(state, head, current, 'CI HEAD червоний', dry_run)
-    if _unproven(checkout, current, head, runs_of, runs):
+    if _provenance_failed(runs) or _unproven(checkout, state, current, head, runs_of, dry_run):
         return _not_verified(state, head, current, 'коміт не від злиття GitHub', dry_run)
     if dry_run:
         return 0, {'event': 'would_adopt', 'head': head, 'current': current}
@@ -414,10 +435,14 @@ def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activat
         return _pending(state, target, now, dry_run)
     (state / 'pending').unlink(missing_ok=True)
     last = (state / 'blocked').read_text().strip() if (state / 'blocked').exists() else ''
-    bad = _unproven(checkout, head, target, runs_of, runs)
+    if last == target and verdict == 'red':
+        return 0, None                                       # про той самий червоний SHA — один запис, не щотакту
+    # Діапазон рахується лише для зеленої цілі: червону й так не викочуємо (і не витрачаємо 2N запитів щотакту).
+    bad = target if _provenance_failed(runs) else None if verdict == 'red' else \
+        _unproven(checkout, state, head, target, runs_of, dry_run)
     if verdict == 'red' or bad:
         if last == target:
-            return 0, None                                   # про той самий SHA — один запис, не щотакту
+            return 0, None                                   # уже заблоковано й повідомлено
         if not dry_run:                                      # dry-run не з'їдає тривогу справжнього такту (рецензія PR 295)
             (state / 'blocked').write_text(target + '\n')
         if bad:
