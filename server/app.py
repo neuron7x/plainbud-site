@@ -316,6 +316,10 @@ media_acquire, media_release = _media.acquire, _media.release
 # Запити карти, що йдуть у рушій маршрутів (спільний дедлайн GEO_DEADLINE_S на запит), мають стелю одночасності: від одного клієнта й з усього
 # сайту. Понад стелю — негайна відмова, а не черга: потік-з'єднання повертається статиці й заявкам (аудит 12.12).
 GEO_ENGINE_CALLS = frozenset({'route', 'locate', 'iso'})
+# Публічні виклики гео. Рішення власника 15.12: маршрути, км і ізохрони — не публічні (публічна /karta/ кличе лише locate і
+# search). route/iso — найважчі для рушія (route: 3 виклики Valhalla, до 2000 км), а квоту /64 ротують (аудит 18.12);
+# шар обмежень трала (restrictions) — інструмент логіста. Повернути — явно: GEO_PUBLIC=meta,locate,search,route,iso,restrictions.
+GEO_PUBLIC = frozenset(x.strip() for x in (ENV('GEO_PUBLIC') or 'meta,locate,search').split(',') if x.strip())
 GEO_PER_CLIENT = int(ENV('GEO_PER_CLIENT') or 6)                # клік = locate + route, далі зона; запас на швидкі кліки
 GEO_PARALLEL = int(ENV('GEO_PARALLEL') or 12)
 GEO_DEADLINE_S = float(ENV('GEO_DEADLINE_S') or 8)          # усі виклики рушія одного запиту разом (server/geo.py: begin)
@@ -456,8 +460,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def url_path(self):
         """Нормалізований шлях запиту (як його бачить translate_path): /media/../js/x.js → /js/x.js. Гілки статики й кешу — лише за ним."""
-        p = posixpath.normpath(urllib.parse.unquote((getattr(self, 'path', None) or '').split('?', 1)[0].split('#', 1)[0]))
-        return '/' if p in ('.', '//') else p
+        # Як translate_path: шлях від кореня, провідні «..» і «//» зникають. Інакше /%2Fmedia/x (POSIX normpath зберігає «//»)
+        # і ../media/x (відносний target, normpath лишає «..») не впізнавались як /media/, а translate_path віддавав той самий
+        # web/media/x — без квоти, дедлайну й Range медійної гілки (аудит 18.12, рецензія PR 293).
+        p = posixpath.normpath('/' + urllib.parse.unquote((getattr(self, 'path', None) or '').split('?', 1)[0].split('#', 1)[0]))
+        p = p.lstrip('/')
+        return '/' if p in ('', '.') else '/' + p
 
     def not_modified(self, mtime):
         """If-Modified-Since як ДАТА (RFC 9110 §13.1.3); нерозбірна — ігнорується."""
@@ -703,6 +711,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.split('?')[0] == GEO_TILES_PATH:
             return self.geo_tiles()
         if self.path.split('?')[0] == GEO_RESTRICTIONS_PATH:
+            if 'restrictions' not in GEO_PUBLIC:
+                return self.send_json(404, {'ok': False, 'error': 'not_found'})
             return self.geo_layer('restrictions.json')
         if GLYPH_RANGE.fullmatch(self.url_path()) and not os.path.isfile(self.translate_path(self.path)):
             return self.empty_glyphs()
@@ -1022,6 +1032,8 @@ class Handler(SimpleHTTPRequestHandler):
     def geo_api(self, name):
         """GET /api/geo/{meta,route,locate,search,iso} — карта-інструмент. Вхід валідує server/geo.py (точки в межах
         України, габарити в межах здорового глузду); квота 'geo' на IP; рушій недоступний → 503, не вигадане число."""
+        if name not in GEO_PUBLIC:
+            return self.send_json(404, {'ok': False, 'error': 'not_found'})
         ip = self.client_ip()
         if not rate_ok(ip, 'geo'):
             return self.rate_limited(ip)

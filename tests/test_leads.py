@@ -40,7 +40,9 @@ class Srv:
         e = {**os.environ, 'PORT': str(self.port), 'HOST': '127.0.0.1', 'LEAD_DB': str(db), 'PBT_DATA_DIR': str(self.data), 'RATE_ANY_10MIN': '10000',
              'RATE_LEAD_10MIN': '10000', 'RATE_LEAD_DAY': '10000', 'TELEGRAM_BOT_TOKEN': '', 'TELEGRAM_CHAT_ID': '',
              'LEAD_WEBHOOK_URL': '', 'LEAD_WEBHOOK_SECRET': '', 'DELIVERY_POLL_S': '0.1', 'DELIVERY_BACKOFF_S': '0.05',
-             'DELIVERY_TIMEOUT': '1', **{k: str(v) for k, v in env.items()}}
+             'DELIVERY_TIMEOUT': '1',
+             # гео-логіка під тестом уся; публічне типове (meta,locate,search) — test_geo_api, GEO_PUBLIC=''
+             'GEO_PUBLIC': 'meta,locate,search,route,iso,restrictions', **{k: str(v) for k, v in env.items()}}
         # 13.12 (CI PR 189/192): «server did not start» без жодної причини — stderr ішов у /dev/null, а очікування було
         # 100 спроб (≈5 с, якщо порт відмовляє). Тепер: stderr — у файл і в текст помилки; процес, що помер, — одразу
         # причина (а «порт уже зайнятий» між _port() і bind — ще одна спроба з новим портом); живий, але повільний — до 20 с.
