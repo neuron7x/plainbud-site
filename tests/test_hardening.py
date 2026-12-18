@@ -1,6 +1,7 @@
 """Дискримінаційні тести меж сервера й збірки: кожен закриває мутанта, що виживав на попередньому наборі
 (незалежний аудит J, 213ccb0: M01–M23). Ідентифікатор мутанта — у назві/докстрінгу тесту."""
 import base64, hashlib, hmac, json, re, select, socket, sqlite3, time, threading, urllib.error, urllib.request
+import types
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -585,9 +586,10 @@ def test_the_network_lead_quota_slides_with_its_window_and_survives_pruning(monk
     for name in ('_hits', '_active_ips', '_overflow', '_agg', '_net'):
         monkeypatch.setattr(rl, name, {})
     monkeypatch.setattr(rl, '_last_prune', [0.0])
-    monkeypatch.setitem(rl.NET_LIMITS, 'lead', (2, 600))
+    assert (rl.NET_LIMITS['lead'][1], rl.NET_LIMITS['lead_day'][1]) == (600, 86400)   # вікна — 10 хв і доба
+    monkeypatch.setitem(rl.NET_LIMITS, 'lead', (2, rl.NET_LIMITS['lead'][1]))
     clock = [10_000.0]
-    monkeypatch.setattr(rl.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(rl, 'time', types.SimpleNamespace(monotonic=lambda: clock[0]))
 
     def lead(i):
         ip = f'2001:db8:aa:{i:x}::1'
@@ -601,3 +603,49 @@ def test_the_network_lead_quota_slides_with_its_window_and_survives_pruning(monk
     assert lead(4) == 429                                     # очищення не забуло живу мережу
     clock[0] += 481                                           # 601 с від перших двох — вікно 10 хв минуло
     assert lead(5) == 201
+
+
+def _fresh_quota(monkeypatch, **limits):
+    import server.ratelimit as rl
+    assert hasattr(rl, 'NET_LIMITS') and hasattr(rl, '_net'), 'немає квоти заявок на мережу IPv6 /48'
+    for name in ('_hits', '_active_ips', '_overflow', '_agg', '_net'):
+        monkeypatch.setattr(rl, name, {})
+    monkeypatch.setattr(rl, '_last_prune', [0.0])
+    for bucket, lim in limits.items():
+        monkeypatch.setitem(rl.NET_LIMITS, bucket, (lim, rl.NET_LIMITS[bucket][1]))
+    clock = [10_000.0]
+    monkeypatch.setattr(rl, 'time', types.SimpleNamespace(monotonic=lambda: clock[0]))
+
+    def lead(ip):
+        if not rl.rate_ok(ip, 'lead', 'lead_day', commit=False):
+            return 429
+        rl.rate_commit(ip, 'lead', 'lead_day')
+        return 201
+    return rl, clock, lead
+
+
+def test_the_daily_network_lead_quota_holds_for_a_day_and_survives_pruning(monkeypatch):
+    """Рецензія PR 294 (раунд 2): денна квота /48 не досягалась жодним тестом — вікно доби, кошик lead_day у мережевій
+    перевірці й очищення, що стирало мережу з живою денною історією (20 заявок / 10 хв = 2880 на добу замість 100)."""
+    rl, clock, lead = _fresh_quota(monkeypatch, lead=100, lead_day=3)
+    assert [lead(f'2001:db8:aa:{i:x}::1') for i in (1, 2, 3, 4)] == [201, 201, 201, 429]
+    clock[0] += 3600
+    rl._prune(clock[0], force=True)
+    assert lead('2001:db8:aa:5::1') == 429                    # година минула, очищення пройшло — доба ще ні
+    clock[0] += 86400 - 3600 + 1
+    assert lead('2001:db8:aa:6::1') == 201
+
+
+def test_the_network_table_is_bounded_and_evicts_the_least_recent_network(monkeypatch):
+    """Рецензія PR 294 (раунд 2): RATE_NET_CAP і витіснення найдавнішої мережі — під тестом (інакше _net росте з кожною
+    новою /48, або витісняється щойно використана мережа)."""
+    rl, clock, lead = _fresh_quota(monkeypatch, lead=1)
+    monkeypatch.setattr(rl, 'RATE_NET_CAP', 2)
+    a, b, c = '2001:db8:a::1', '2001:db8:b::1', '2001:db8:c::1'
+    assert [lead(a), lead(b)] == [201, 201]
+    clock[0] += 601                                           # вікно 10 хв минуло — кожна мережа знову може
+    assert lead(b) == 201                                     # повторне списання наявної мережі нікого не витісняє
+    assert set(rl._net) == {'2001:db8:a::/48', '2001:db8:b::/48'}
+    assert lead(a) == 201                                     # тепер a — найсвіжіша, b — найдавніша
+    assert lead(c) == 201 and len(rl._net) == 2
+    assert set(rl._net) == {'2001:db8:a::/48', '2001:db8:c::/48'}
