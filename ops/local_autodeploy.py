@@ -10,6 +10,19 @@
      червоні → «blocked» у журнал (раз на SHA; перезапуск CI до зеленого — викотиться), 0.
   3. checkout --detach ціль → restart → health + smoke (ops/deploy/smoke.py) до HEALTH_WAIT_S.
      Збій → checkout попереднього SHA → restart → health; журнал «rolled_back», код 1.
+     Перед checkout — маркер <state>/activating {to, from}; такт, убитий до вердикту (TimeoutStartSec, живлення, OOM),
+     наступний такт повторює активацію і вердикт («…_after_interrupt»), а не вважає HEAD викаченим (ops-аудит 18.12).
+     Виняток посеред активації (TimeoutExpired smoke) — збій активації → відкат, а не «такт без події».
+     Відкат: спершу <state>/failed і фаза «rollback» у маркері — убитий посеред відкату такт далі лише відкочує;
+     відкат не вдався — маркер лишається, такти повторюють ЛИШЕ відкат з кодом 1, не більше ROLLBACK_ATTEMPTS разів.
+     Сторож живлення CRM спрацював посеред перевірки — не вирок SHA і без перезапуску сайту; продовжиться після сторожа.
+  4. Інваріант між тактами: без маркера HEAD = current (останній SHA, що пройшов smoke). HEAD ≠ current (ручний
+     `git switch --detach origin/main` з AGENTS.md) → _adopt: лише предок origin/main, не з failed, раз на SHA, CI
+     зелений → smoke (збій → відкат на current); pending → як ціль (код 1 після PENDING_ALERT_S); інакше код 1 без дій.
+     Розблокування людиною (rollback_abandoned, head_not_verified): повернути живу теку на перевірений SHA
+     (`git switch --detach $(cat <state>/current)`), прибрати <state>/activating — наступний такт продовжить з main.
+  5. Тиша, що триває, — код 1 (юніт failed; OnFailure= — окремим PR, plainbud-alert@): ERRORS_TO_ALERT тактів поспіль зі збоєм
+     (fetch, gh без токена) або той самий SHA «pending» довше PENDING_ALERT_S (REQUIRED живої копії відстав).
 Провенанс: <state>/current (SHA, що крутиться), <state>/history.jsonl (кожна активація/відмова/відкат).
 Зупинка сторожем живлення CRM (~/.local/state/pbt-power-guard/stopped.json) → нічого не робимо.
 Аудит 13.12 (О1): щотакту — звірка user-юнітів репо (ops/systemd/*.service|*.timer) зі встановленими в
@@ -43,6 +56,12 @@ REQUIRED = frozenset({
 })
 OK = {'success', 'skipped', 'neutral'}
 HEALTH_WAIT_S = 45
+# Ops-аудит 18.12: збої, що досі давали код 0 щотакту (протухлий токен gh, мережа) і «pending» без кінця (ім'я
+# обов'язкової перевірки змінилось, а REQUIRED береться з живої, старої копії) — тепер, якщо тривають, код 1
+# (юніт failed). Короткий збій мережі (< ERRORS_TO_ALERT тактів) — тиша.
+ERRORS_TO_ALERT = 6                                          # 6 × 5 хв
+PENDING_ALERT_S = 6 * 3600                                   # повний CI main разом із 1800-с прогоном — < 1 год
+ROLLBACK_ATTEMPTS = 3                                        # далі не перезапускати живий сайт щотакту (рецензія PR 288, Н4)
 GUARD = Path.home() / '.local/state/pbt-power-guard/stopped.json'
 UNIT_DIR = Path.home() / '.config/systemd/user'
 
@@ -134,14 +153,212 @@ def activate(checkout, sha):
     return verify(checkout)
 
 
-def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activate):
-    """Один такт. Повертає (код, запис журналу або None, якщо нічого не сталося)."""
+def _write_atomic(path, text):
+    """tmp → fsync → rename → fsync теки: після втрати живлення файл або старий, або новий, і rename не губиться."""
+    tmp = path.with_name(path.name + '.tmp')
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(text); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, path)
+    fd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _read(path):
+    try:
+        return path.read_text(encoding='utf-8').strip()
+    except FileNotFoundError:
+        return ''
+
+
+def _activate_safely(activate_fn, checkout, sha):
+    """Виняток посеред активації (TimeoutExpired від smoke, OSError) — це збій активації, а не «такт без події»:
+    раніше main ловив його з кодом 0, HEAD лишався на неперевіреному SHA, і наступний такт бачив target == head."""
+    try:
+        return activate_fn(checkout, sha)
+    except Exception as e:  # noqa: BLE001
+        return False, f'{type(e).__name__}: {e}'[:200]
+
+
+def _marker(state, to, frm, phase, attempts=0):
+    _write_atomic(state / 'activating', json.dumps({'to': to, 'from': frm, 'phase': phase, 'attempts': attempts}) + '\n')
+
+
+def _try_write(fn, *a):
+    """Запис стану, що не має права зупинити відкат (Н3: ENOSPC на failed лишав маркер у фазі activate — і поганий
+    SHA викочувався щотакту). Повертає назву помилки або ''."""
+    try:
+        fn(*a)
+        return ''
+    except OSError as e:
+        return type(e).__name__
+
+
+def _load_marker(state, head):
+    """(маркер, пошкоджений?). Пошкоджений (обрізаний запис, чужий формат) — невідомо, що крутиться: лише відкат HEAD
+    на перевірений current, ніколи не активація невідомого."""
+    try:
+        m = json.loads((state / 'activating').read_text(encoding='utf-8'))
+        if (not isinstance(m, dict) or not isinstance(m.get('to'), str) or not m['to']
+                or not isinstance(m.get('from', ''), str) or m.get('phase') not in ('activate', 'rollback')):
+            raise ValueError('marker')
+        attempts = m.get('attempts', 0)
+        if not isinstance(attempts, int):
+            raise ValueError('marker')
+        return {'to': m['to'], 'from': m.get('from', ''), 'phase': m['phase'], 'attempts': attempts}, False
+    except (OSError, ValueError):
+        return {'to': head, 'from': _read(state / 'current'), 'phase': 'rollback', 'attempts': 0}, True
+
+
+def _rollback(checkout, state, to, frm, activate_fn, detail, suffix='', attempts=0):
+    """Спершу фаза «rollback» у маркері, потім failed — такт, убитий посеред відкату, далі лише відкочує (Д1); збій
+    запису стану відкату не зупиняє (Н3). Відкат не вдався — маркер лишається, наступні такти повторюють ЛИШЕ відкат з
+    кодом 1, але не більше ROLLBACK_ATTEMPTS разів (Н4): далі — код 1 без перезапусків, рішення за людиною.
+    Сторож живлення CRM зупинив сайт — сайт не піднімати (Н5): маркер лишається, такт після сторожа продовжить."""
+    guard = GUARD.exists()                                 # спроба під сторожем не витрачається (без перезапуску)
+    errs = [e for e in (_try_write(_marker, state, to, frm, 'rollback', attempts + (0 if guard else 1)),
+                        _try_write(_write_atomic, state / 'failed', to + '\n')) if e]
+    if guard:
+        return 0, {'event': 'rollback_deferred_power_guard', 'to': to, 'from': frm}
+    if frm:
+        back, back_detail = _activate_safely(activate_fn, checkout, frm)
+    else:
+        back, back_detail = False, 'немає перевіреного SHA для відкату'
+    if back:
+        (state / 'activating').unlink(missing_ok=True)
+    rec = {'event': ('rolled_back' if back else 'rollback_failed') + suffix, 'to': to, 'from': frm,
+           'detail': detail, 'rollback': back_detail, 'attempt': attempts + 1}
+    if errs:
+        rec['state_write'] = errs
+    return 1, rec
+
+
+def _activate_target(checkout, state, to, frm, activate_fn, suffix=''):
+    ok, detail = _activate_safely(activate_fn, checkout, to)
+    if not ok and GUARD.exists():
+        # Н5: сторож живлення зупинив сайт посеред перевірки — це не вирок SHA; маркер (фаза activate) лишається,
+        # перший такт після сторожа повторить активацію.
+        return 0, {'event': 'activation_deferred_power_guard', 'to': to, 'from': frm}
+    if not ok:
+        return _rollback(checkout, state, to, frm, activate_fn, detail, suffix)
+    try:
+        _write_atomic(state / 'current', to + '\n')
+    except OSError as e:
+        # ENOSPC тощо (Д5): маркер геть, щоб наступний такт не перезапускав сайт щоразу; HEAD ≠ current → код 1.
+        (state / 'activating').unlink(missing_ok=True)
+        return 1, {'event': 'state_write_failed', 'to': to, 'from': frm, 'detail': f'{type(e).__name__}'}
+    (state / 'activating').unlink(missing_ok=True)
+    return 0, {'event': 'deployed' + suffix, 'to': to, 'from': frm, 'detail': detail}
+
+
+def _bump_errors(state):
+    try:
+        n = int(_read(state / 'errors') or 0) + 1
+    except ValueError:
+        n = ERRORS_TO_ALERT
+    (state / 'errors').write_text(f'{n}\n')
+    return n
+
+
+def _pending(state, target, now, dry_run):
+    """pending того самого SHA довше PENDING_ALERT_S → код 1 (запис — раз на SHA). Відлік скидається зміною SHA і
+    будь-яким не-pending вердиктом (червоний → перезапуск CI наступного дня — не тривога, Д3)."""
+    if dry_run:
+        return 0, None
+    mark = state / 'pending'
+    try:
+        sha, since, told = (mark.read_text().split() + ['', '', ''])[:3]
+        since = float(since)
+    except (OSError, ValueError):
+        sha, since, told = '', 0.0, ''
+    if sha != target:
+        _write_atomic(mark, f'{target} {now} -\n')
+        return 0, None
+    if now - since <= PENDING_ALERT_S:
+        return 0, None
+    if told == 'told':
+        return 1, None                                       # юніт лишається failed, доки стоїть (тривога глушить повтори сама)
+    _write_atomic(mark, f'{target} {since} told\n')
+    return 1, {'event': 'gate_stuck_pending', 'to': target, 'hours': round((now - since) / 3600, 1)}
+
+
+def _not_verified(state, head, current, why, dry_run):
+    if _read(state / 'unverified') == head:
+        return 1, None
+    if not dry_run:
+        _try_write(_write_atomic, state / 'unverified', head + '\n')
+    return 1, {'event': 'head_not_verified', 'head': head, 'current': current, 'why': why}
+
+
+def _adopt(checkout, state, head, current, runs_of, activate_fn, now, dry_run):
+    """HEAD ≠ current без маркера. Легітимний шлях — ручний `git switch --detach origin/main` з AGENTS.md (рецензія
+    PR 288, Н2): такий HEAD перевірити (smoke; збій → відкат на current) і прийняти. Решта — код 1 без дій:
+      HEAD не предок origin/main (гілка PR у живій теці, як 15.12 — Т3); HEAD уже відкочувався (failed — Т4);
+      прийняття цього SHA вже пробували (раз на SHA: ENOSPC на current не крутить перезапуски — Т1); CI червоний.
+    pending — як для цілі: тривога, якщо довше PENDING_ALERT_S (Т2)."""
+    if run(['git', 'merge-base', '--is-ancestor', head, 'origin/main'], cwd=checkout).returncode != 0:
+        return _not_verified(state, head, current, 'HEAD не з main', dry_run)
+    if _read(state / 'failed') == head:
+        return _not_verified(state, head, current, 'цей SHA уже відкочено', dry_run)
+    if _read(state / 'adopted') == head:
+        return _not_verified(state, head, current, 'прийняття цього SHA вже пробували', dry_run)
+    verdict = gate(runs_of(head))
+    if verdict == 'pending':
+        return _pending(state, head, now, dry_run)
+    if verdict != 'green':
+        return _not_verified(state, head, current, 'CI HEAD червоний', dry_run)
+    if dry_run:
+        return 0, {'event': 'would_adopt', 'head': head, 'current': current}
+    _write_atomic(state / 'adopted', head + '\n')            # до активації: збій запису → жодного перезапуску
+    _marker(state, head, current, 'activate')
+    return _activate_target(checkout, state, head, current, activate_fn, '_adopted_head')
+
+
+def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activate, now=None):
+    """Один такт. Повертає (код, запис журналу або None, якщо нічого не сталося).
+
+    Інваріант між тактами: немає маркера activating → HEAD живої копії = current (останній SHA, що пройшов smoke).
+    Порушено (відкат не вдався й маркер прибрано вручну, ручний checkout, ENOSPC на записі current) → код 1 і жодної дії,
+    доки людина не поверне HEAD на current або не запише перевірений SHA у current."""
     if GUARD.exists():
         return 0, None
+    now = time.time() if now is None else now
+    head = run(['git', 'rev-parse', 'HEAD'], cwd=checkout).stdout.strip()
+    if (state / 'activating').exists():
+        # Ops-аудит 18.12: такт убито до вердикту (TimeoutStartSec, живлення, OOM) — раніше наступний такт бачив
+        # target == head і вважав неперевірений SHA викаченим.
+        if dry_run:
+            return 0, {'event': 'would_recover', 'marker': _read(state / 'activating')[:200]}
+        m, corrupt = _load_marker(state, head)
+        if corrupt and m['to'] == m['from']:
+            (state / 'activating').unlink(missing_ok=True)   # HEAD уже на перевіреному — нічого відкочувати
+            return 0, {'event': 'marker_cleared', 'head': head}
+        if m['phase'] == 'activate':
+            if m['attempts'] >= 1:
+                # Рецензія PR 288 (раунд 4): активацію вже раз перервано й повторено — і знову перервано (кожна довша за
+                # TimeoutStartSec). Третьої не буде: відкат на from, а не restart неперевіреного SHA щотакту.
+                return _rollback(checkout, state, m['to'], m['from'], activate_fn,
+                                 'активацію перервано двічі', '_after_interrupt')
+            _marker(state, m['to'], m['from'], 'activate', m['attempts'] + 1)
+            return _activate_target(checkout, state, m['to'], m['from'], activate_fn, '_after_interrupt')
+        if m['attempts'] >= ROLLBACK_ATTEMPTS:
+            if _read(state / 'abandoned') == m['to']:
+                return 1, None
+            _try_write(_write_atomic, state / 'abandoned', m['to'] + '\n')
+            return 1, {'event': 'rollback_abandoned', 'to': m['to'], 'from': m['from'], 'attempts': m['attempts']}
+        return _rollback(checkout, state, m['to'], m['from'], activate_fn,
+                         'маркер пошкоджено' if corrupt else 'перерваний відкат', '_after_interrupt', m['attempts'])
     fetch = run(['git', 'fetch', '-q', 'origin', 'main'], cwd=checkout, timeout=90)
     if fetch.returncode:
-        return 0, {'event': 'fetch_failed', 'detail': fetch.stderr.strip()[:200]}
-    head = run(['git', 'rev-parse', 'HEAD'], cwd=checkout).stdout.strip()
+        n = _bump_errors(state) if not dry_run else 1        # тривала мережева аварія — теж тривога (Д4)
+        return (1 if n >= ERRORS_TO_ALERT else 0), {'event': 'fetch_failed', 'detail': fetch.stderr.strip()[:200],
+                                                    'consecutive': n}
+    current = _read(state / 'current')
+    if current and head != current:
+        return _adopt(checkout, state, head, current, runs_of, activate_fn, now, dry_run)
+    (state / 'unverified').unlink(missing_ok=True)
     target = run(['git', 'rev-parse', 'origin/main'], cwd=checkout).stdout.strip()
     if not target or target == head:
         return 0, None
@@ -150,7 +367,8 @@ def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activat
         return 0, None                                       # уже відкочений SHA не повторюємо, доки main не зрушить
     verdict = gate(runs_of(target))
     if verdict == 'pending':
-        return 0, None
+        return _pending(state, target, now, dry_run)
+    (state / 'pending').unlink(missing_ok=True)
     last = (state / 'blocked').read_text().strip() if (state / 'blocked').exists() else ''
     if verdict == 'red':
         if last == target:
@@ -159,14 +377,9 @@ def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activat
         return 0, {'event': 'blocked_red_ci', 'to': target, 'from': head}
     if dry_run:
         return 0, {'event': 'would_deploy', 'to': target, 'from': head}
-    ok, detail = activate_fn(checkout, target)
-    if ok:
-        (state / 'current').write_text(target + '\n')
-        return 0, {'event': 'deployed', 'to': target, 'from': head, 'detail': detail}
-    back, back_detail = activate_fn(checkout, head)
-    failed.write_text(target + '\n')
-    return 1, {'event': 'rolled_back' if back else 'rollback_failed', 'to': target, 'from': head,
-               'detail': detail, 'rollback': back_detail}
+    frm = current or head                                    # відкат — на перевірений SHA, не на будь-який HEAD (Д2)
+    _marker(state, target, frm, 'activate')
+    return _activate_target(checkout, state, target, frm, activate_fn)
 
 
 def main(argv=None):
@@ -183,8 +396,15 @@ def main(argv=None):
             return 0                                         # попередній такт ще йде
         try:
             code, rec = step(Path(a.checkout), state, a.dry_run)
+            if not (rec and rec.get('event') == 'fetch_failed'):
+                (state / 'errors').unlink(missing_ok=True)   # Н1: скидає лише такт без жодного збою, не сам fetch
         except Exception as e:  # noqa: BLE001 — такт не падає назавжди; наступний повторить
-            code, rec = 0, {'event': 'error', 'detail': f'{type(e).__name__}: {e}'[:300]}
+            try:
+                n = _bump_errors(state)
+            except OSError:
+                n = ERRORS_TO_ALERT
+            code = 1 if n >= ERRORS_TO_ALERT else 0
+            rec = {'event': 'error', 'detail': f'{type(e).__name__}: {e}'[:300], 'consecutive': n}
         try:
             drift = drift_record(Path(a.checkout), state)
         except OSError as e:

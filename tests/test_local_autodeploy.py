@@ -1,5 +1,6 @@
 """Автодеплой живої копії: викочується лише SHA з повністю зеленим CI main; збій health/smoke → відкат; повтор над
 тим самим станом нічого не пише (власник 11.12: «детермінована надійність… автоматизація»)."""
+import json
 import subprocess
 
 import pytest
@@ -173,3 +174,464 @@ def test_installed_units_that_drift_from_the_repo_are_reported_once_per_change(t
     (live / 'a.timer').write_bytes(b'T'); (live / 'b.service').write_bytes(b'B')
     assert D.drift_record(repo, state, live) == {'event': 'units_in_sync'}
     assert D.drift_record(repo, state, live) is None
+
+
+def _mark_interrupted(origin, checkout, state):
+    """Такт убито після checkout, до вердикту (TimeoutStartSec / живлення / OOM): HEAD на цілі, current не записано."""
+    head = git(checkout, 'rev-parse', 'HEAD')
+    git(checkout, 'fetch', '-q', 'origin', 'main')
+    target = git(origin, 'rev-parse', 'HEAD')
+    (state / 'activating').write_text(json.dumps({'to': target, 'from': head, 'phase': 'activate'}))
+    git(checkout, 'checkout', '-q', '--detach', target)
+    return head, target
+
+
+def test_interrupted_activation_is_re_verified_not_taken_as_deployed(live):
+    origin, checkout, state = live
+    head, target = _mark_interrupted(origin, checkout, state)
+    calls = []
+
+    def act(c, sha):
+        calls.append(sha); git(c, 'checkout', '-q', '--detach', sha); return True, 'smoke PASS'
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert (code, rec and rec['event'], calls) == (0, 'deployed_after_interrupt', [target])
+    assert (state / 'current').read_text().strip() == target and not (state / 'activating').exists()
+
+
+def test_interrupted_activation_that_fails_verification_rolls_back(live):
+    origin, checkout, state = live
+    head, target = _mark_interrupted(origin, checkout, state)
+
+    def act(c, sha):
+        git(c, 'checkout', '-q', '--detach', sha); return (sha == head), 'smoke FAIL' if sha != head else 'ok'
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert (code, rec and rec['event']) == (1, 'rolled_back_after_interrupt')
+    assert git(checkout, 'rev-parse', 'HEAD') == head and (state / 'failed').read_text().strip() == target
+    assert not (state / 'activating').exists()
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act) == (0, None)   # відкочений не повторює
+
+
+def test_exception_during_activation_rolls_back_instead_of_leaving_head_unverified(live):
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD')
+
+    def act(c, sha):
+        git(c, 'checkout', '-q', '--detach', sha)
+        if sha != head:
+            raise subprocess.TimeoutExpired(['smoke.py'], 60)
+        return True, 'ok'
+    try:
+        code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    except subprocess.TimeoutExpired:
+        raise AssertionError('виняток активації вийшов із такту без відкату') from None
+    assert (code, rec['event']) == (1, 'rolled_back') and 'TimeoutExpired' in rec['detail']
+    assert git(checkout, 'rev-parse', 'HEAD') == head
+
+
+def test_gate_pending_for_hours_on_the_same_sha_alerts_once(live, monkeypatch):
+    _, checkout, state = live
+    never = lambda c, sha: pytest.fail('activated')                         # noqa: E731
+    pend = lambda sha: GREEN[:-1]                                           # noqa: E731 — обов'язкової немає ніколи
+    limit = getattr(D, 'PENDING_ALERT_S', 6 * 3600)
+    clock = [1000.0]
+    monkeypatch.setattr(D.time, 'time', lambda: clock[0])
+
+    def tick(t):
+        clock[0] = t
+        return D.step(checkout, state, runs_of=pend, activate_fn=never)
+    assert tick(1000.0) == (0, None)
+    assert tick(1000.0 + limit) == (0, None)
+    code, rec = tick(1001.0 + limit)
+    assert (code, rec and rec['event']) == (1, 'gate_stuck_pending')
+    assert tick(2000.0 + limit) == (1, None)
+
+
+def test_persistent_errors_alert_but_a_blip_does_not(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError('gh api: HTTP 401')
+    monkeypatch.setattr(D, 'step', boom)
+    args = ['--checkout', str(tmp_path / 'none'), '--state', str(tmp_path / 's')]
+    n = getattr(D, 'ERRORS_TO_ALERT', 6)
+    codes = [D.main(args) for _ in range(n)]
+    assert codes == [0] * (n - 1) + [1]
+
+
+def test_a_clean_tick_resets_the_error_count_but_a_fetch_failure_does_not(tmp_path, monkeypatch):
+    args = ['--checkout', str(tmp_path / 'none'), '--state', str(tmp_path / 's')]
+    (tmp_path / 's').mkdir(); (tmp_path / 's' / 'errors').write_text('5\n')
+    monkeypatch.setattr(D, 'step', lambda *a, **k: (0, {'event': 'fetch_failed', 'consecutive': 5}))
+    D.main(args)
+    assert (tmp_path / 's' / 'errors').exists()
+    monkeypatch.setattr(D, 'step', lambda *a, **k: (0, None))
+    D.main(args)
+    assert not (tmp_path / 's' / 'errors').exists()
+
+
+def test_expired_gh_token_alerts_even_though_fetch_succeeds(live, monkeypatch):
+    """Н1: успішний git fetch скидав лічильник, а check_runs кидав щотакту — до 6 не доходило ніколи."""
+    _, checkout, state = live
+    real_step = D.step
+
+    def gh_401(sha):
+        raise RuntimeError('gh api: HTTP 401: Bad credentials')
+    monkeypatch.setattr(D, 'step', lambda c, s, dry=False: real_step(c, s, dry, runs_of=gh_401))
+    n = getattr(D, 'ERRORS_TO_ALERT', 6)
+    codes = [D.main(['--checkout', str(checkout), '--state', str(state)]) for _ in range(n)]
+    assert codes == [0] * (n - 1) + [1], codes
+
+
+# --- рецензія PR 288 (ВІДХИЛЕНО, Д1–Д9): кожен сценарій атаки — тест ---
+
+def _act_log(head, good=None):
+    calls = []
+
+    def act(c, sha):
+        calls.append(sha); git(c, 'checkout', '-q', '--detach', sha)
+        return (sha == head if good is None else sha in good), 'smoke'
+    return act, calls
+
+
+def test_marker_is_written_before_checkout_on_the_normal_path(live):
+    """Д9: без цього обидва тести перерваного такту проходять, навіть якщо звичайний шлях маркер не пише."""
+    origin, checkout, state = live
+    seen = []
+
+    def act(c, sha):
+        seen.append((state / 'activating').is_file()); git(c, 'checkout', '-q', '--detach', sha); return True, 'ok'
+    D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert seen == [True] and not (state / 'activating').exists()
+
+
+def test_kill_during_rollback_never_redeploys_the_bad_sha(live):
+    """Д1: smoke цілі X упав, такт убито посеред відкату → наступний такт лише відкочує, X не викочує знову."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD'); target = git(origin, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+
+    class Killed(BaseException):
+        pass
+    calls = []
+
+    def act(c, sha):
+        calls.append(sha); git(c, 'checkout', '-q', '--detach', sha)
+        if sha == head:
+            raise Killed                                     # SIGKILL посеред відкату
+        return False, 'smoke FAIL'
+    with pytest.raises(Killed):
+        D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    act2, calls2 = _act_log(head)
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act2)
+    assert calls2 == [head], calls2                           # жодної активації X
+    assert (code, rec and rec['event']) == (1, 'rolled_back_after_interrupt')
+    assert git(checkout, 'rev-parse', 'HEAD') == head and not (state / 'activating').exists()
+
+
+def test_failed_rollback_keeps_retrying_only_the_rollback_and_stays_loud(live):
+    """Д2: rollback_failed → HEAD на поганому X; далі кожен такт — код 1 і лише спроба відкату, доки не вдасться."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD'); target = git(origin, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+
+    def act_fail_all(c, sha):
+        if sha == target:
+            git(c, 'checkout', '-q', '--detach', sha)
+        return False, 'fail'
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act_fail_all)
+    assert (code, rec and rec['event']) == (1, 'rollback_failed')
+    calls = []
+
+    def act_fail(c, sha):
+        calls.append(sha); return False, 'still failing'
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act_fail)[0] == 1
+    act_ok, calls_ok = _act_log(head)
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act_ok)
+    assert calls == [head] and calls_ok == [head]
+    assert (code, rec and rec['event']) == (1, 'rolled_back_after_interrupt')
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act_ok) == (0, None)   # X — у failed
+
+
+def test_head_that_is_not_the_verified_sha_is_loud_and_untouched(live):
+    """Інваріант: без маркера HEAD = current. HEAD з червоним CI — код 1 (раз запис), і жодної викатки поверх."""
+    origin, checkout, state = live
+    (state / 'current').write_text('0' * 40 + '\n')
+    head = git(checkout, 'rev-parse', 'HEAD')
+    red = GREEN[:-1] + [{'status': 'completed', 'conclusion': 'failure', 'name': 'x'}]
+    runs = lambda sha: red if sha == head else GREEN                         # noqa: E731
+    never = lambda c, sha: pytest.fail('activated')                         # noqa: E731
+    code, rec = D.step(checkout, state, runs_of=runs, activate_fn=never)
+    assert (code, rec and rec['event']) == (1, 'head_not_verified')
+    assert D.step(checkout, state, runs_of=runs, activate_fn=never) == (1, None)
+
+
+def test_documented_manual_switch_to_green_main_is_adopted_after_smoke(live):
+    """Н2: AGENTS.md велить у живій теці `git switch --detach origin/main` — HEAD ≠ current. Зелений HEAD
+    перевіряється (smoke) і стає current, а не заморожує автодеплой назавжди."""
+    origin, checkout, state = live
+    old = git(checkout, 'rev-parse', 'HEAD'); (state / 'current').write_text(old + '\n')
+    git(checkout, 'fetch', '-q', 'origin', 'main'); git(checkout, 'switch', '-q', '--detach', 'origin/main')
+    new = git(checkout, 'rev-parse', 'HEAD')
+    act, calls = _act_log(old, good={new})
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert (code, rec and rec['event'], calls) == (0, 'deployed_adopted_head', [new])
+    assert (state / 'current').read_text().strip() == new
+
+
+def test_manual_switch_that_fails_smoke_rolls_back_to_the_verified_sha(live):
+    origin, checkout, state = live
+    old = git(checkout, 'rev-parse', 'HEAD'); (state / 'current').write_text(old + '\n')
+    git(checkout, 'fetch', '-q', 'origin', 'main'); git(checkout, 'switch', '-q', '--detach', 'origin/main')
+    act, calls = _act_log(old)
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert (code, rec and rec['event']) == (1, 'rolled_back_adopted_head') and git(checkout, 'rev-parse', 'HEAD') == old
+
+
+def test_red_then_rerun_next_day_is_not_a_false_alarm(live, monkeypatch):
+    """Д3: pending → red → (перезапуск CI через > 6 год) → pending — новий відлік, не тривога."""
+    _, checkout, state = live
+    never = lambda c, sha: pytest.fail('activated')                         # noqa: E731
+    limit = getattr(D, 'PENDING_ALERT_S', 6 * 3600)
+    clock = [1000.0]
+    monkeypatch.setattr(D.time, 'time', lambda: clock[0])
+    red = GREEN[:-1] + [{'status': 'completed', 'conclusion': 'failure', 'name': 'x'}]
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN[:-1], activate_fn=never)[0] == 0
+    clock[0] = 2000.0
+    assert D.step(checkout, state, runs_of=lambda sha: red, activate_fn=never)[0] == 0
+    clock[0] = 2000.0 + limit + 60
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN[:-1], activate_fn=never) == (0, None)
+
+
+def test_long_fetch_outage_alerts(live, monkeypatch):
+    """Д4: збій git fetch — не виняток, а (0, fetch_failed); тривала аварія мусить дати код 1."""
+    _, checkout, state = live
+    git(checkout, 'remote', 'set-url', 'origin', str(checkout.parent / 'nowhere'))
+    n = getattr(D, 'ERRORS_TO_ALERT', 6)
+    codes = [D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=lambda c, s: (True, ''))[0] for _ in range(n)]
+    assert codes == [0] * (n - 1) + [1]
+
+
+def test_state_write_failure_after_success_does_not_restart_every_tick(live, monkeypatch):
+    """Д5: ENOSPC на записі current → без маркера; наступний такт не активує знову, а гучно стоїть (HEAD ≠ current)."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+    act, calls = _act_log(head, good={git(origin, 'rev-parse', 'HEAD')})
+    real = getattr(D, '_write_atomic', None)
+    disk_full = []
+
+    def full(path, text):                                     # диск заповнився посеред викатки: далі не пишеться ніщо
+        if calls:
+            disk_full.append(path.name)
+            raise OSError(28, 'No space left on device')
+        return real(path, text)
+    monkeypatch.setattr(D, '_write_atomic', full, raising=False)
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert (code, rec and rec['event']) == (1, 'state_write_failed')
+    for _ in range(2):
+        try:
+            D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+        except OSError:
+            pass                                              # main рахує це як збій такту → тривога після 6
+    assert len(calls) == 1, calls                             # жодного повторного перезапуску
+
+
+def test_dry_run_reports_an_interrupted_activation_and_writes_nothing(live):
+    """Д6: dry-run не ховає незавершену активацію і не пише стан."""
+    origin, checkout, state = live
+    _mark_interrupted(origin, checkout, state)
+    before = sorted(p.name for p in state.iterdir())
+    code, rec = D.step(checkout, state, dry_run=True, runs_of=lambda sha: GREEN[:-1],
+                       activate_fn=lambda c, s: pytest.fail('activated'))
+    assert rec and rec['event'] == 'would_recover'
+    assert sorted(p.name for p in state.iterdir()) == before
+
+
+def test_corrupt_marker_rolls_back_to_the_verified_sha_never_activates_unknown(live):
+    """Д7: обрізаний маркер → відкат HEAD на current, не вічний виняток і не активація невідомого."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+    _mark_interrupted(origin, checkout, state)
+    (state / 'activating').write_text('{"to": "ab')                            # обрізаний запис
+    act, calls = _act_log(head)
+    try:
+        code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    except ValueError:
+        raise AssertionError('пошкоджений маркер — виняток щотакту') from None
+    assert calls == [head] and (code, rec and rec['event']) == (1, 'rolled_back_after_interrupt')
+    assert git(checkout, 'rev-parse', 'HEAD') == head
+
+
+# --- повторна рецензія PR 288 (ВІДХИЛЕНО, Н1–Н5) ---
+
+def test_disk_full_at_rollback_still_rolls_back_and_never_loops_the_bad_sha(live, monkeypatch):
+    """Н3: ENOSPC на записі failed лишав маркер у фазі activate — поганий SHA викочувався щотакту."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD'); target = git(origin, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+    real = getattr(D, '_write_atomic', None)
+
+    def full(path, text):
+        if path.name == 'failed':
+            raise OSError(28, 'No space left on device')
+        return real(path, text)
+    monkeypatch.setattr(D, '_write_atomic', full, raising=False)
+    act, calls = _act_log(head)
+    try:
+        D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    except OSError:
+        pass
+    assert calls == [target, head], calls                     # відкат відбувся попри збій запису
+    assert git(checkout, 'rev-parse', 'HEAD') == head
+
+
+def test_failed_rollback_stops_restarting_after_a_bounded_number_of_attempts(live):
+    """Н4: rollback_failed не перезапускає живий сайт кожні 5 хв без кінця."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD'); target = git(origin, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+    calls = []
+
+    def act(c, sha):
+        calls.append(sha)
+        if sha == target:
+            git(c, 'checkout', '-q', '--detach', sha)
+        return False, 'fail'
+    codes = [D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)[0] for _ in range(8)]
+    limit = getattr(D, 'ROLLBACK_ATTEMPTS', 3)
+    assert calls.count(head) == limit, calls                  # рівно стільки спроб відкату
+    assert set(codes) == {1}
+
+
+def test_power_guard_during_activation_is_not_a_verdict_and_does_not_restart_the_site(live, monkeypatch, tmp_path):
+    """Н5: сторож живлення зупинив сайт посеред smoke — SHA не в чорний список і відкат сайт не піднімає."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD'); target = git(origin, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+    guard = tmp_path / 'guard.json'
+    monkeypatch.setattr(D, 'GUARD', guard)
+    calls = []
+
+    def act(c, sha):
+        calls.append(sha); git(c, 'checkout', '-q', '--detach', sha)
+        guard.write_text('{}')                                # сторож спрацював посеред перевірки
+        return False, 'smoke FAIL: connection refused'
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+    assert calls == [target], calls                           # без відкату-перезапуску під сторожем
+    assert _read_or_empty(state / 'failed') != target
+    guard.unlink()
+    act2, calls2 = _act_log(head, good={target})
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act2)
+    assert (code, rec and rec['event'], calls2) == (0, 'deployed_after_interrupt', [target])
+
+
+def _read_or_empty(path):
+    return path.read_text().strip() if path.exists() else ''
+
+
+# --- третій раунд рецензії PR 288 (ВІДХИЛЕНО, Т1–Т4): гілка прийняття HEAD ---
+
+def _switch_to_main(origin, checkout, state):
+    old = git(checkout, 'rev-parse', 'HEAD'); (state / 'current').write_text(old + '\n')
+    git(checkout, 'fetch', '-q', 'origin', 'main'); git(checkout, 'switch', '-q', '--detach', 'origin/main')
+    return old, git(checkout, 'rev-parse', 'HEAD')
+
+
+def test_selective_write_failure_on_current_adopts_at_most_once(live, monkeypatch):
+    """Т1: запис current падає (а решта — ні) → не перезапуск щотакту через прийняття HEAD."""
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD'); target = git(origin, 'rev-parse', 'HEAD')
+    (state / 'current').write_text(head + '\n')
+    act, calls = _act_log(head, good={target})
+    real = getattr(D, '_write_atomic', None)
+
+    def full(path, text):
+        if path.name == 'current':
+            raise OSError(28, 'No space left on device')
+        return real(path, text)
+    monkeypatch.setattr(D, '_write_atomic', full, raising=False)
+    codes = [D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)[0] for _ in range(5)]
+    assert len(calls) <= 2, calls
+    assert codes[-1] == 1
+
+
+def test_head_pending_forever_is_loud_after_the_limit(live, monkeypatch):
+    """Т2: прийняття HEAD з вічним pending — не тиша з кодом 0, а код 1 після PENDING_ALERT_S."""
+    origin, checkout, state = live
+    _switch_to_main(origin, checkout, state)
+    limit = getattr(D, 'PENDING_ALERT_S', 6 * 3600)
+    clock = [1000.0]
+    monkeypatch.setattr(D.time, 'time', lambda: clock[0])
+    never = lambda c, sha: pytest.fail('activated')                         # noqa: E731
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN[:-1], activate_fn=never)[0] == 0
+    clock[0] = 1001.0 + limit
+    assert D.step(checkout, state, runs_of=lambda sha: GREEN[:-1], activate_fn=never)[0] == 1
+
+
+def test_head_off_main_is_never_adopted(live):
+    """Т3: гілка PR у живій теці (як 15.12) із зеленим CI не стає «перевіреною» ціллю відкату."""
+    origin, checkout, state = live
+    old = git(checkout, 'rev-parse', 'HEAD'); (state / 'current').write_text(old + '\n')
+    git(checkout, 'switch', '-q', '-c', 'pr-branch'); (checkout / 'g').write_text('pr'); git(checkout, 'add', 'g')
+    git(checkout, 'commit', '-qm', 'pr')
+    never = lambda c, sha: pytest.fail('activated')                         # noqa: E731
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=never)
+    assert (code, rec and rec['event']) == (1, 'head_not_verified')
+    assert (state / 'current').read_text().strip() == old
+
+
+def test_head_that_was_rolled_back_is_never_adopted(live):
+    """Т4: людина прибрала маркер після rollback_abandoned — відкочений SHA не викочується знову."""
+    origin, checkout, state = live
+    old, new = _switch_to_main(origin, checkout, state)
+    (state / 'failed').write_text(new + '\n')
+    never = lambda c, sha: pytest.fail('activated')                         # noqa: E731
+    code, rec = D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=never)
+    assert (code, rec and rec['event']) == (1, 'head_not_verified')
+
+
+def test_dry_run_reports_would_adopt(live):
+    origin, checkout, state = live
+    _switch_to_main(origin, checkout, state)
+    before = sorted(p.name for p in state.iterdir())
+    code, rec = D.step(checkout, state, dry_run=True, runs_of=lambda sha: GREEN,
+                       activate_fn=lambda c, s: pytest.fail('activated'))
+    assert rec and rec['event'] == 'would_adopt'
+    assert sorted(p.name for p in state.iterdir()) == before
+
+
+def test_rollback_deferred_by_the_power_guard_does_not_use_up_an_attempt(live, monkeypatch, tmp_path):
+    origin, checkout, state = live
+    head = git(checkout, 'rev-parse', 'HEAD'); target = git(origin, 'rev-parse', 'HEAD')
+    guard = tmp_path / 'guard.json'
+    monkeypatch.setattr(D, 'GUARD', guard)
+    (state / 'activating').write_text(json.dumps({'to': target, 'from': head, 'phase': 'rollback', 'attempts': 1}))
+    guard.write_text('{}')                                    # сторож з'явився між вердиктом і відкатом (гонка)
+    rollback = getattr(D, '_rollback', None)
+    assert rollback is not None, 'немає окремого кроку відкату з фазою в маркері'
+    for _ in range(5):
+        rollback(checkout, state, target, head, lambda c, s: pytest.fail('restart under guard'), 'x', '', 1)
+    assert json.loads((state / 'activating').read_text())['attempts'] == 1
+
+
+def test_activation_interrupted_twice_rolls_back_instead_of_restarting_forever(live):
+    """Рецензія PR 288, раунд 4: кожна активація довша за TimeoutStartSec → не restart неперевіреного SHA щотакту."""
+    origin, checkout, state = live
+    head, target = _mark_interrupted(origin, checkout, state)
+    (state / 'current').write_text(head + '\n')
+
+    class Killed(BaseException):
+        pass
+    calls = []
+
+    def act(c, sha):
+        calls.append(sha); git(c, 'checkout', '-q', '--detach', sha)
+        if sha == target:
+            raise Killed                                     # TimeoutStartSec убиває такт посеред smoke
+        return True, 'ok'
+    for _ in range(4):
+        try:
+            D.step(checkout, state, runs_of=lambda sha: GREEN, activate_fn=act)
+        except Killed:
+            pass
+    assert calls.count(target) == 1, calls                    # одна повторна спроба, далі — відкат
+    assert git(checkout, 'rev-parse', 'HEAD') == head and (state / 'failed').read_text().strip() == target

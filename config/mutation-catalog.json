@@ -3236,6 +3236,308 @@
    ]
   },
   {
+   "id": "M-OPS-activate-retry-unbounded",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "            if m['attempts'] >= 1:",
+     "replace": "            if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_activation_interrupted_twice_rolls_back_instead_of_restarting_forever"
+   ],
+   "note": "Активація, що щоразу довша за TimeoutStartSec, — restart неперевіреного SHA кожні 5 хв без кінця."
+  },
+  {
+   "id": "M-OPS-adopt-failed-sha",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if _read(state / 'failed') == head:\n        return _not_verified",
+     "replace": "    if False:\n        return _not_verified"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_head_that_was_rolled_back_is_never_adopted"
+   ],
+   "note": "Відкочений SHA після ручного зняття маркера викочується знову (Т4)."
+  },
+  {
+   "id": "M-OPS-adopt-off-main",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if run(['git', 'merge-base', '--is-ancestor', head, 'origin/main'], cwd=checkout).returncode != 0:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_head_off_main_is_never_adopted"
+   ],
+   "note": "Гілка PR у живій теці з зеленим CI стає перевіреною ціллю відкату (Т3)."
+  },
+  {
+   "id": "M-OPS-adopt-pending-silent",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        return _pending(state, head, now, dry_run)",
+     "replace": "        return 0, None"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_head_pending_forever_is_loud_after_the_limit"
+   ],
+   "note": "Вічний pending HEAD — тиша з кодом 0 назавжди (Т2)."
+  },
+  {
+   "id": "M-OPS-adopt-unbounded",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if _read(state / 'adopted') == head:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_selective_write_failure_on_current_adopts_at_most_once"
+   ],
+   "note": "Збій запису current — прийняття HEAD перезапускає сайт щотакту (Т1)."
+  },
+  {
+   "id": "M-OPS-autodeploy-corrupt-marker-activates",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        return {'to': head, 'from': _read(state / 'current'), 'phase': 'rollback', 'attempts': 0}, True",
+     "replace": "        return {'to': head, 'from': _read(state / 'current'), 'phase': 'activate', 'attempts': 0}, True"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_corrupt_marker_rolls_back_to_the_verified_sha_never_activates_unknown"
+   ],
+   "note": "Обрізаний маркер — активація невідомого HEAD замість відкату на перевірений SHA (Д7)."
+  },
+  {
+   "id": "M-OPS-autodeploy-errors-reset-by-fetch",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "            if not (rec and rec.get('event') == 'fetch_failed'):",
+     "replace": "            if True:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_clean_tick_resets_the_error_count_but_a_fetch_failure_does_not"
+   ],
+   "note": "Лічильник збоїв скидає й такт зі збоєм fetch — тривала мережева аварія не дає тривоги."
+  },
+  {
+   "id": "M-OPS-autodeploy-errors-silent",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "            code = 1 if n >= ERRORS_TO_ALERT else 0",
+     "replace": "            code = 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_persistent_errors_alert_but_a_blip_does_not"
+   ],
+   "note": "Протухлий токен gh — автодеплой щотакту error з кодом 0, ніхто не дізнається."
+  },
+  {
+   "id": "M-OPS-autodeploy-exception-no-rollback",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    try:\n        return activate_fn(checkout, sha)\n    except Exception as e:  # noqa: BLE001\n        return False, f'{type(e).__name__}: {e}'[:200]",
+     "replace": "    return activate_fn(checkout, sha)"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_exception_during_activation_rolls_back_instead_of_leaving_head_unverified"
+   ],
+   "note": "TimeoutExpired smoke посеред активації — без відкату, HEAD на неперевіреному SHA."
+  },
+  {
+   "id": "M-OPS-autodeploy-fetch-silent",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        return (1 if n >= ERRORS_TO_ALERT else 0), {'event': 'fetch_failed'",
+     "replace": "        return 0, {'event': 'fetch_failed'"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_long_fetch_outage_alerts"
+   ],
+   "note": "Тривала мережева аварія — fetch_failed щотакту з кодом 0, тривоги нема (Д4)."
+  },
+  {
+   "id": "M-OPS-autodeploy-guard-is-verdict",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if not ok and GUARD.exists():",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_power_guard_during_activation_is_not_a_verdict_and_does_not_restart_the_site"
+   ],
+   "note": "Сторож живлення посеред smoke — добрий SHA у чорний список, відкат піднімає сайт усупереч сторожу (Н5)."
+  },
+  {
+   "id": "M-OPS-autodeploy-ignores-interrupt",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if (state / 'activating').exists():\n",
+     "replace": "    if False:\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_interrupted_activation_is_re_verified_not_taken_as_deployed"
+   ],
+   "note": "Убитий посеред викатки такт лишає HEAD на неперевіреному SHA, і наступний такт вважає його викаченим — без smoke і без відкату."
+  },
+  {
+   "id": "M-OPS-autodeploy-no-adoption",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        return _adopt(checkout, state, head, current, runs_of, activate_fn, now, dry_run)",
+     "replace": "        return 1, None"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_documented_manual_switch_to_green_main_is_adopted_after_smoke"
+   ],
+   "note": "Задокументований ручний switch на зелений main заморожує автодеплой назавжди (Н2)."
+  },
+  {
+   "id": "M-OPS-autodeploy-no-head-invariant",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if current and head != current:",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_head_that_is_not_the_verified_sha_is_loud_and_untouched"
+   ],
+   "note": "HEAD на неперевіреному SHA після rollback_failed чи ручного checkout — тиша і викатка поверх (Д2)."
+  },
+  {
+   "id": "M-OPS-autodeploy-pending-not-reset",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    (state / 'pending').unlink(missing_ok=True)\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_red_then_rerun_next_day_is_not_a_false_alarm"
+   ],
+   "note": "Червоний CI, перезапущений наступного дня, — хибна тривога «завислі ворота» (Д3)."
+  },
+  {
+   "id": "M-OPS-autodeploy-pending-silent",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        return _pending(state, target, now, dry_run)",
+     "replace": "        return 0, None"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_gate_pending_for_hours_on_the_same_sha_alerts_once"
+   ],
+   "note": "Ворота вічно pending (ім'я обов'язкової перевірки змінилось) — автодеплой мовчки стоїть назавжди."
+  },
+  {
+   "id": "M-OPS-autodeploy-rollback-marker-late",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "_try_write(_marker, state, to, frm, 'rollback', attempts + (0 if guard else 1))",
+     "replace": "_try_write(_marker, state, to, frm, 'activate', attempts + (0 if guard else 1))"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_kill_during_rollback_never_redeploys_the_bad_sha",
+    "tests/test_local_autodeploy.py::test_failed_rollback_stops_restarting_after_a_bounded_number_of_attempts"
+   ],
+   "note": "Такт, убитий посеред відкату, наступного разу знову викочує відомо поганий SHA (рецензія PR 288, Д1)."
+  },
+  {
+   "id": "M-OPS-autodeploy-rollback-unbounded",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if m['attempts'] >= ROLLBACK_ATTEMPTS:",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_failed_rollback_stops_restarting_after_a_bounded_number_of_attempts"
+   ],
+   "note": "Невдалий відкат перезапускає живий сайт кожні 5 хв без кінця (Н4)."
+  },
+  {
+   "id": "M-OPS-autodeploy-state-write-restarts",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        (state / 'activating').unlink(missing_ok=True)\n        return 1, {'event': 'state_write_failed'",
+     "replace": "        return 1, {'event': 'state_write_failed'"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_state_write_failure_after_success_does_not_restart_every_tick",
+    "tests/test_local_autodeploy.py::test_selective_write_failure_on_current_adopts_at_most_once"
+   ],
+   "note": "ENOSPC на записі current — маркер лишається, і кожен такт перезапускає живий сайт (Д5)."
+  },
+  {
+   "id": "M-OPS-autodeploy-state-write-stops-rollback",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    except OSError as e:\n        return type(e).__name__",
+     "replace": "    except ZeroDivisionError as e:\n        return type(e).__name__"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_disk_full_at_rollback_still_rolls_back_and_never_loops_the_bad_sha"
+   ],
+   "note": "ENOSPC на записі стану зупиняє відкат — поганий SHA лишається наживо (Н3)."
+  },
+  {
    "id": "M-OPS-geo-left-down-after-guard",
    "task": "OPS-HEALTH",
    "edits": [
@@ -3249,6 +3551,21 @@
     "tests/test_health_watchdog.py::test_the_health_tick_also_brings_the_map_engine_back_after_a_guard_stop"
    ],
    "note": "Після зупинки сторожем живлення рушій карти не піднімається: карта відповідає 503, доки хтось не запустить руками."
+  },
+  {
+   "id": "M-OPS-guard-consumes-attempt",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "attempts + (0 if guard else 1)",
+     "replace": "attempts + 1"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_rollback_deferred_by_the_power_guard_does_not_use_up_an_attempt"
+   ],
+   "note": "Мерехтливий сторож з'їдає спроби відкату — abandoned без жодного справжнього відкату."
   },
   {
    "id": "M-OPS-health-ignores-unrouted",
