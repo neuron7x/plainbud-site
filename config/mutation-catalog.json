@@ -5128,8 +5128,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "      if (v.dataset.ready && !visibleCards.has(card) && (!videoAllowed() || passedUnseen)) {",
-     "replace": "      if (v.dataset.ready && !visibleCards.has(card) && passedUnseen) {"
+     "find": "      if (v.dataset.ready && !visibleCards.has(card) && !videoAllowed()) {",
+     "replace": "      if (false) {"
     }
    ],
    "oracle": [
@@ -5213,6 +5213,21 @@
    "note": "Картка під екраном грає наперед — зайвий декодер і рух, якого не видно."
   },
   {
+   "id": "M-VIDEO-released-stays-seen",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    const card = v.closest && v.closest('.job, .proof-card'); if (card) seenCards.delete(card);",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_a_released_card_counts_as_unseen_again"
+   ],
+   "note": "Звільнена картка лишається «баченою» — після проскоку тримається 8 с."
+  },
+  {
    "id": "M-VIDEO-seen-not-marked",
    "task": "VIDEO-PREWARM",
    "edits": [
@@ -5248,12 +5263,13 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "      const passedUnseen = !seenCards.has(card) && card.getBoundingClientRect().top < 0;",
-     "replace": "      const passedUnseen = false;"
+     "find": "        }, seenCards.has(card) ? RELEASE_MS : UNSEEN_RELEASE_MS));",
+     "replace": "        }, RELEASE_MS));"
     }
    ],
    "oracle": [
-    "tests/test_video_prewarm.py::test_a_prewarmed_card_jumped_over_unseen_is_released_at_once"
+    "tests/test_video_prewarm.py::test_a_prewarmed_card_jumped_over_unseen_is_released_at_once",
+    "tests/test_video_prewarm.py::test_jump_up_releases_the_prewarmed_unseen_card_left_below"
    ],
    "note": "Проскочена стрибком непобачена картка тримається 8 с — декодер понад базу."
   },

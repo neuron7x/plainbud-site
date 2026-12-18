@@ -186,5 +186,69 @@ def test_a_prewarmed_card_jumped_over_unseen_is_released_at_once(page_factory):
     _just_above_first_card(pg)
     assert pg.evaluate(ATTACHED)[0]['on']                                   # передумова: наперед під'єднано
     pg.evaluate("scrollTo(0, document.querySelector('#reel').getBoundingClientRect().top + scrollY)")   # стрибок униз
-    pg.wait_for_timeout(600)                                                 # ≪ RELEASE_MS
+    pg.wait_for_timeout(2200)                                                # > UNSEEN_RELEASE_MS (1,5 с), ≪ RELEASE_MS
     assert not pg.evaluate(ATTACHED)[0]['on'], 'проскочену непобаченою картку тримають — зайвий декодер на 8 с'
+
+
+# --- рецензія PR 291 (раунд 3, Н3/Н4): пакет подій і непобачені при стрибках ---
+
+TRACK = """() => { window.__seen = new Set(); window.__peakUnseen = 0; const cards = [...document.querySelectorAll('#jobs .job, #reel .proof-card')];
+  const tick = () => { let unseen = 0; cards.forEach(c => { const r = c.getBoundingClientRect(), v = c.querySelector('video');
+      if (r.height && Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height >= .45) window.__seen.add(c);
+      if (v && (v.getAttribute('src') || v.querySelector('source')) && !window.__seen.has(c)) unseen++; });
+    window.__peakUnseen = Math.max(window.__peakUnseen, unseen);
+    window.__track = requestAnimationFrame(tick); }; tick(); }"""
+UNSEEN_ON = """() => [...document.querySelectorAll('#jobs .job, #reel .proof-card')].filter(c => { const v = c.querySelector('video');
+  return v && (v.getAttribute('src') || v.querySelector('source')) && !window.__seen.has(c); }).map(c => c.querySelector('video').dataset.video)"""
+
+
+def _above(pg, section, screens):
+    pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+    pg.evaluate(f"scrollTo(0, document.querySelector('{section}').getBoundingClientRect().top + scrollY - innerHeight * {screens})")
+    pg.wait_for_timeout(900)
+
+
+@pytest.mark.parametrize('vw,vh', [(2560, 1440), (1440, 900), (390, 844)])
+def test_menu_jump_does_not_cascade_unseen_clips(page_factory, vw, vh):
+    """Н3: ряд «Доказів» виходить із зони в одному пакеті подій — кожна подія по черзі робила «наступною» вже вилучену
+    картку (на 2560×1440: 11 під'єднаних проти 5 у базі). Відтворення рецензента: 1,5 екрана над «Доказами», клік у меню
+    на «Роботи» з плавним гортанням сайту."""
+    pg = page_factory(vw, vh, mobile=vw < 700)
+    _above(pg, '#reel', 1.5)
+    pg.evaluate("document.documentElement.style.scrollBehavior = ''")       # плавне гортання сайту, як у людини
+    pg.evaluate(TRACK)
+    pg.evaluate("""() => { const a = document.querySelector('a[href="#roboty"]'); a.click(); }""")
+    pg.wait_for_timeout(2500 + 1500)                                         # анімація + UNSEEN_RELEASE_MS
+    unseen, peak = pg.evaluate(UNSEEN_ON), pg.evaluate("window.__peakUnseen")
+    assert len(unseen) <= 1, f'{vw}×{vh}: під\'єднані непобачені після стрибка: {unseen}'
+    # під час стрибка: стара непобачена чекає UNSEEN_RELEASE_MS + нова наступна = 2; каскад давав ≥ 3 (кліпи вже вантажились)
+    assert peak <= 2, f'{vw}×{vh}: пік непобачених під час стрибка {peak} — каскад у пакеті подій'
+
+
+@pytest.mark.parametrize('vw,vh', [(1440, 900), (390, 844)])
+def test_jump_up_releases_the_prewarmed_unseen_card_left_below(page_factory, vw, vh):
+    """Н4: непобачена картка, що вийшла з зони ВНИЗ (стрибок угору), трималась 8 с — 2 непобачені разом."""
+    pg = page_factory(vw, vh, mobile=vw < 700)
+    _above(pg, '#reel', 1.5)
+    pg.evaluate(TRACK)
+    _above(pg, '#jobs', 1.5)                                                 # стрибок угору
+    pg.wait_for_timeout(2200)
+    unseen = pg.evaluate(UNSEEN_ON)
+    assert len(unseen) <= 1, f'{vw}×{vh}: {unseen}'
+
+
+def test_a_released_card_counts_as_unseen_again(page_factory):
+    """Звільнена картка знову «непобачена»: якщо її знову вантажать наперед і проскакують, — коротке звільнення, а не 8 с
+    (вижилий мутант рецензента N4: releaseVideo не скидав «бачену»)."""
+    pg = page_factory(390, 844, mobile=True)
+    pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+    pg.evaluate("document.querySelector('#jobs .job').scrollIntoView({block: 'center'})")
+    pg.wait_for_function("() => { const v = document.querySelector('#jobs video'); return !v.paused && v.readyState >= 3 }", timeout=15000)
+    pg.evaluate("scrollTo(0, document.querySelector('#reel').getBoundingClientRect().top + scrollY)")
+    pg.wait_for_timeout(8000 + 1500)                                         # RELEASE_MS + запас: звільнена
+    assert not pg.evaluate(ATTACHED)[0]['on']
+    _just_above_first_card(pg)                                               # знову наперед (непобачена)
+    assert pg.evaluate(ATTACHED)[0]['on']
+    pg.evaluate("scrollTo(0, document.querySelector('#reel').getBoundingClientRect().top + scrollY)")   # проскок униз
+    pg.wait_for_timeout(2200)
+    assert not pg.evaluate(ATTACHED)[0]['on'], 'раніше бачена й звільнена картка тримається 8 с після проскоку'
