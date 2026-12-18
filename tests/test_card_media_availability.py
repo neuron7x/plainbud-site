@@ -50,9 +50,9 @@ const media = {
 };
 const classes = new Set(), card = {classList: {add: v => classes.add(v), remove: v => classes.delete(v)}};
 const playing = new Set(), visibleCards = new Set();
-let allowed = true;
+let allowed = true, ahead = null;                       // ahead — картка, яку вантажать наперед (prewarmCard)
 const context = {D, V_BASE: 'media/video/', card, playing, visibleCards, attrOk,
-  videoAllowed: () => allowed, $: () => media,
+  videoAllowed: () => allowed, $: () => media, prewarmCard: () => ahead,
   document: {createElement: tag => tag === 'video' ? {canPlayType: () => 'probably'} : {}}
 };
 context.setTimeout = () => 0; context.clearTimeout = () => {};   // звільнення через 8 с — тут не настає
@@ -62,10 +62,11 @@ const state = () => ({src: media.src, sources: media.sources, ready: !!media.dat
   preload: media.preload, poster: media.poster, playCalls: media.playCalls, pauseCalls: media.pauseCalls,
   isPlaying: classes.has('is-playing')});
 sync(); const beforeView = state();
+ahead = card; sync(); const prewarmed = state(); ahead = null;   // на підході: під'єднано, але не грає
 visibleCards.add(card); sync(); const initial = state();
 allowed = false; sync(); const paused = state();
 allowed = true; visibleCards.delete(card); sync(); const offscreen = state();
-process.stdout.write(JSON.stringify({beforeView, initial, paused, offscreen}));
+process.stdout.write(JSON.stringify({beforeView, prewarmed, initial, paused, offscreen}));
 """
     run = subprocess.run([node, "-e", script, mode, poster], cwd=ROOT,
                          capture_output=True, text=True, check=True, timeout=10)
@@ -74,6 +75,10 @@ process.stdout.write(JSON.stringify({beforeView, initial, paused, offscreen}));
     available = mode != "standalone-omitted"
     assert states["beforeView"]["poster"] == ""
     assert states["beforeView"]["playCalls"] == 0
+    ahead = states["prewarmed"]                              # 18.12: на підході — джерела є, preload auto, play() не кликали
+    assert ahead["playCalls"] == 0 and not ahead["isPlaying"]
+    assert ahead["ready"] is (mode != "standalone-omitted")
+    assert ahead["preload"] == ("auto" if mode != "standalone-omitted" else "none")
     assert first["poster"] == (poster if available and not poster.startswith("//") else "")
     assert first["playCalls"] == int(available)
     assert first["ready"] is available

@@ -5093,6 +5093,81 @@
    "note": "Відео поза екраном знову накопичуються в пам’яті — на iPhone вони перестають вантажитися й відновлюватися."
   },
   {
+   "id": "M-VIDEO-prewarm-above",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    const below = e.boundingClientRect.top >= 0;",
+     "replace": "    const below = true;"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_a_card_leaving_at_the_top_does_not_take_the_slot_from_the_next_one"
+   ],
+   "note": "Пройдена картка вгорі забирає слот — наступна під екраном знову з постером."
+  },
+  {
+   "id": "M-VIDEO-prewarm-all-near",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    } else if (prewarmCard() === card && videoAllowed()",
+     "replace": "    } else if (nearCards.has(card) && videoAllowed()"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_only_the_nearest_card_is_attached_ahead"
+   ],
+   "note": "Наперед вантажаться всі картки зони — більше декодерів, Safari падає (16.12)."
+  },
+  {
+   "id": "M-VIDEO-prewarm-ignores-permission",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    } else if (prewarmCard() === card && videoAllowed() && attachVideo",
+     "replace": "    } else if (prewarmCard() === card && attachVideo"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_no_prefetch_without_permission_to_play_video"
+   ],
+   "note": "Наперед вантажиться й при reduced-motion/паузі — трафік і рух усупереч вибору людини."
+  },
+  {
+   "id": "M-VIDEO-prewarm-off",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    if (e.isIntersecting && below) nearCards.add(e.target); else nearCards.delete(e.target);",
+     "replace": "    nearCards.delete(e.target);"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_the_next_card_is_attached_ahead_but_does_not_play"
+   ],
+   "note": "Наперед нічого не вантажиться — знову постер замість руху при гортанні."
+  },
+  {
+   "id": "M-VIDEO-prewarm-plays",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр\n      v.pause(); card.classList.remove('is-playing');",
+     "replace": "      v.preload = 'auto';\n      v.play();"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_the_next_card_is_attached_ahead_but_does_not_play"
+   ],
+   "note": "Картка під екраном грає наперед — зайвий декодер і рух, якого не видно."
+  },
+  {
    "id": "M-WEB-01-hide-focused",
    "task": "WEB-01.T",
    "edits": [

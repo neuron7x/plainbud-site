@@ -142,8 +142,19 @@
     clearTimeout(releaseTimers.get(v));
     releaseTimers.set(v, setTimeout(() => { if (stillAway()) releaseVideo(v); }, RELEASE_MS));
   }
-  const visibleCards = new Set();
+  const visibleCards = new Set(), nearCards = new Set();
   const cardVideoVisibleRatio = .45;
+  // 18.12 (власник: «секундні затримки, коли прилистую»): запит кліпу стартував лише на ≥45 % видимості — під 4G через
+  // тунель 190–660 мс постера замість руху. Картка в межах екрана НИЖЧЕ видимої області (напрям гортання) під'єднується й
+  // вантажиться заздалегідь, але грає лише видима. Зона лише знизу: пройдені картки звільняються, як і раніше (RELEASE_MS).
+  // На старті картки ≥ 2,19 екрана нижче (390×844…2560×1440) — перший екран і його бюджет байтів не зачіпає.
+  // Лише ОДНА картка наперед (найближча): Safari падав від кількості декодерів (16.12), зайвих не додаємо.
+  const CARD_PREWARM_MARGIN = '0px 0px 100% 0px';
+  // найближча = перша в порядку документа (він збігається з порядком згори вниз; не залежить від порядку рендеру секцій)
+  const prewarmCard = () => { let best = null;
+    nearCards.forEach(c => { if (!visibleCards.has(c) && (!best || (c.compareDocumentPosition(best) & Node.DOCUMENT_POSITION_FOLLOWING))) best = c; });
+    return best; };
+  const syncCards = card => new Set([card, ...visibleCards, ...nearCards]).forEach(syncCardVideo);
   function syncCardVideo(card) {
     const v = $('video', card); if (!v) return;
     if (visibleCards.has(card) && videoAllowed() && attachVideo(v, v.dataset.video)) {
@@ -151,16 +162,26 @@
       if (!v.poster && v.dataset.poster && attrOk('poster', v.dataset.poster)) v.poster = v.dataset.poster;
       v.preload = 'auto';
       const p = v.play(); if (p && p.catch) p.catch(() => {});
+    } else if (prewarmCard() === card && videoAllowed() && attachVideo(v, v.dataset.video)) {
+      clearTimeout(releaseTimers.get(v));
+      v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр
+      v.pause(); card.classList.remove('is-playing');
     } else {
       v.pause(); card.classList.remove('is-playing');
-      if (v.dataset.ready) releaseLater(v, () => !visibleCards.has(card));
+      if (v.dataset.ready) releaseLater(v, () => !visibleCards.has(card) && prewarmCard() !== card);
     }
   }
-  mediaSync.add(() => visibleCards.forEach(syncCardVideo));
+  mediaSync.add(() => new Set([...visibleCards, ...nearCards]).forEach(syncCardVideo));
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     if (e.intersectionRatio >= cardVideoVisibleRatio) visibleCards.add(e.target); else visibleCards.delete(e.target);
-    syncCardVideo(e.target);
+    syncCards(e.target);                                    // картка стала видимою — наперед уже наступна
   }), { threshold: cardVideoVisibleRatio }) : null;
+  const nio = vio ? new IntersectionObserver(es => es.forEach(e => {
+    // ближня зона — лише ще не видима частина під екраном: картка вище (уже пройдена) сюди не потрапляє
+    const below = e.boundingClientRect.top >= 0;
+    if (e.isIntersecting && below) nearCards.add(e.target); else nearCards.delete(e.target);
+    syncCards(e.target);                                    // найближча могла змінитися
+  }), { rootMargin: CARD_PREWARM_MARGIN, threshold: 0 }) : null;
   function watchVideo(card) {
     if (!vio) return;
     const video = $('video', card); if (!video) return;
@@ -170,6 +191,7 @@
     video.addEventListener('pause', () => { if (video.paused) card.classList.remove('is-playing'); });
     video.addEventListener('error', () => card.classList.remove('is-playing'));
     vio.observe(card);
+    if (nio) nio.observe(card);
   }
 
   /* ───── НАВІГАЦІЯ, МЕНЮ ───── */
