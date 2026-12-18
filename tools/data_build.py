@@ -14,6 +14,7 @@
   python3 tools/data_build.py --check    — вихід 1, якщо web/js/data.js не дорівнює виходу генератора
 """
 import hashlib
+from importlib.util import module_from_spec, spec_from_file_location
 import json
 import sys
 from pathlib import Path
@@ -31,6 +32,16 @@ ITEM_PRIVATE = ('price',)                                  # другий бар
 PRICED = ('fleet', 'materials')
 SITE_KEYS = ('jobs', 'proof', 'regions', 'video')
 ORDER = ('business', 'cats', 'fleet', 'materials', 'jobs', 'proof', 'regions', 'video')
+ORDER_WITH_MEDIA_ORIGIN = ORDER + ('cine',)                # лише коли config/media.json задає сховище медіа
+
+
+def _media_origin(root):
+    # Код перевірки — з репозиторію самого інструмента, а не з дерева, яке збираємо (рецензія PR 292: дерево даних без
+    # server/ падало FileNotFoundError, і збірка виконувала б чужий код). root — лише для конфігів і медіа.
+    spec = spec_from_file_location('_pbt_media_origin', ROOT / 'server' / 'media_origin.py')
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class SourceError(ValueError):
@@ -61,7 +72,18 @@ def build(root=ROOT):
     site = _load(root, 'content/site.json', SITE_KEYS)
     merged = {'business': business, **catalog, **site}
     assert set(merged) == set(ORDER) and len(merged) == len(ORDER)
-    page = {k: merged[k] for k in ORDER}
+    media = None                                            # немає config/media.json — кліпи зі свого сервера, data.js як був
+    if (Path(root) / 'config/media.json').exists():
+        mo = _media_origin(root)
+        try:
+            media = mo.bases(root)
+        except mo.MediaOriginError as exc:
+            raise SourceError(f'config/media.json: {exc}') from exc
+    order = ORDER
+    if media:
+        merged['video'], merged['cine'] = media['video'], media['cine']
+        order = ORDER_WITH_MEDIA_ORIGIN
+    page = {k: merged[k] for k in order}
     return HEADER + 'window.PBT = ' + json.dumps(page, ensure_ascii=False, indent=1) + ';\n'
 
 

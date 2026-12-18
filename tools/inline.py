@@ -76,6 +76,8 @@ MULTI = DIST / 'artifact'
 ARTIFACT_OMIT = frozenset({'media/video/hero-wide.mp4'})
 shutil.rmtree(MULTI, ignore_errors=True)
 d = (WEB / 'js' / 'data.js').read_text(encoding='utf-8') + '\nwindow.PBT.mp4Only = true;\nwindow.PBT.heroSD = true;\nwindow.PBT_BUNDLE = true;\n'
+# Артефакт везе медіа поруч, відносними шляхами: сховище медіа (config/media.json) тут не діє (рецензія PR 292, M3)
+d += "window.PBT.video = 'media/video/';\ndelete window.PBT.cine;\n"
 h = UNVERSION.sub(r'\1', (WEB / 'index.html').read_text(encoding='utf-8'))
 h = inline_css(h, STYLES)
 h = h.replace('<script src="js/data.js"></script>', '<script>' + d + '</script>').replace('<script src="js/cine.js"></script>', '<script>' + cine + '</script>').replace('<script src="js/dom.js"></script>', '<script>' + dom + '</script>').replace('<script src="js/physics.js"></script>', '<script>' + physics + '</script>').replace('<script src="js/clock.js"></script>', '<script>' + clock + '</script>').replace('<script src="js/site.js"></script>', '<script>' + blueprint + '</script><script>' + site + '</script>')
