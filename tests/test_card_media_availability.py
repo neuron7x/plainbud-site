@@ -160,7 +160,7 @@ const functions = ['heroHD', 'attachVideo'].map(name => {
   if (!found) throw new Error('Missing hero function: ' + name);
   return found[0];
 });
-const helpers = ['vsrc', 'wideMQ', 'mobileLayout'].map(name => {   // wideMQ/portraitMQ — розміри вікна через MediaQueryList
+const helpers = ['vsrc', 'wideMQ', 'mobileLayout', 'slowNet'].map(name => {   // wideMQ/portraitMQ — розміри вікна через MediaQueryList
   const found = source.split('\n').find(line => line.trimStart().startsWith('const ' + name + ' ='));
   if (!found && name !== 'wideMQ') throw new Error('Missing hero helper: ' + name);
   return found || '';

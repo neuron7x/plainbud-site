@@ -5623,7 +5623,7 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "    if (location.hash === '#zapyt') addEventListener('load', () => focusRequest(contact), { once: true });   // після прокрутки до якоря",
+     "find": "    if (location.hash === '#zapyt') addEventListener('load', () => { if (document.activeElement === document.body) focusRequest(contact); }, { once: true });   // після прокрутки до якоря",
      "replace": ""
     }
    ],
@@ -5678,12 +5678,27 @@
    "note": "Область зі сторінки області не підставляється — клієнт пише її вручну."
   },
   {
+   "id": "M-UI-plain-dock-asym",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "  .dock--plain{padding-right:0;grid-template-columns:1fr 1fr}",
+     "replace": "  .dock--plain{padding-right:0}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_the_two_region_actions_are_a_symmetric_pair_without_clipping"
+   ],
+   "note": "Нижня панель області 0,8fr/1,2fr — пара дій різної ширини (рецензія #301)."
+  },
+  {
    "id": "M-UI-tall-hero-on-slow-net",
    "task": "AUDIT-1218",
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G/економії — лишається постер (аудит 18.12)",
+     "find": "    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G — постер",
      "replace": ""
     }
    ],

@@ -20,7 +20,8 @@ main.legal .row .btn.btn{justify-content:center;min-height:48px;padding-inline:2
 .rp-bar__home{font:800 19px/1 var(--f-d)}
 .rp-bar__call{text-decoration:underline;text-underline-offset:4px}
 .legal ul.rp-cats{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.rp-cat{margin:0;background:#FFFFFF;color:#111B37;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(11,37,91,.12)}
+.legal .rp-cat{margin:0}
+.rp-cat{margin:0;background:#FFFFFF;color:#111B37;border-radius:var(--r-card,16px);overflow:hidden;box-shadow:0 1px 3px rgba(11,37,91,.12)}
 .rp-cat img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .rp-cat h3{font:700 17px/1.25 var(--f-d);margin:12px 14px 4px}
 .rp-cat p{margin:0 14px 14px;font-size:15px;line-height:1.45}

@@ -106,7 +106,7 @@
     if (!tall && video.dataset.ready) return true;
     let n = tall && mobileLayout() && portraitMQ.matches ? name.replace('-wide', '-tall') : name;
     if (n === 'hero-wide' && !heroHD()) n = 'hero-wide-720';          // 1920 — лише коли екран його покаже й мережа витягне
-    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G/економії — лишається постер (аудит 18.12)
+    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G — постер
     if (video.dataset.rendition === n) return true;
     // Бандл без нового формату лишає доступний кліп або постер.
     if (D.videoData && !D.videoData[n + '.mp4']) return !!video.dataset.ready;
@@ -1154,8 +1154,8 @@
   if ((D.regions || []).includes(obl) && !$('#place').value) $('#place').value = obl + ' область';
   if (q.has('tema') || q.has('obl')) {
     q.delete('tema'); q.delete('obl');
-    history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash);   // перезавантаження не перетирає
-    if (location.hash === '#zapyt') addEventListener('load', () => focusRequest(contact), { once: true });   // після прокрутки до якоря
+    history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);   // перезавантаження не перетирає
+    if (location.hash === '#zapyt') addEventListener('load', () => { if (document.activeElement === document.body) focusRequest(contact); }, { once: true });   // після прокрутки до якоря
   }
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {

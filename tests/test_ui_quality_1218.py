@@ -106,6 +106,9 @@ def test_the_two_region_actions_are_a_symmetric_pair_without_clipping(page_facto
         b = pg.evaluate("""() => [...document.querySelectorAll('main .row .btn')].map(e => { const r = e.getBoundingClientRect();
             return [Math.round(r.width), Math.round(r.height), e.scrollWidth <= e.clientWidth + 1] })""")
         assert len(b) == 2 and b[0][:2] == b[1][:2] and b[0][1] <= 52 and all(x[2] for x in b), (w, b)
+        if mob:   # рецензія #301: нижня панель області (без кнопки руху) — теж рівна пара, а не 0,8fr/1,2fr
+            d = pg.evaluate("() => [...document.querySelectorAll('.dock--plain a')].map(e => Math.round(e.getBoundingClientRect().width))")
+            assert len(d) == 2 and abs(d[0] - d[1]) <= 1, (w, d)
 
 
 def test_on_a_slow_mobile_network_the_tall_hero_video_is_not_downloaded(page_factory):
