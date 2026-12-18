@@ -2035,6 +2035,21 @@
    "note": "Провідний «//» після unquote не згортається: /%2Fmedia/x віддається повз медійну гілку — без квоти, дедлайну й Range."
   },
   {
+   "id": "M-HTTP-relative-dots-skip-media",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        p = posixpath.normpath('/' + urllib.parse.unquote(",
+     "replace": "        p = posixpath.normpath('' + urllib.parse.unquote("
+    }
+   ],
+   "oracle": [
+    "tests/test_http_static_boundaries.py::test_a_relative_target_with_leading_dots_cannot_route_media_around_the_media_branch"
+   ],
+   "note": "url_path не від кореня: «../media/x» знову обходить квоту, дедлайн і Range."
+  },
+  {
    "id": "M-KARTA-SHEET-unknown-roads-silent",
    "task": "KARTA-SHEET",
    "edits": [
