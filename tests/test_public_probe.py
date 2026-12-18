@@ -71,7 +71,7 @@ def test_unconfigured_is_off_and_invalid_is_2(tmp_path):
     pp = _pp()
     assert pp.main(['--config', str(tmp_path / 'none')], probe=lambda u: pytest.fail('probed')) == 0
     cfg = tmp_path / 'public-url'
-    for bad in ('http://example.com', 'https://example.com/path', 'ftp://x', 'not a url'):
+    for bad in ('http://example.com', 'https://example.com/path', 'https://example.com?x=1', 'ftp://x', 'not a url'):
         cfg.write_text(bad)
         assert pp.main(['--config', str(cfg)], probe=lambda u: pytest.fail('probed')) == 2, bad
 

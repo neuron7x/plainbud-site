@@ -33,7 +33,7 @@ WHAT = {
     'plainbud-site-retention.service': 'є заявки без квитанції CRM понад 30 днів',
     'plainbud-site-backup.service': 'резервну копію бази заявок не створено',
     'plainbud-site-autodeploy.service': 'автодеплой: відкат або збій викатки',
-    'plainbud-public-probe.service': 'сайт недоступний ззовні — публічна адреса не відповідає (тунель, проксі чи DNS)',
+    'plainbud-public-probe.service': 'сайт недоступний ззовні — тунель, проксі чи DNS (або адреса змінилась: ~/.config/plainbud-site/public-url)',
     'plainbud-alert-selftest': 'перевірка каналу тривоги — дій не потрібно',
     'pbt-site-health.service': 'збій перевірки здоров’я сайту',
 }
@@ -42,7 +42,7 @@ BY_CODE = {
     'pbt-site-health.service': {1: 'сайт не відповідав або база зламана — перезапущено сторожем',
                                 2: 'немає місця на диску — заявки не зберігаються',
                                 3: 'сайт працює, але юніти ops/systemd не встановлені — запустіть ops/install.sh'},
-    'plainbud-site-backup.service': {3: 'копію створено, але годинник хоста позаду останньої — перевірте час (ротацію зупинено)'},
+    'plainbud-site-backup.service': {3: 'копію створено, але є знімок із пізнішим часом — годинник позаду або знімок з майбутнього; ротацію зупинено'},
     'plainbud-site-retention.service': {3: 'є заявки без квитанції CRM понад 30 днів'},
     'plainbud-public-probe.service': {2: 'файл адреси ~/.config/plainbud-site/public-url некоректний'},
     'plainbud-outbox-health.service': {2: 'стан доставки заявок невідомий — причина в журналі юніта'},
@@ -128,41 +128,56 @@ def step(unit, state=STATE, now=None, env=os.environ, show=None, telegram=None, 
     return rec
 
 
+def _jsonl(path):
+    try:
+        return path.read_text(encoding='utf-8').splitlines()
+    except FileNotFoundError:
+        return []
+
+
 def replay(state=STATE, show_text=None):
     """Тривоги, яких стіл не показав (сесії не було: перезавантаження до входу — рецензія PR 289, Д4), — одним
-    сповіщенням при вході (plainbud-alert-replay.service, graphical-session.target). Межа — <state>/replayed (кількість
-    уже розібраних рядків журналу); повертає (кількість пропущених, показано?)."""
+    сповіщенням при вході (plainbud-alert-replay.service, graphical-session.target). Мітка <state>/replayed — «inode
+    кількість»: розібрано стільки рядків файла з цим inode. Журнал ротовано (inode інший) → дочитати решту .1 (якщо це
+    той самий inode) і новий файл з початку (рецензія PR 290, Д2: лічильник рядків ротації не бачив).
+    Повертає (кількість пропущених, показано?)."""
     state = Path(state)
-    log = state / 'alerts.jsonl'
-    mark = state / 'replayed'
+    log, old, mark = state / 'alerts.jsonl', state / 'alerts.jsonl.1', state / 'replayed'
     try:
-        lines = log.read_text(encoding='utf-8').splitlines()
+        ino = log.stat().st_ino
     except FileNotFoundError:
         return 0, True                                        # тривог ще не було — нічого пропущеного
     except OSError:
         return 0, False
     try:
-        done = int(mark.read_text().strip())
+        m_ino, m_done = (int(x) for x in mark.read_text().split())
     except (OSError, ValueError):
-        done = 0
-    if done > len(lines):                                     # журнал ротовано — рахуємо з початку нового
-        done = 0
+        m_ino, m_done = ino, 0
+    lines = _jsonl(log)
+    if m_ino == ino:
+        pending = lines[min(m_done, len(lines)):]
+    else:
+        try:
+            old_lines = _jsonl(old) if old.stat().st_ino == m_ino else []
+        except OSError:
+            old_lines = []
+        pending = old_lines[m_done:] + lines
     missed = []
-    for line in lines[done:]:
+    for line in pending:
         try:
             rec = json.loads(line)
         except ValueError:
             continue
-        if rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':
+        if isinstance(rec, dict) and rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':
             missed.append(rec)
     shown = True
     if missed:
-        units = sorted({r.get('unit', '?') for r in missed})
+        units = sorted({str(r.get('unit', '?')) for r in missed})
         text = (f'ПЛЕЙНБУД: {len(missed)} тривог без вас (не було сесії): ' + ', '.join(units))[:300]
-        shown = (show_text or _show_text)(text, f'{state / "alerts.jsonl"} · journalctl --user -u <юніт>')
+        shown = (show_text or _show_text)(text, f'{log} · journalctl --user -u <юніт>')
     if shown:
         try:
-            mark.write_text(f'{len(lines)}\n')
+            mark.write_text(f'{ino} {len(lines)}\n')
         except OSError:
             pass
     return len(missed), shown

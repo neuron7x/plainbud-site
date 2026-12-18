@@ -3648,7 +3648,7 @@
    "edits": [
     {
      "file": "ops/backup.py",
-     "find": "        if previous and previous[-1].name > dst.name:",
+     "find": "        if stamped and stamped[-1].name > dst.name:",
      "replace": "        if False:"
     }
    ],
@@ -3656,6 +3656,21 @@
     "tests/test_backup_safety.py::test_backup_keeps_the_just_published_snapshot_after_clock_rollback"
    ],
    "note": "Годинник відстав — кожен бекап стирає попередній свіжий, глибина відновлення схлопується мовчки."
+  },
+  {
+   "id": "M-OPS-backup-foreign-blocks",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/backup.py",
+     "find": "        stamped = [entry for entry in previous if SNAPSHOT.fullmatch(entry.name)]",
+     "replace": "        stamped = list(previous)"
+    }
+   ],
+   "oracle": [
+    "tests/test_backup_safety.py::test_a_foreign_file_in_the_backup_directory_does_not_stop_rotation"
+   ],
+   "note": "Ручна копія в теці бекапів назавжди зупиняє ротацію з кодом 3 і стирається ротацією."
   },
   {
    "id": "M-OPS-backup-no-onfailure",
@@ -3853,6 +3868,36 @@
    "note": "Публічна адреса по http — проба «зелена» навіть без TLS."
   },
   {
+   "id": "M-OPS-public-probe-query-ok",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/public_probe.py",
+     "find": " or u.path or u.query:",
+     "replace": " or u.path:"
+    }
+   ],
+   "oracle": [
+    "tests/test_public_probe.py::test_unconfigured_is_off_and_invalid_is_2"
+   ],
+   "note": "Адреса із запитом приймається — проба ходить не на корінь сайту."
+  },
+  {
+   "id": "M-OPS-replay-cli-always-ok",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        return 0 if shown else 1",
+     "replace": "        return 0"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_skips_quiet_and_broken_lines_and_the_cli_reports_failure"
+   ],
+   "note": "Показ пропущених тривог не вдався — юніт успішний, слід губиться."
+  },
+  {
    "id": "M-OPS-replay-marks-unshown",
    "task": "OPS-AUDIT-1812",
    "edits": [
@@ -3868,19 +3913,49 @@
    "note": "Показ при вході не вдався — пропущені тривоги все одно позначено розібраними й втрачено."
   },
   {
+   "id": "M-OPS-replay-quiet-repeated",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "rec.get('desktop') not in ('shown', 'quiet')",
+     "replace": "rec.get('desktop') != 'shown'"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_skips_quiet_and_broken_lines_and_the_cli_reports_failure"
+   ],
+   "note": "Приглушені тривоги показуються знову при вході — шум."
+  },
+  {
    "id": "M-OPS-replay-repeats-shown",
    "task": "OPS-AUDIT-1812",
    "edits": [
     {
      "file": "ops/local_alert.py",
-     "find": "        if rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':",
-     "replace": "        if rec.get('unit') != 'plainbud-alert-selftest':"
+     "find": "        if isinstance(rec, dict) and rec.get('desktop') not in ('shown', 'quiet') and rec.get('unit') != 'plainbud-alert-selftest':",
+     "replace": "        if isinstance(rec, dict) and rec.get('unit') != 'plainbud-alert-selftest':"
     }
    ],
    "oracle": [
     "tests/test_local_alert.py::test_alerts_missed_without_a_session_are_shown_once_at_login"
    ],
    "note": "При вході повторно показуються вже побачені тривоги — шум, власник перестає читати."
+  },
+  {
+   "id": "M-OPS-replay-rotation-blind",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "    if m_ino == ino:",
+     "replace": "    if True:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_sees_alerts_across_a_log_rotation"
+   ],
+   "note": "Після ротації журналу тривога, пропущена без сесії, не показується й при вході."
   },
   {
    "id": "M-OPS-units-drift-silent",

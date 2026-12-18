@@ -338,3 +338,16 @@ def test_restore_drill_does_not_count_leads_deleted_after_a_crm_receipt_as_lost(
     report = restore_drill.drill(snapshot, 10)
     assert report['status'] == 'PASS' and report['restored_leads'] == 2, report
     assert report['rpo_gap_ids'] == 0 and report['deleted_after_crm_receipt'] == 8, report
+
+
+def test_a_foreign_file_in_the_backup_directory_does_not_stop_rotation(tmp_path):
+    """Рецензія PR 290 (Д1): ручний leads-before-migration.db ('b' > '2') вимикав ротацію назавжди з кодом 3."""
+    db, out = tmp_path / 'leads.db', tmp_path / 'backups'
+    _seed(db)
+    out.mkdir()
+    (out / 'leads-before-migration.db').write_bytes(b'manual')
+    backup = _module(db, out, 1)
+    dates = iter(('20261126-150000', '20261126-160000'))
+    backup.time = SimpleNamespace(strftime=lambda _: next(dates), time_ns=lambda: 100)
+    assert backup.main() == 0 and backup.main() == 0
+    assert sorted(p.name for p in out.glob('leads-*.db')) == ['leads-20261126-160000-000000100.db', 'leads-before-migration.db']

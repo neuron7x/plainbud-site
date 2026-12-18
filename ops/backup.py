@@ -8,6 +8,7 @@ removing interrupted residue and pruning old snapshots safe. A second run exits 
 """
 import fcntl
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -22,6 +23,7 @@ STATE = state_dir()
 DB = lead_db()
 OUT = Path(os.environ.get('BACKUP_DIR') or STATE / 'backups')
 KEEP = int(os.environ.get('BACKUP_KEEP') or 14)
+SNAPSHOT = re.compile(r'leads-\d{8}-\d{6}-\d{9}\.db')   # ім'я, яке дає цей скрипт (час + наносекунди)
 
 
 def _sync_backup_file(path):
@@ -88,14 +90,16 @@ def main():
         tmp = None
 
         previous = sorted(entry for entry in OUT.glob('leads-*.db') if entry != dst)
-        if previous and previous[-1].name > dst.name:
+        stamped = [entry for entry in previous if SNAPSHOT.fullmatch(entry.name)]   # рецензія PR 290, Д1: лише свої імена
+        if stamped and stamped[-1].name > dst.name:
             # Ops-аудит 18.12 (п.7): ім'я — час; годинник відстав (RTC після втрати живлення, NTP недоступний) → новий
             # знімок сортується найстаршим, і ротація щоразу стирала б попередній свіжий, тримаючи старі. Знімок
             # збережено, ротацію пропущено, код 3 → тривога (OnFailure); людина виправляє годинник.
-            print(f'backup OK, але годинник позаду останнього знімка: {dst.name} заявок={count}; ротацію пропущено',
+            print(f'backup OK, але годинник позаду останнього знімка (або знімок з майбутнього): {dst.name} '
+                  f'заявок={count}; ротацію пропущено',
                   file=sys.stderr)
             return 3
-        expired = previous[:max(0, len(previous) - (KEEP - 1))]
+        expired = stamped[:max(0, len(stamped) - (KEEP - 1))]           # чужі файли (ручні копії) ротація не чіпає
         for entry in expired:
             entry.unlink()
         if expired:
