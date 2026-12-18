@@ -1433,6 +1433,21 @@
    "note": "Кожне розгортання затирає /etc/pbt-site/env шаблоном: секрети каналу доставки зникають, заявки не доходять у CRM."
   },
   {
+   "id": "M-DEPLOY-green-from-any-app",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "{r.get('name') for r in runs if r.get('app') == ACTIONS_APP}",
+     "replace": "{r.get('name') for r in runs}"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_green_counts_only_from_github_actions_and_red_from_anyone"
+   ],
+   "note": "Зелене від будь-якого GitHub App: підроблений check-run з ім'ям обов'язкової перевірки пропускає SHA."
+  },
+  {
    "id": "M-DEPLOY-health-ignores-ok",
    "task": "OPS-DEPLOY",
    "edits": [
@@ -1461,6 +1476,21 @@
     "tests/test_local_autodeploy.py::test_a_red_probe_of_the_live_site_does_not_block_the_fix_for_it"
    ],
    "note": "Червона проба живого сайту знову блокує викатку виправлення для нього."
+  },
+  {
+   "id": "M-DEPLOY-provenance-not-required",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    merged_by_github = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']",
+     "replace": "    merged_by_github = True"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_only_a_merge_made_and_signed_by_github_can_be_deployed"
+   ],
+   "note": "Походження SHA не перевіряється: прямий push повз PR викочується."
   },
   {
    "id": "M-DEPLOY-rollback-budget-ignored",
