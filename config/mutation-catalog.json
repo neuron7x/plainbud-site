@@ -4394,6 +4394,201 @@
    ]
   },
   {
+   "id": "M-RATE-net48-commit-not-charged",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "        now = time.monotonic()\n        _net_charge(ip, buckets, now)",
+     "replace": "        now = time.monotonic()"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Прийнята заявка не списується з квоти /48: перевірка є, а лічильник не росте."
+  },
+  {
+   "id": "M-RATE-net48-day-bucket-unchecked",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "               for b in buckets if b in NET_LIMITS)",
+     "replace": "               for b in buckets if b in NET_LIMITS and b != 'lead_day')"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_daily_network_lead_quota_holds_for_a_day_and_survives_pruning"
+   ],
+   "note": "Кошик lead_day не перевіряється в мережевій квоті: денна межа /48 не діє."
+  },
+  {
+   "id": "M-RATE-net48-day-window-600",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "or 100), 86400)}",
+     "replace": "or 100), 600)}"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_daily_network_lead_quota_holds_for_a_day_and_survives_pruning"
+   ],
+   "note": "Денне вікно квоти /48 — 10 хв: 100 заявок кожні 10 хв замість 100 на добу."
+  },
+  {
+   "id": "M-RATE-net48-evict-newest",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "        del _net[next(iter(_net))]",
+     "replace": "        del _net[next(reversed(_net))]"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_table_is_bounded_and_evicts_the_least_recent_network"
+   ],
+   "note": "Витісняється найсвіжіша мережа замість найдавнішої."
+  },
+  {
+   "id": "M-RATE-net48-lead-window-day",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "(int(ENV('RATE_LEAD_NET_10MIN') or 20), 600)",
+     "replace": "(int(ENV('RATE_LEAD_NET_10MIN') or 20), 86400)"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_lead_quota_slides_with_its_window_and_survives_pruning"
+   ],
+   "note": "Вікно 10-хвилинної квоти /48 — доба: вичерпана мережа закрита на добу."
+  },
+  {
+   "id": "M-RATE-net48-no-recency",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "    hist = _net.pop(key, None) or {}",
+     "replace": "    hist = _net.get(key, None) or {}"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_table_is_bounded_and_evicts_the_least_recent_network"
+   ],
+   "note": "Повторне списання наявної мережі витісняє іншу (давність не оновлюється)."
+  },
+  {
+   "id": "M-RATE-net48-prefix-44",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "f'{addr}/48', strict=False)) if addr.version == 6 else None",
+     "replace": "f'{addr}/44', strict=False)) if addr.version == 6 else None"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Мережа квоти — /44: сусідні абоненти (різні /48) ділять одну квоту."
+  },
+  {
+   "id": "M-RATE-net48-prefix-56",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "f'{addr}/48', strict=False)) if addr.version == 6 else None",
+     "replace": "f'{addr}/56', strict=False)) if addr.version == 6 else None"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Мережа квоти — /56 замість /48: ротація /56 усередині /48 знову дає нові квоти."
+  },
+  {
+   "id": "M-RATE-net48-prune-ignores-day",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "if not any(ts and now - ts[-1] < NET_LIMITS[b][1] for b, ts in h.items())]:",
+     "replace": "if not all(ts and now - ts[-1] < NET_LIMITS[b][1] for b, ts in h.items())]:"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_daily_network_lead_quota_holds_for_a_day_and_survives_pruning"
+   ],
+   "note": "Очищення стирає мережу з живою денною історією: 20 заявок / 10 хв = 2880 на добу."
+  },
+  {
+   "id": "M-RATE-net48-prune-wipes",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "    for key in [k for k, h in _net.items() if not any(ts and now - ts[-1] < NET_LIMITS[b][1] for b, ts in h.items())]:",
+     "replace": "    for key in [k for k, h in _net.items() if True]:"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_lead_quota_slides_with_its_window_and_survives_pruning"
+   ],
+   "note": "Очищення стирає всі квоти мереж щохвилини: 20 заявок за хвилину замість 20 за 10 хв."
+  },
+  {
+   "id": "M-RATE-net48-quota-unchecked",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "        if not _net_ok(ip, buckets, now):\n            return False\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Квоту /48 не перевіряють: ротація /64 однієї /48 знову дає необмежені заявки."
+  },
+  {
+   "id": "M-RATE-net48-unbounded",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "    if len(_net) >= RATE_NET_CAP:                       # найдавніша мережа поступається місцем (8192 /48 — не ротація)",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_table_is_bounded_and_evicts_the_least_recent_network"
+   ],
+   "note": "Таблиця мереж росте без меж з кожною новою /48."
+  },
+  {
+   "id": "M-RATE-net48-window-ignored",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "    return all(len([t for t in hist.get(b, ()) if now - t < NET_LIMITS[b][1]]) < NET_LIMITS[b][0]",
+     "replace": "    return all(len(hist.get(b, ())) < NET_LIMITS[b][0]"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_the_network_lead_quota_slides_with_its_window_and_survives_pruning"
+   ],
+   "note": "Вікно 10 хв не діє: вичерпана /48 заблокована до доби."
+  },
+  {
    "id": "M-RCPT-any-2xx-is-receipt",
    "task": "STORE-1712",
    "edits": [
