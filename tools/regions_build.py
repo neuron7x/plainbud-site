@@ -155,6 +155,10 @@ def main(argv=None, root=ROOT):
         return 0
     for rel in on_disk - set(files):
         (root / rel).unlink()
+        try:
+            (root / rel).parent.rmdir()                      # прибрана область — без порожньої теки (інакше лістинг теки)
+        except OSError:
+            pass
     for rel, text in files.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding='utf-8')

@@ -82,7 +82,7 @@ def test_a_domain_gives_each_region_page_its_canonical_and_the_sitemap_lists_the
     locs = re.findall(r'<loc>https://plainbud\.example([^<]+)</loc>', (tree / 'web/sitemap.xml').read_text(encoding='utf-8'))
     assert [x for x in locs if x.startswith('/oblast/')] == ['/oblast/', '/oblast/kharkivska/']   # решта — noindex
     assert 'noindex' not in html and '<h2>Роботи в області</h2>' in html and 'Очищення ставка амфібією, 2026' in html
-    assert 'noindex' in (tree / 'web/oblast/zaporizka/index.html').read_text(encoding='utf-8')
+    assert 'noindex' in (tree / 'web/oblast/kyivska/index.html').read_text(encoding='utf-8')
 
 
 def test_a_region_page_is_served_and_wcag22aa_clean(page_factory):
@@ -99,3 +99,15 @@ def test_a_work_that_is_not_a_real_sentence_fails_closed(tmp_path):
     _edit(tree, 'data/regions.json', lambda d: d['regions'][0].update(works=['так']))
     run = _run(tree, '--check')
     assert run.returncode == 1 and 'works' in run.stderr
+
+
+def test_a_removed_region_leaves_no_page_and_no_empty_directory(tmp_path):
+    """Директор 18.12 прибрав три області: сторінка й тека зникають (порожня тека дала б лістинг каталогу на сервері)."""
+    tree = _tree(tmp_path)
+    assert _run(tree, '--write').returncode == 0
+    keep = json.loads((tree / 'data/regions.json').read_text(encoding='utf-8'))['regions']
+    gone = keep[-1]['slug']
+    _edit(tree, 'data/regions.json', lambda d: d.update(regions=d['regions'][:-1]))
+    _edit(tree, 'config/business.json', lambda d: d.update(regions=d['regions'][:-1]))
+    assert _run(tree, '--write').returncode == 0 and _run(tree, '--check').returncode == 0
+    assert not (tree / 'web' / 'oblast' / gone).exists()

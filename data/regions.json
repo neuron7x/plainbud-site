@@ -18,24 +18,12 @@
    "slug": "kharkivska"
   },
   {
-   "oblast": "Запорізька",
-   "slug": "zaporizka"
-  },
-  {
    "oblast": "Київська",
    "slug": "kyivska"
   },
   {
    "oblast": "Кіровоградська",
    "slug": "kirovohradska"
-  },
-  {
-   "oblast": "Чернігівська",
-   "slug": "chernihivska"
-  },
-  {
-   "oblast": "Житомирська",
-   "slug": "zhytomyrska"
   }
  ]
 }
