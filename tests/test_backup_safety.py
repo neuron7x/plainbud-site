@@ -351,3 +351,16 @@ def test_a_foreign_file_in_the_backup_directory_does_not_stop_rotation(tmp_path)
     backup.time = SimpleNamespace(strftime=lambda _: next(dates), time_ns=lambda: 100)
     assert backup.main() == 0 and backup.main() == 0
     assert sorted(p.name for p in out.glob('leads-*.db')) == ['leads-20261126-160000-000000100.db', 'leads-before-migration.db']
+
+
+def test_rotation_never_deletes_a_foreign_file_that_sorts_first(tmp_path):
+    """Рецензія PR 290 (Н2): «чужі файли ротація не чіпає» — leads-00-manual.db сортується першим."""
+    db, out = tmp_path / 'leads.db', tmp_path / 'backups'
+    _seed(db)
+    out.mkdir()
+    (out / 'leads-00-manual.db').write_bytes(b'manual')
+    backup = _module(db, out, 1)
+    dates = iter(('20261126-150000', '20261126-160000'))                 # два прогони: ротація реально щось стирає
+    backup.time = SimpleNamespace(strftime=lambda _: next(dates), time_ns=lambda: 100)
+    assert backup.main() == 0 and backup.main() == 0
+    assert sorted(p.name for p in out.glob('leads-*.db')) == ['leads-00-manual.db', 'leads-20261126-160000-000000100.db']

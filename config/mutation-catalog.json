@@ -3688,6 +3688,21 @@
    "note": "Бекап, що падає, знову видно лише в systemctl --user --failed."
   },
   {
+   "id": "M-OPS-backup-rotation-deletes-foreign",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/backup.py",
+     "find": "        expired = stamped[:max(0",
+     "replace": "        expired = previous[:max(0"
+    }
+   ],
+   "oracle": [
+    "tests/test_backup_safety.py::test_rotation_never_deletes_a_foreign_file_that_sorts_first"
+   ],
+   "note": "Ротація стирає ручну копію бази, що сортується першою."
+  },
+  {
    "id": "M-OPS-geo-left-down-after-guard",
    "task": "OPS-HEALTH",
    "edits": [
@@ -3898,6 +3913,21 @@
    "note": "Показ пропущених тривог не вдався — юніт успішний, слід губиться."
   },
   {
+   "id": "M-OPS-replay-drops-second-rotation",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        old_lines = _jsonl(old) if same is not None else []",
+     "replace": "        old_lines = _jsonl(old) if same else []"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_after_two_rotations_reads_the_whole_rotated_file_and_one_rotation_does_not_repeat"
+   ],
+   "note": "Дві ротації між входами — увесь .1 мовчки губиться."
+  },
+  {
    "id": "M-OPS-replay-marks-unshown",
    "task": "OPS-AUDIT-1812",
    "edits": [
@@ -3926,6 +3956,21 @@
     "tests/test_local_alert.py::test_replay_skips_quiet_and_broken_lines_and_the_cli_reports_failure"
    ],
    "note": "Приглушені тривоги показуються знову при вході — шум."
+  },
+  {
+   "id": "M-OPS-replay-repeats-before-mark",
+   "task": "OPS-AUDIT-1812",
+   "edits": [
+    {
+     "file": "ops/local_alert.py",
+     "find": "        pending = (old_lines[m_done:] if same else old_lines) + lines",
+     "replace": "        pending = old_lines + lines"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_alert.py::test_replay_after_two_rotations_reads_the_whole_rotated_file_and_one_rotation_does_not_repeat"
+   ],
+   "note": "Після ротації вже показані при минулому вході тривоги показуються знову."
   },
   {
    "id": "M-OPS-replay-repeats-shown",

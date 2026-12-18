@@ -157,11 +157,14 @@ def replay(state=STATE, show_text=None):
     if m_ino == ino:
         pending = lines[min(m_done, len(lines)):]
     else:
+        # .1 — той самий файл, що й у мітці (одна ротація): його решта після мітки. Інший inode (дві ротації між входами,
+        # рецензія PR 290, Н1): .1 цілком записаний після мітки — читати весь; файл мітки вже стерто, його решта втрачена.
         try:
-            old_lines = _jsonl(old) if old.stat().st_ino == m_ino else []
+            same = old.stat().st_ino == m_ino
         except OSError:
-            old_lines = []
-        pending = old_lines[m_done:] + lines
+            same = None
+        old_lines = _jsonl(old) if same is not None else []
+        pending = (old_lines[m_done:] if same else old_lines) + lines
     missed = []
     for line in pending:
         try:

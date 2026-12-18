@@ -294,3 +294,25 @@ def test_replay_unit_waits_for_the_session_and_probe_units_are_bounded():
     assert re.search(r'^TimeoutStartSec=240$', probe, re.M)                              # 3 спроби × (20 с + 30 с) < 240
     timer = (UNITS / 'plainbud-public-probe.timer').read_text(encoding='utf-8')
     assert re.search(r'^Persistent=true$', timer, re.M)
+
+
+def test_replay_after_two_rotations_reads_the_whole_rotated_file_and_one_rotation_does_not_repeat(tmp_path):
+    """Рецензія PR 290 (Н1, Н2): дві ротації між входами — .1 цілком після мітки, читати весь; одна ротація —
+    уже показане до мітки (включно з unavailable, показаним на минулому вході) не повторювати."""
+    local_alert = _la()
+    assert hasattr(local_alert, 'replay'), 'немає показу пропущених тривог'
+    _log(tmp_path, {'unit': 'old-unshown.service', 'desktop': 'unavailable'})
+    assert local_alert.replay(tmp_path, show_text=lambda t, b: True) == (1, True)        # показано; мітка I0, 1
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')                    # ротація 1 (I0 → .1)
+    _log(tmp_path, {'unit': 'mid.service', 'desktop': 'unavailable'})                  # I1
+    seen = []
+    n, _ = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert n == 1 and 'old-unshown' not in seen[0] and 'mid.service' in seen[0], seen   # одна ротація: без повтору
+    _log(tmp_path, {'unit': 'late.service', 'desktop': 'unavailable'})                 # у I1 після мітки
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')                    # ротація 1 (I1 → .1)
+    _log(tmp_path, {'unit': 'x1.service', 'desktop': 'unavailable'})                   # I2
+    (tmp_path / 'alerts.jsonl').rename(tmp_path / 'alerts.jsonl.1')                    # ротація 2 (I2 → .1, I1 стерто)
+    _log(tmp_path, {'unit': 'x2.service', 'desktop': 'unavailable'})                   # I3
+    seen.clear()
+    n, _ = local_alert.replay(tmp_path, show_text=lambda t, b: seen.append(t) or True)
+    assert n == 2 and 'x1.service' in seen[0] and 'x2.service' in seen[0], (n, seen)
