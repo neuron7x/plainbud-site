@@ -71,6 +71,9 @@ def validate(root, data):
         raise MediaOriginError('config/media.json: очікується {"origin": null | "https://…", "set": "<16 hex>"}')
     if data['origin'] is None and data.get('set') is not None:
         raise MediaOriginError('set без origin — опубліковано куди?')
+    # Формат — якщо set є; відсутній set ловить bases() (збірка), а не load(): живий сервер (CSP) від нього не залежить.
+    if 'set' in data and data['set'] is not None and not (isinstance(data['set'], str) and re.fullmatch(r'[0-9a-f]{16}', data['set'])):
+        raise MediaOriginError('set: рівно 16 hex (хеш набору, який вивантажив і перевірив tools/media_publish.py)')
     origin = data['origin']
     if origin is None:
         return None

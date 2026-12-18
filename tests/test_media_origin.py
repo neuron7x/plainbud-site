@@ -270,3 +270,13 @@ def test_clips_changed_after_publication_turn_the_build_red_until_republished(tm
     media['set'] = mo.set_hash(root)                                     # перепубліковано
     (root / 'config/media.json').write_text(json.dumps(media), encoding='utf-8')
     assert _data_build(root).returncode == 0
+
+
+def test_the_published_set_is_bound_to_an_origin_and_has_the_exact_hash_shape(tmp_path):
+    mo = _mo()
+    root = _tree(tmp_path, 'https://media.plainbud.com.ua')
+    for bad in ({'origin': None, 'set': 'a' * 16}, {'origin': 'https://media.plainbud.com.ua', 'set': 'A' * 16},
+                {'origin': 'https://media.plainbud.com.ua', 'set': '../../evil'}, {'origin': 'https://media.plainbud.com.ua', 'set': 7}):
+        with pytest.raises(mo.MediaOriginError):
+            mo.validate(root, bad)
+    assert mo.validate(root, {'origin': 'https://media.plainbud.com.ua', 'set': 'a' * 16}) == 'https://media.plainbud.com.ua'
