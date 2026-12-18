@@ -1138,6 +1138,21 @@
    "note": "Невідомий ключ джерела мовчки ігнорується: одруківка в назві поля не доходить до сторінки й не ловиться."
   },
   {
+   "id": "M-DATE-formatter-per-call",
+   "task": "PERF-1712",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    if (!kyivFormat) {",
+     "replace": "    if (true) {"
+    }
+   ],
+   "oracle": [
+    "tests/test_date_formatter_once.py"
+   ],
+   "note": "Форматер дати Києва (≈ 25–30 мс на CPU ×4) створюється на кожен виклик — довгі задачі (аудит 17.12)."
+  },
+  {
    "id": "M-DB-01-fk-pragma",
    "task": "DB-01",
    "edits": [
