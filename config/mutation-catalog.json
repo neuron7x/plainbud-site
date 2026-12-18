@@ -1448,6 +1448,21 @@
    "note": "Health приймає будь-який 200: сервер, що сам звітує ok:false (зламана база), лишається наживо без відкату."
   },
   {
+   "id": "M-DEPLOY-monitor-probe-blocks-fix",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    runs = [r for r in runs if r.get('name') not in MONITORS]\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_red_probe_of_the_live_site_does_not_block_the_fix_for_it"
+   ],
+   "note": "Червона проба живого сайту знову блокує викатку виправлення для нього."
+  },
+  {
    "id": "M-DEPLOY-rollback-budget-ignored",
    "task": "OPS-DEPLOY",
    "edits": [
