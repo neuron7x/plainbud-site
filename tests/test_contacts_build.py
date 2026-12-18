@@ -14,7 +14,8 @@ import pytest
 import tools.contacts_build as contacts_build        # прямий імпорт нового модуля: на базі без нього тести «заблоковані новим модулем»
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ('config/business.json', 'web/index.html', 'web/robots.txt', 'tools/contacts_build.py')
+FILES = ('config/business.json', 'web/index.html', 'web/robots.txt', 'tools/contacts_build.py',
+         'web/ukryttia/index.html', 'web/karta/index.html', 'web/privacy/index.html')
 
 
 def _tree(tmp_path):
@@ -214,3 +215,35 @@ def test_robots_and_sitemap_served_match_the_configured_domain(server):
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(server['base'] + '/sitemap.xml')
     assert e.value.code == 404
+
+
+SUBPAGES = {'web/ukryttia/index.html': '/ukryttia/', 'web/karta/index.html': '/karta/', 'web/privacy/index.html': '/privacy/'}
+
+
+def test_every_indexable_page_gets_its_own_canonical_and_is_in_the_sitemap(tmp_path):
+    """18.12: sitemap мав лише головну, а /ukryttia/ (товарна сторінка), /karta/, /privacy/ — без canonical і og:url.
+    З доменом — кожна сторінка вказує сама на себе і вся четвірка в sitemap; без домену — нічого не вигадано."""
+    tree = _tree(tmp_path)
+    _business(tree, lambda d: d.update(url='https://plainbud.example'))
+    assert _run(tree, '--write').returncode == 0 and _run(tree, '--check').returncode == 0
+    sitemap = (tree / 'web/sitemap.xml').read_text(encoding='utf-8')
+    assert re.findall(r'<loc>([^<]+)</loc>', sitemap) == ['https://plainbud.example/'] + [
+        'https://plainbud.example' + loc for loc in SUBPAGES.values()]
+    for rel, loc in SUBPAGES.items():
+        page = (tree / rel).read_text(encoding='utf-8')
+        assert re.findall(r'<link rel="canonical" href="([^"]+)">', page) == ['https://plainbud.example' + loc], rel
+        assert f'<meta property="og:url" content="https://plainbud.example{loc}">' in page, rel
+    _business(tree, lambda d: d.update(url=None))
+    assert _run(tree, '--write').returncode == 0
+    for rel in SUBPAGES:
+        page = (tree / rel).read_text(encoding='utf-8')
+        assert 'rel="canonical"' not in page and 'og:url' not in page, rel
+
+
+def test_a_subpage_whose_seo_slot_was_removed_fails_closed(tmp_path):
+    tree = _tree(tmp_path)
+    page = tree / 'web/ukryttia/index.html'
+    page.write_text(re.sub(r'<!-- seo:begin.*?<!-- seo:end -->\n', '', page.read_text(encoding='utf-8'), flags=re.S),
+                    encoding='utf-8')
+    run = _run(tree, '--check')
+    assert run.returncode == 1 and 'web/ukryttia/index.html' in run.stderr

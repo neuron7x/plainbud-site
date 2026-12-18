@@ -34,6 +34,9 @@ JSON_LD = re.compile(r'(<script type="application/ld\+json">\n)(.*?)(\n</script>
 SEO = re.compile(r'(<!-- seo:begin[^\n]*-->\n)(.*?)(<!-- seo:end -->)', re.S)
 OG_IMAGE = '/media/logo/og-plainbud.jpg'
 SOCIAL = ('telegram', 'viber', 'whatsapp', 'instagram', 'tiktok', 'facebook', 'youtube')
+# Інші сторінки для пошуку (сторінка 404 — noindex, її тут немає): canonical і og:url — на себе, і всі вони в sitemap.xml.
+# До 18.12 sitemap мав лише головну, а /ukryttia/ (товарна сторінка) — без canonical.
+PAGES = (('web/ukryttia/index.html', '/ukryttia/'), ('web/karta/index.html', '/karta/'), ('web/privacy/index.html', '/privacy/'))
 
 
 class ContactsError(ValueError):
@@ -102,13 +105,19 @@ def seo_head(business):
             f'<meta property="og:image" content="{url}{OG_IMAGE}">\n')
 
 
+def page_seo(business, loc):
+    """Вміст слота SEO іншої сторінки: canonical і og:url на неї саму; без домену — порожньо (домен не вигадується)."""
+    url = site_url(business)
+    return '' if url is None else f'<link rel="canonical" href="{url}{loc}">\n<meta property="og:url" content="{url}{loc}">\n'
+
+
 def robots_and_sitemap(business):
     """Вміст web/robots.txt і web/sitemap.xml (None — файла бути не повинно)."""
     url = site_url(business)
     robots = 'User-agent: *\nDisallow: /api/\n' + (f'\nSitemap: {url}/sitemap.xml\n' if url else '')
     sitemap = None if url is None else (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f'  <url><loc>{url}/</loc></url>\n</urlset>\n')
+        + ''.join(f'  <url><loc>{url}{loc}</loc></url>\n' for loc in ['/'] + [loc for _, loc in PAGES]) + '</urlset>\n')
     return {'web/robots.txt': robots, 'web/sitemap.xml': sitemap}
 
 
@@ -192,6 +201,17 @@ def main(argv=None, root=ROOT):
         print(f'contacts_build: {exc}', file=sys.stderr)
         return 1
     files = robots_and_sitemap(business)
+    for rel, loc in PAGES:                                    # інші сторінки: слот SEO — як і на головній, лише звідси
+        try:
+            page = (root / rel).read_text(encoding='utf-8')
+        except OSError as exc:
+            print(f'contacts_build: {exc}', file=sys.stderr)
+            return 1
+        seo = SEO.search(page)
+        if not seo:
+            print(f'contacts_build: слот SEO (<!-- seo:begin … seo:end -->) не знайдено в {rel}', file=sys.stderr)
+            return 1
+        files[rel] = page[:seo.start(2)] + page_seo(business, loc) + page[seo.end(2):]
     if '--check' in args:
         if current != text:
             print('contacts_build: web/index.html не відповідає config/business.json — запустіть python3 tools/contacts_build.py --write', file=sys.stderr)
