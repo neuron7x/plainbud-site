@@ -1403,6 +1403,21 @@
    ]
   },
   {
+   "id": "M-DEPLOY-adopt-range-unchecked",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    if _provenance_failed(runs) or _unproven(checkout, state, current, head, runs_of, dry_run):",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_adopting_a_manually_switched_head_checks_the_whole_range"
+   ],
+   "note": "Прийняття ручного HEAD не перевіряє діапазон: прямий push їде через git switch."
+  },
+  {
    "id": "M-DEPLOY-caddy-bind-unvalidated",
    "task": "DEPLOY",
    "edits": [
@@ -1508,6 +1523,21 @@
    "note": "Червона проба живого сайту знову блокує викатку виправлення для нього."
   },
   {
+   "id": "M-DEPLOY-proven-not-cached",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if sha == target or sha in known:",
+     "replace": "        if sha == target:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_proven_commit_is_checked_once_across_ticks"
+   ],
+   "note": "Доведені SHA не кешуються: після перерви кожен такт перевіряє сотні комітів."
+  },
+  {
    "id": "M-DEPLOY-provenance-any-app",
    "task": "AUDIT-1218",
    "edits": [
@@ -1528,8 +1558,8 @@
    "edits": [
     {
      "file": "ops/local_autodeploy.py",
-     "find": "    merged_by_github = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']",
-     "replace": "    merged_by_github = True"
+     "find": "    signed = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']",
+     "replace": "    signed = True"
     }
    ],
    "oracle": [
@@ -1558,14 +1588,44 @@
    "edits": [
     {
      "file": "ops/local_autodeploy.py",
-     "find": "        if sha != target and _provenance_failed(runs_of(sha)):",
-     "replace": "        if False:"
+     "find": "        if _provenance_failed(runs_of(sha)):\n            return sha",
+     "replace": "        if False:\n            return sha"
     }
    ],
    "oracle": [
     "tests/test_local_autodeploy.py::test_a_direct_push_under_an_honest_merge_is_not_deployed_with_it"
    ],
    "note": "Походження лише верхівки: прямий push під чесним злиттям їде на живий сайт."
+  },
+  {
+   "id": "M-DEPLOY-range-all-parents",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    out = run(['git', 'rev-list', '--first-parent', f'{frm}..{target}'], cwd=checkout)",
+     "replace": "    out = run(['git', 'rev-list', f'{frm}..{target}'], cwd=checkout)"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_only_the_first_parent_line_is_checked_so_a_normal_merge_deploys"
+   ],
+   "note": "Без --first-parent коміти гілок PR дають хибну безпекову тривогу на кожне злиття."
+  },
+  {
+   "id": "M-DEPLOY-range-two-deep",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    for sha in reversed(out.stdout.split()):",
+     "replace": "    for sha in reversed(out.stdout.split()[:2]):"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_direct_push_three_merges_deep_is_still_found"
+   ],
+   "note": "Перевіряється лише коміт під верхівкою: прямий push глибше їде."
   },
   {
    "id": "M-DEPLOY-rev-list-fail-open",
@@ -1596,6 +1656,21 @@
     "tests/test_deploy_procedure.py::test_a_rollback_over_budget_is_reported_slow_and_fails"
    ],
    "note": "Відкат довший за бюджет 300 с звітує OK і код 0: порушення цілі відновлення не видно."
+  },
+  {
+   "id": "M-DEPLOY-signed-not-merged",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    merged_by_github = signed and pulls.stdout.strip().isdigit() and int(pulls.stdout.strip()) >= 1",
+     "replace": "    merged_by_github = signed"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_signed_commit_that_is_not_the_merge_of_a_pr_into_main_is_not_deployed"
+   ],
+   "note": "Підпис web-flow без PR: коміт з вебредактора чи API викочується."
   },
   {
    "id": "M-DOCK-focus-subject",
