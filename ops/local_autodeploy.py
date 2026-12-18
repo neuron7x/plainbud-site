@@ -134,13 +134,26 @@ def check_runs(sha):
     # web-flow підписує й коміти з вебредактора, Contents API, createCommitOnBranch (рецензія PR 295, раунд 3) — тож
     # ще й PR у main, чий merge_commit_sha — саме цей SHA: ознака злиття PR, а не будь-якого коміту від імені GitHub.
     pulls = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/pulls', '--jq',
-                 f'[.[] | select(.merge_commit_sha == "{sha}" and .merged_at != null and .base.ref == "main")] | length'],
-                timeout=60)
+                 '.[] | {merge_commit_sha, merged_at, base: .base.ref}'], timeout=60)
     if pulls.returncode:
         raise RuntimeError(f'gh api: {pulls.stderr.strip()[:200]}')
-    merged_by_github = signed and pulls.stdout.strip().isdigit() and int(pulls.stdout.strip()) >= 1
+    merged_by_github = signed and _is_pr_merge(sha, pulls.stdout)
     return [json.loads(line) for line in out.stdout.splitlines() if line.strip()] + [{'status': 'completed', 'conclusion': 'success' if merged_by_github else 'failure',
                                       'name': PROVENANCE, 'app': 'local'}]
+
+
+def _is_pr_merge(sha, lines):
+    """Рядки gh (один PR на рядок) містять PR у main, злитий саме цим SHA. Предикат — у Python, щоб кожна його умова
+    була під тестом (рецензія PR 295, раунд 4: фільтр jq тести не виконували)."""
+    for line in lines.splitlines():
+        try:
+            pr = json.loads(line)
+        except ValueError:
+            return False                                     # нерозбірна відповідь — не доказ
+        if (isinstance(pr, dict) and pr.get('merge_commit_sha') == sha and pr.get('merged_at')
+                and pr.get('base') == 'main'):
+            return True
+    return False
 
 
 def _provenance_failed(runs):

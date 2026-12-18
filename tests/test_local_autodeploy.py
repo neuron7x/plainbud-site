@@ -668,7 +668,12 @@ def test_green_counts_only_from_github_actions_and_red_from_anyone():
     assert D.gate(GREEN + [{'status': 'completed', 'conclusion': 'failure', 'name': 'x', 'app': 'some-installed-app'}]) == 'red'
 
 
-def _fake_gh(monkeypatch, sha, commit_tsv, merged_prs='1\n'):
+def _pr(sha, merged_at='2026-12-18T13:26:37Z', base='main'):
+    return json.dumps({'merge_commit_sha': sha, 'merged_at': merged_at, 'base': base}) + '\n'
+
+
+def _fake_gh(monkeypatch, sha, commit_tsv, merged_prs=None):
+    merged_prs = _pr(sha) if merged_prs is None else merged_prs
     calls = []
 
     def fake(cmd, cwd=None, timeout=120):
@@ -690,7 +695,11 @@ def test_only_a_merge_made_and_signed_by_github_can_be_deployed(monkeypatch):
              ('', 'red')]
     for tsv, verdict in cases:
         calls = _fake_gh(monkeypatch, sha, tsv)
-        assert (tsv, D.gate(D.check_runs(sha))) == (tsv, verdict)
+        try:
+            runs = D.check_runs(sha)
+        except ValueError as e:                                # стара версія не розбирає рядкову відповідь gh
+            pytest.fail(f'check_runs не розібрав відповідь gh: {e}')
+        assert (tsv, D.gate(runs)) == (tsv, verdict)
         assert any(c[2] == f'repos/{D.REPO}/commits/{sha}' for c in calls)
 
 
@@ -707,7 +716,7 @@ def test_check_runs_reads_every_page_so_probes_cannot_push_required_checks_out(m
         if any(str(c).endswith('/check-runs?per_page=100') for c in cmd):
             out = ''.join(json.dumps(r) + '\n' for r in [probe] * 150 + GREEN)
         elif any(str(c).endswith('/pulls') for c in cmd):
-            out = '1\n'
+            out = _pr(sha)
         else:
             out = f'{sha}\tweb-flow\ttrue\tvalid\n'
         return subprocess.CompletedProcess(cmd, 0, out, '')
@@ -778,9 +787,15 @@ def test_a_signed_commit_that_is_not_the_merge_of_a_pr_into_main_is_not_deployed
     злиття PR — PR у main, чий merge_commit_sha — саме цей SHA."""
     sha = 'd' * 40
     signed = f'{sha}\tweb-flow\ttrue\tvalid\n'
-    for prs, verdict in (('1\n', 'green'), ('0\n', 'red'), ('', 'red')):
+    cases = ((_pr(sha), 'green'), (_pr(sha, merged_at=None), 'red'), (_pr(sha, base='dev'), 'red'),
+             (_pr('e' * 40), 'red'), ('', 'red'), ('not json\n', 'red'), (_pr('e' * 40) + _pr(sha), 'green'))
+    for prs, verdict in cases:
         calls = _fake_gh(monkeypatch, sha, signed, merged_prs=prs)
-        assert (prs, D.gate(D.check_runs(sha))) == (prs, verdict)
+        try:
+            runs = D.check_runs(sha)
+        except ValueError as e:
+            pytest.fail(f'check_runs не розібрав відповідь gh: {e}')
+        assert (prs, D.gate(runs)) == (prs, verdict)
         assert any(str(c).endswith(f'commits/{sha}/pulls') for cmd in calls for c in cmd)
 
 
