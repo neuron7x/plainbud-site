@@ -106,3 +106,28 @@ def test_the_two_region_actions_are_a_symmetric_pair_without_clipping(page_facto
         b = pg.evaluate("""() => [...document.querySelectorAll('main .row .btn')].map(e => { const r = e.getBoundingClientRect();
             return [Math.round(r.width), Math.round(r.height), e.scrollWidth <= e.clientWidth + 1] })""")
         assert len(b) == 2 and b[0][:2] == b[1][:2] and b[0][1] <= 52 and all(x[2] for x in b), (w, b)
+
+
+def test_on_a_slow_mobile_network_the_tall_hero_video_is_not_downloaded(page_factory):
+    """Аудит зручності 18.12: hero-tall.webm (5 МБ) вантажився на телефоні без перевірки мережі — широка версія мала
+    перевірку, висока ні. На 3G/економії трафіку лишається постер; на швидкій мережі відео як було."""
+    slow = "Object.defineProperty(navigator, 'connection', {configurable: true, value: {effectiveType: '3g', saveData: false}});"
+    fast = "Object.defineProperty(navigator, 'connection', {configurable: true, value: {effectiveType: '4g', saveData: false}});"
+    got = {}
+    for name, script in (('slow', slow), ('fast', fast)):
+        pg = page_factory(w=390, h=844, mobile=True, init_script=script)
+        pg.wait_for_timeout(1500)
+        got[name] = pg.evaluate("() => document.getElementById('heroVideo').dataset.rendition || ''")
+    assert got['slow'] != 'hero-tall' and got['fast'] == 'hero-tall', got
+
+
+def test_the_request_section_shows_who_you_deal_with_and_the_accepted_message_has_a_tappable_number():
+    """Аудит зручності 18.12: реквізити були лише в підвалі (на телефоні — 41 екран нижче форми); після відправки —
+    «зателефонуйте за номерами в розділі зв’язку» без номера. Обидва — зі слотів contacts_build (config/business.json)."""
+    import re
+    from pathlib import Path
+    html = (Path(__file__).resolve().parent.parent / 'web' / 'index.html').read_text(encoding='utf-8')
+    zapyt = html[html.index('id="zapyt"'):html.index('id="zapyt"') + 6000]
+    assert re.search(r'Виконавець — <span data-legal>[^<]+</span>, <span class="num" data-edrpou>ЄДРПОУ \d{8}</span>', zapyt)
+    done = html[html.index('id="done"'):html.index('id="again"')]
+    assert re.search(r'Якщо терміново — <a class="num" href="tel:\+380\d{9}" data-phone>', done)

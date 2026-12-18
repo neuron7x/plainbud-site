@@ -80,9 +80,9 @@
   }
 
   /* ───── відео: джерела підставляються лише з JS, грають лише у кадрі ───── */
+  const slowNet = () => { const c = navigator.connection || {}; return !!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || ''); };
   function heroHD() {
-    const c = navigator.connection || {};
-    if (D.videoData || D.heroSD || c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '')) return false;   // однофайлова збірка несе лише 720
+    if (D.videoData || D.heroSD || slowNet()) return false;   // однофайлова збірка несе лише 720
     return innerWidth * (devicePixelRatio || 1) >= 1600;
   }
   /** @type {WeakMap<HTMLVideoElement, {position: number, seek: EventListener}>} */
@@ -106,6 +106,7 @@
     if (!tall && video.dataset.ready) return true;
     let n = tall && mobileLayout() && portraitMQ.matches ? name.replace('-wide', '-tall') : name;
     if (n === 'hero-wide' && !heroHD()) n = 'hero-wide-720';          // 1920 — лише коли екран його покаже й мережа витягне
+    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G/економії — лишається постер (аудит 18.12)
     if (video.dataset.rendition === n) return true;
     // Бандл без нового формату лишає доступний кліп або постер.
     if (D.videoData && !D.videoData[n + '.mp4']) return !!video.dataset.ready;
