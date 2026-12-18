@@ -2030,9 +2030,9 @@
     }
    ],
    "oracle": [
-    "tests/test_http_static_boundaries.py::test_an_encoded_leading_slash_cannot_route_media_around_the_media_branch"
+    "tests/test_http_static_boundaries.py::test_normal_range_and_head_preserve_exact_bytes[bytes=0-9-0-9]"
    ],
-   "note": "Провідний «//» після unquote не згортається: /%2Fmedia/x віддається повз медійну гілку — без квоти, дедлайну й Range."
+   "note": "Провідний «//» не згортається: normpath('/' + '/media/x') = '//media/x' — кожен звичайний запит /media/ іде повз медійну гілку (без квоти, дедлайну й Range)."
   },
   {
    "id": "M-HTTP-relative-dots-skip-media",
