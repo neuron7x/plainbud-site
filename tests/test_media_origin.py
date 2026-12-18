@@ -39,7 +39,10 @@ def _tree(tmp_path, origin, url='https://plainbud.com.ua'):
     biz = json.loads((root / 'config/business.json').read_text(encoding='utf-8'))
     biz['url'] = url
     (root / 'config/business.json').write_text(json.dumps(biz, ensure_ascii=False), encoding='utf-8')
-    (root / 'config/media.json').write_text(json.dumps({'origin': origin}), encoding='utf-8')
+    media = {'origin': origin}
+    if origin is not None:                       # опублікований набір = поточний (tools/media_publish.py вписує обидва)
+        media['set'] = _mo().set_hash(root)
+    (root / 'config/media.json').write_text(json.dumps(media), encoding='utf-8')
     return root
 
 
@@ -249,3 +252,21 @@ def test_cine_posters_from_the_media_store_reach_the_page(browser, server):
         assert srcs and all(s and s.startswith(base + 'cine/') for s in srcs), srcs
     finally:
         ctx.close()
+
+
+def test_clips_changed_after_publication_turn_the_build_red_until_republished(tmp_path):
+    """Рецензія PR 299: сторінка просить v/<хеш поточного набору>; кліп змінено після публікації — у сховищі такого
+    префікса немає, 404 на всі відео. Збірка data.js (make gate) мусить червоніти, доки набір не перепубліковано."""
+    mo = _mo()
+    root = _tree(tmp_path, 'https://media.plainbud.com.ua')
+    assert _data_build(root).returncode == 0
+    victim = sorted((root / 'web/media/cine').iterdir())[0]
+    data = victim.read_bytes()
+    victim.unlink()                                                     # жорстке посилання — не чіпати оригінал
+    victim.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    run = _data_build(root)
+    assert run.returncode == 1 and 'media_publish' in run.stderr, run.stderr
+    media = json.loads((root / 'config/media.json').read_text(encoding='utf-8'))
+    media['set'] = mo.set_hash(root)                                     # перепубліковано
+    (root / 'config/media.json').write_text(json.dumps(media), encoding='utf-8')
+    assert _data_build(root).returncode == 0

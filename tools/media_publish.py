@@ -62,6 +62,7 @@ def publish(root, remote, origin, copy=rclone_copy, get=http_get):
         raise PublishError('remote: очікується «назва:бакет»')
     if not re.fullmatch(r'https://[a-z0-9.-]+', origin):
         raise PublishError('origin: https://піддомен без шляху')
+    media_origin.validate(root, {'origin': origin})          # піддомен власного домену — ДО вивантаження ~100 МБ
     prefix = f'v/{media_origin.set_hash(root)}'
     done = []
     for d, f in files(root):
@@ -77,18 +78,13 @@ def publish(root, remote, origin, copy=rclone_copy, get=http_get):
     return prefix, done
 
 
-def write_config(root, origin):
+def write_config(root, origin, published):
+    """Вписати origin і опублікований хеш набору (bases() звіряє його з поточним) — лише після перевірки, без відкатів."""
     path = Path(root) / 'config/media.json'
     data = json.loads(path.read_text(encoding='utf-8'))
-    before = data.get('origin')
-    data['origin'] = origin
+    data.update(origin=origin, set=published)
+    media_origin.validate(root, data)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    try:
-        media_origin.load(root)                             # піддомен власного домену — інакше назад
-    except media_origin.MediaOriginError:
-        data['origin'] = before
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-        raise
 
 
 def main(argv=None, root=ROOT):
@@ -99,7 +95,7 @@ def main(argv=None, root=ROOT):
     remote, origin = args[0], args[1].rstrip('/')
     try:
         prefix, done = publish(root, remote, origin)
-        write_config(root, origin)
+        write_config(root, origin, prefix[len('v/'):])
     except (PublishError, media_origin.MediaOriginError, OSError, subprocess.TimeoutExpired) as exc:
         print(f'media_publish: {exc}', file=sys.stderr)
         return 1

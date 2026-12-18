@@ -54,8 +54,10 @@ def test_every_file_is_verified_byte_for_byte_before_the_page_switches_to_r2(tmp
     assert prefix.startswith('v/') and len(prefix) == 18
     assert sorted(done) == sorted(f'{prefix}/{k}' for k in ('video/a.mp4', 'video/a.webm', 'cine/c.mp4'))
     assert set(store.objects) == set(done)
-    mp.write_config(root, store.origin)
-    assert json.loads((root / 'config/media.json').read_text(encoding='utf-8'))['origin'] == store.origin
+    mp.write_config(root, store.origin, prefix[len('v/'):])
+    media = json.loads((root / 'config/media.json').read_text(encoding='utf-8'))
+    assert (media['origin'], media['set']) == (store.origin, prefix[len('v/'):])
+    assert mp.media_origin.bases(root)['video'] == f'{store.origin}/{prefix}/video/'
 
 
 def _refused(tmp_path, **store_kw):
@@ -81,5 +83,9 @@ def test_an_origin_outside_the_own_domain_is_refused_and_the_config_kept(tmp_pat
     root = _tree(tmp_path)
     before = (root / 'config/media.json').read_bytes()
     with pytest.raises(mp.media_origin.MediaOriginError):
-        mp.write_config(root, 'https://media.someone-else.example')
+        mp.write_config(root, 'https://media.someone-else.example', 'a' * 16)
     assert (root / 'config/media.json').read_bytes() == before
+    store = Store('https://media.someone-else.example')
+    with pytest.raises(mp.media_origin.MediaOriginError):
+        mp.publish(root, 'r2:plainbud-media', store.origin, copy=store.copy, get=store.get)
+    assert store.objects == {}                                           # відмова ДО вивантаження

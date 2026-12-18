@@ -4664,21 +4664,6 @@
    ]
   },
   {
-   "id": "M-R2-config-not-reverted",
-   "task": "AUDIT-1218",
-   "edits": [
-    {
-     "file": "tools/media_publish.py",
-     "find": "        data['origin'] = before\n        path.write_text",
-     "replace": "        path.write_text"
-    }
-   ],
-   "oracle": [
-    "tests/test_media_publish.py::test_an_origin_outside_the_own_domain_is_refused_and_the_config_kept"
-   ],
-   "note": "Чужий origin лишається в config/media.json."
-  },
-  {
    "id": "M-R2-no-content-check",
    "task": "AUDIT-1218",
    "edits": [
