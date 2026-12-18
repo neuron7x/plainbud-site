@@ -118,6 +118,7 @@ Telegram. Заявка збережена до доставки; збій кан
 | Реквізити, JSON-LD у `web/index.html` | `tools/contacts_build.py` | `--write` |
 | Перелік техніки без JS у `web/index.html` | `tools/fallback_build.py` | `--write` |
 | Сторінки областей `web/oblast/` (перелік + по області) | `tools/regions_build.py` з `data/regions.json`, `config/business.json`, `data/catalog.json` | `--write` |
+| Домен: `config/business.json` url і все похідне (data.js, canonical, sitemap, ?v=, сторінки областей) | `tools/set_domain.py` `https://домен` (`--clear` — назад); збій будь-якого генератора — config повертається | одна команда |
 | `config/media.json` origin (відео з R2) | `tools/media_publish.py` `r2:бакет` `https://media.домен` — вивантажує v/<хеш>/…, перевіряє кожен файл за публічною адресою (sha256, Range) і лише тоді вписує origin | одна команда |
 | `?v=` у посиланнях на медіа і шрифти | `tools/asset_version.py` | `--write` |
 | Блоки палітри й крана у `web/css/site.css` | `tools/sky.py`, `tools/crane.py` | `--write` |
