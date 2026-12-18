@@ -106,7 +106,7 @@
     if (!tall && video.dataset.ready) return true;
     let n = tall && mobileLayout() && portraitMQ.matches ? name.replace('-wide', '-tall') : name;
     if (n === 'hero-wide' && !heroHD()) n = 'hero-wide-720';          // 1920 — лише коли екран його покаже й мережа витягне
-    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G — постер
+    if (/^hero-/.test(n) && slowNet()) return !!video.dataset.ready;   // 2G/3G — постер
     if (video.dataset.rendition === n) return true;
     // Бандл без нового формату лишає доступний кліп або постер.
     if (D.videoData && !D.videoData[n + '.mp4']) return !!video.dataset.ready;
@@ -1138,7 +1138,7 @@
     } finally { clearTimeout(deadline); btn.disabled = false; btn.textContent = label; }
   });
   if (offlineLead) {
-    $('#requestLeadDescription').textContent = 'Підготуйте текст заявки та повідомте деталі диспетчеру.';
+    $('#requestLeadText').textContent = 'Підготуйте текст заявки та повідомте деталі диспетчеру.';
     $('#requestDeliveryNote').textContent = 'Автономна версія готує текст заявки на вашому пристрої.';
     $('#send').textContent = 'Підготувати заявку';
     $('#fallbackStatus').textContent = 'Заявку не надіслано';
@@ -1147,15 +1147,16 @@
   }
   $('#send').disabled = false;
   $('#sendQuick').disabled = false;
-  // Вхід з /ukryttia/ (?tema=ukryttia) і зі сторінки області (?obl=Харківська): тема чи місце — з посилання, ручне не
-  // перетирається; одразу поле контакту (аудит 18.12: фокус лишався вгорі, контакт — за 2 екрани). Інші параметри (utm) лишаються.
+  // Вхід з /ukryttia/ (?tema=ukryttia) і з області (?obl=…): тема/місце з посилання, далі — поле контакту
   const q = new URLSearchParams(location.search), obl = q.get('obl');
   if (q.get('tema') === 'ukryttia' && !subjectIsManual) { beginRequest('other'); subject.value = 'Укриття ПМУ-10 на 10 осіб'; }
   if ((D.regions || []).includes(obl) && !$('#place').value) $('#place').value = obl + ' область';
   if (q.has('tema') || q.has('obl')) {
     q.delete('tema'); q.delete('obl');
-    history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);   // перезавантаження не перетирає
-    if (location.hash === '#zapyt') addEventListener('load', () => { if (document.activeElement === document.body) focusRequest(contact); }, { once: true });   // після прокрутки до якоря
+    history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);
+    if (location.hash === '#zapyt') { let touched = false;   // гортає до load — не смикати
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { touched = true; }, { once: true, passive: true });
+      addEventListener('load', () => { if (!touched && document.activeElement === document.body) focusRequest(contact); }, { once: true }); }
   }
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {
@@ -1230,7 +1231,7 @@
         setErr('subject', '');
       }
     }
-    focusRequest(b.dataset.subject && subject.value ? contact : subject);   // тема вже є — клавіатура одразу для номера (аудит 18.12)
+    focusRequest(b.dataset.subject && subject.value ? contact : subject);
   });
 
   function focusRequest(target) {

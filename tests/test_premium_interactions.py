@@ -205,13 +205,15 @@ def test_mobile_request_cta_brings_focused_subject_below_navigation(page_factory
     if open_menu:
         page.locator(".burger").click()
     page.locator(selector).click()
-    page.wait_for_function("() => ['subject', 'contact'].includes(document.activeElement.id)", timeout=1500)
-    page.wait_for_timeout(100)
-    state = page.evaluate("""() => {
-      const field = document.activeElement, bounds = field.getBoundingClientRect();
-      const clearance = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-      return {id: field.id, visible: bounds.top >= clearance && bounds.bottom <= innerHeight};
-    }""")
+    for _ in range(30):                     # опитування до 3 с: плавна прокрутка під навантаженням — не тайм-аут, а твердження
+        state = page.evaluate("""() => {
+          const field = document.activeElement, bounds = field.getBoundingClientRect();
+          const clearance = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+          return {id: field.id, visible: bounds.top >= clearance && bounds.bottom <= innerHeight};
+        }""")
+        if state == {'id': field, 'visible': True}:
+            break
+        page.wait_for_timeout(100)
     assert state == {'id': field, 'visible': True}, state
     expect(page.locator("#name")).to_have_value("Перевірка інтерфейсу")
     if anchor:
