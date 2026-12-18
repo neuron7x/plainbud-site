@@ -65,3 +65,44 @@ def test_the_call_dock_labels_fit_on_one_line_on_narrow_phones(page_factory):
             return {label: a.textContent.trim(), lines: tops.size, inside: text.left >= box.left && text.right <= box.right};
         })""")
         assert rows and all(r['lines'] == 1 and r['inside'] for r in rows), (w, rows)
+
+
+def test_from_a_region_page_and_the_shelter_page_the_request_opens_ready_for_the_number(page_factory):
+    """Аудит зручності 18.12: зі сторінки області «Залишити заявку» вела на /#zapyt — область губилась, фокус лишався
+    вгорі, поле номера — за ~2 екрани; з /ukryttia/ тема підставлялась, але фокус теж ні. Тепер: область/тема заповнені,
+    курсор у полі номера, параметри прибрано з адреси (перезавантаження не перетирає форму)."""
+    for start, field, value in (('/oblast/kharkivska/', '#place', 'Харківська область'),
+                                ('/ukryttia/', '#subject', 'Укриття ПМУ-10 на 10 осіб')):
+        pg = page_factory(w=390, h=844, mobile=True, path=start)
+        pg.click('main a[href*="zapyt"]')
+        pg.wait_for_load_state('load')
+        pg.wait_for_function("() => document.activeElement && document.activeElement.id === 'contact'", timeout=5000)
+        state = pg.evaluate(f"""() => {{ const r = document.activeElement.getBoundingClientRect();
+            return {{url: location.pathname + location.search + location.hash, value: document.querySelector('{field}').value,
+                     visible: r.top >= 0 && r.bottom <= innerHeight}} }}""")
+        assert state == {'url': '/#zapyt', 'value': value, 'visible': True}, (start, state)
+
+
+def test_a_region_page_sells_with_a_phone_bar_photo_cards_and_the_call_dock(page_factory):
+    """Аудит дизайну 18.12: сторінка області була текстом без шапки, підвалу й закріпленого дзвінка."""
+    pg = page_factory(w=390, h=844, mobile=True, path='/oblast/kharkivska/')
+    m = pg.evaluate("""() => ({
+        bar: getComputedStyle(document.querySelector('.rp-bar')).position,
+        barTel: document.querySelector('.rp-bar a[href^="tel:"]').getBoundingClientRect().height,
+        cards: document.querySelectorAll('.rp-cat img').length,
+        cardText: getComputedStyle(document.querySelector('.rp-cat h3')).color,
+        dock: getComputedStyle(document.querySelector('.dock')).display,
+        dockGo: document.querySelector('.dock__go').getAttribute('href')})""")
+    assert m['bar'] == 'sticky' and m['barTel'] >= 44 and m['cards'] >= 6, m
+    assert m['cardText'] != 'rgb(255, 255, 255)' and m['dock'] == 'grid', m      # текст картки на білому тлі — не білий
+    assert m['dockGo'].startswith('/?obl=') and m['dockGo'].endswith('#zapyt'), m
+
+
+def test_the_two_region_actions_are_a_symmetric_pair_without_clipping(page_factory):
+    """Власник 18.12: «не велетенські кнопки… симетрично, геометрично». Дві дії сторінки області — однакової ширини й
+    висоти (48 px: мінімум для пальця, не більше), підпис в один рядок і не обрізаний — від 320 px до десктопа."""
+    for w, h, mob in ((320, 640, True), (390, 844, True), (1440, 900, False)):
+        pg = page_factory(w=w, h=h, mobile=mob, path='/oblast/kharkivska/')
+        b = pg.evaluate("""() => [...document.querySelectorAll('main .row .btn')].map(e => { const r = e.getBoundingClientRect();
+            return [Math.round(r.width), Math.round(r.height), e.scrollWidth <= e.clientWidth + 1] })""")
+        assert len(b) == 2 and b[0][:2] == b[1][:2] and b[0][1] <= 52 and all(x[2] for x in b), (w, b)
