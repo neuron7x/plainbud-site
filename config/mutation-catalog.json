@@ -1718,6 +1718,21 @@
    "note": "Підпис web-flow без PR: коміт з вебредактора чи API викочується."
   },
   {
+   "id": "M-DEPLOY-vps-drops-app",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/deploy/deploy.py",
+     "find": "        return [{**{k: run.get(k) for k in ('status', 'conclusion', 'name')}, 'app': (run.get('app') or {}).get('slug')}",
+     "replace": "        return [{**{k: run.get(k) for k in ('status', 'conclusion', 'name')}, 'app': None}"
+    }
+   ],
+   "oracle": [
+    "tests/test_vps_autodeploy.py::test_the_vps_check_runs_keep_the_app_so_the_shared_gate_can_go_green"
+   ],
+   "note": "VPS-деплой губить автора check-run: спільні ворота ніколи не зелені."
+  },
+  {
    "id": "M-DOCK-focus-subject",
    "task": "DOCK.T",
    "edits": [
