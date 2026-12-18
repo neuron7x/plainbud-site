@@ -562,3 +562,16 @@ def test_one_client_behind_trusted_proxy_is_refused_503_past_conn_per_client(srv
         for c in held:
             c.close()
     assert wait_for(lambda: _status(s.port, xff='198.51.100.7') == b'HTTP/1.0 200 OK'), 'лічильник не повернувся після обриву'
+
+
+def test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address(srv):
+    """Аудит 18.12: квота заявок діяла лише на /64 — одна /48 давала 65 536 ідентичностей × 5 заявок. Прийняті заявки з
+    IPv6 тепер списуються й з квоти /48; інша /48 — своя квота; IPv4 /24 мережевої квоти не має (мобільний CGNAT)."""
+    s = srv(TRUST_PROXY='1', RATE_ANY_10MIN='1000', RATE_LEAD_NET_10MIN='3', RATE_LEAD_NET_DAY='100')
+    for i in range(3):
+        assert _lead(s, f'k-net48-a{i:03d}', xff=f'2001:db8:aa:{i + 1:x}::1')[0] == 201
+    assert _lead(s, 'k-net48-a999', xff='2001:db8:aa:ff::1')[0] == 429          # 4-та /64 тієї ж /48
+    assert _lead(s, 'k-net48-b001', xff='2001:db8:bb:1::1')[0] == 201           # інша /48
+    for i in range(5):
+        assert _lead(s, f'k-net48-v4{i:03d}', xff=f'198.51.100.{i + 1}')[0] == 201
+    assert s.rows('SELECT count(*) FROM leads') == [(9,)]
