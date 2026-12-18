@@ -47,17 +47,33 @@ def _business_host(root):
     return m.group(1)
 
 
-def load(root):
-    """Перевірений origin (рядок без кінцевого /) або None. Будь-яке відхилення — MediaOriginError."""
+def _read(root):
     path = Path(root) / 'config/media.json'
     try:
-        data = json.loads(path.read_text(encoding='utf-8'))
+        return json.loads(path.read_text(encoding='utf-8'))
     except FileNotFoundError:
         return None                                         # немає файла — типове «зі свого сервера»: найсуворіший CSP
     except (OSError, ValueError) as exc:
         raise MediaOriginError(f'config/media.json не читається: {type(exc).__name__}') from exc
-    if not isinstance(data, dict) or set(data) - {'origin', '_doc'} or 'origin' not in data:
-        raise MediaOriginError('config/media.json: очікується {"origin": null | "https://…"}')
+
+
+def load(root):
+    """Перевірений origin (рядок без кінцевого /) або None. Будь-яке відхилення — MediaOriginError."""
+    return validate(root, _read(root))
+
+
+def validate(root, data):
+    """Те саме, що load, для вмісту config/media.json, ще не записаного на диск (tools/media_publish.py перевіряє до
+    вивантаження). «set» — хеш набору, опублікований у сховище (tools/media_publish.py); перевіряє його bases()."""
+    if data is None:
+        return None
+    if not isinstance(data, dict) or set(data) - {'origin', '_doc', 'set'} or 'origin' not in data:
+        raise MediaOriginError('config/media.json: очікується {"origin": null | "https://…", "set": "<16 hex>"}')
+    if data['origin'] is None and data.get('set') is not None:
+        raise MediaOriginError('set без origin — опубліковано куди?')
+    # Формат — якщо set є; відсутній set ловить bases() (збірка), а не load(): живий сервер (CSP) від нього не залежить.
+    if 'set' in data and data['set'] is not None and not (isinstance(data['set'], str) and re.fullmatch(r'[0-9a-f]{16}', data['set'])):
+        raise MediaOriginError('set: рівно 16 hex (хеш набору, який вивантажив і перевірив tools/media_publish.py)')
     origin = data['origin']
     if origin is None:
         return None
@@ -92,11 +108,18 @@ def set_hash(root):
 
 
 def bases(root):
-    """{'video': …, 'cine': …} для window.PBT, або None, коли origin не задано (сторінка — як була)."""
+    """{'video': …, 'cine': …} для window.PBT, або None, коли origin не задано (сторінка — як була).
+    Рецензія PR 299: сторінка просить v/<хеш поточного набору>; якщо кліпи змінились після публікації, у сховищі такого
+    префікса немає — 404 на всі відео. Тому опублікований хеш (set) мусить дорівнювати поточному, інакше збірка data.js
+    (make gate) червона, доки набір не перепубліковано tools/media_publish.py. Живий сервер (CSP) цього не перевіряє."""
     origin = load(root)
     if origin is None:
         return None
-    prefix = f'{origin}/v/{set_hash(root)}'
+    current, published = set_hash(root), (_read(root) or {}).get('set')
+    if published != current:
+        raise MediaOriginError(f'медіа змінено після публікації в сховище (опубліковано {published}, зараз {current}) — '
+                               'запустіть tools/media_publish.py')
+    prefix = f'{origin}/v/{current}'
     return {'video': f'{prefix}/video/', 'cine': f'{prefix}/cine/'}
 
 
