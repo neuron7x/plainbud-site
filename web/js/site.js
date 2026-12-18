@@ -135,6 +135,7 @@
   // Повернення до відео під'єднує його знову (постер видно весь цей час).
   const RELEASE_MS = 8000, releaseTimers = new WeakMap();
   function releaseVideo(v) {
+    const card = v.closest && v.closest('.job, .proof-card'); if (card) seenCards.delete(card);
     v.pause(); v.removeAttribute('src'); v.replaceChildren(); v.load();
     delete v.dataset.ready; delete v.dataset.rendition; delete v.dataset.clip;
   }
@@ -155,37 +156,35 @@
     nearCards.forEach(c => { if (!visibleCards.has(c) && (!best || (c.compareDocumentPosition(best) & Node.DOCUMENT_POSITION_FOLLOWING))) best = c; });
     return best; };
   const syncCards = card => new Set([card, ...visibleCards, ...nearCards]).forEach(syncCardVideo);
-  // Жорстка межа під'єднаних кліпів карток (рецензія PR 291, Д2): таймер RELEASE_MS кількість не обмежував — швидке
-  // гортання під'єднувало всі 11 (було й до наперед), а Safari падав від 8 (16.12). Понад межу — звільнити найдавніше
-  // потрібну картку, що не видима й не наступна. Видимі не звільняються ніколи (на широкому екрані їх може бути більше).
-  const MAX_CARD_CLIPS = 4, lastNeeded = new Map();
-  function capCardClips() {
-    const spare = [...lastNeeded.keys()].filter(c => !visibleCards.has(c) && prewarmCard() !== c && $('video', c)?.dataset.ready);
-    let attached = [...lastNeeded.keys()].filter(c => $('video', c)?.dataset.ready).length;
-    spare.sort((a, b) => lastNeeded.get(a) - lastNeeded.get(b));
-    for (const c of spare) {
-      if (attached <= MAX_CARD_CLIPS) break;
-      const v = $('video', c); clearTimeout(releaseTimers.get(v)); releaseVideo(v); attached--;
-    }
-  }
+  // Рецензія PR 291 (раунд 2): межа з витісненням робила повернення «холодним» (Н1) і смикала кліпи на межі 45 % (Н2).
+  // Замість неї: наперед під'єднана і так і не побачена картка, яку проскочили вгору, звільняється ОДРАЗУ — у базі такої
+  // картки під'єднаною не було взагалі. Побачені живуть за старими правилами (RELEASE_MS). Інваріант: у кожну мить
+  // під'єднано не більше однієї непобаченої картки → пік не більший за базовий + 1.
+  const seenCards = new WeakSet();
+  // Таймер звільнення картки стартує ОДИН раз, коли вона пішла з виду; повторна синхронізація (подія ближньої зони,
+  // повний вихід за край) його не продовжує — інакше картка жила на 0,15–0,45 с довше, ніж у базі, і пік рос на 1.
+  const releasePending = new WeakSet();
   function syncCardVideo(card) {
     const v = $('video', card); if (!v) return;
     if (visibleCards.has(card) && videoAllowed() && attachVideo(v, v.dataset.video)) {
-      clearTimeout(releaseTimers.get(v));
+      clearTimeout(releaseTimers.get(v)); releasePending.delete(v);
       if (!v.poster && v.dataset.poster && attrOk('poster', v.dataset.poster)) v.poster = v.dataset.poster;
       v.preload = 'auto';
-      lastNeeded.set(card, performance.now()); capCardClips();
+      seenCards.add(card);
       const p = v.play(); if (p && p.catch) p.catch(() => {});
     } else if (prewarmCard() === card && videoAllowed() && attachVideo(v, v.dataset.video)) {
-      clearTimeout(releaseTimers.get(v));
+      clearTimeout(releaseTimers.get(v)); releasePending.delete(v);
       v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр
-      lastNeeded.set(card, performance.now()); capCardClips();
       v.pause(); card.classList.remove('is-playing');
     } else {
       v.pause(); card.classList.remove('is-playing');
-      if (v.dataset.ready && !videoAllowed() && !visibleCards.has(card)) {
-        clearTimeout(releaseTimers.get(v)); releaseVideo(v);   // Д3: пауза/reduced — невидима не довантажує
-      } else if (v.dataset.ready) releaseLater(v, () => !visibleCards.has(card) && prewarmCard() !== card);
+      const passedUnseen = !seenCards.has(card) && card.getBoundingClientRect().top < 0;   // проскочили вгору, не побачивши
+      if (v.dataset.ready && !visibleCards.has(card) && (!videoAllowed() || passedUnseen)) {
+        clearTimeout(releaseTimers.get(v)); releasePending.delete(v); releaseVideo(v);   // Д3; непобачена — не тримати
+      } else if (v.dataset.ready && !releasePending.has(v)) {
+        releasePending.add(v);
+        releaseLater(v, () => { releasePending.delete(v); return !visibleCards.has(card) && prewarmCard() !== card; });
+      }
     }
   }
   mediaSync.add(() => new Set([...visibleCards, ...nearCards]).forEach(syncCardVideo));

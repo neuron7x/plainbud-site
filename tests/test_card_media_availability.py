@@ -48,12 +48,13 @@ const media = {
   setAttribute() {}, append(...nodes) {this.sources.push(...nodes);},
   play() {this.playCalls++; return Promise.resolve();}, pause() {this.pauseCalls++;}
 };
-const classes = new Set(), card = {classList: {add: v => classes.add(v), remove: v => classes.delete(v)}};
+const classes = new Set(), card = {classList: {add: v => classes.add(v), remove: v => classes.delete(v)},
+  getBoundingClientRect: () => ({top: 100})};          // картка нижче верхнього краю: не «проскочена»
 const playing = new Set(), visibleCards = new Set();
 let allowed = true, ahead = null;                       // ahead — картка, яку вантажать наперед (prewarmCard)
 const context = {D, V_BASE: 'media/video/', card, playing, visibleCards, attrOk,
   videoAllowed: () => allowed, $: () => media, prewarmCard: () => ahead,
-  lastNeeded: new Map(), capCardClips: () => {}, performance: {now: () => 0},   // межу кліпів перевіряє test_video_prewarm
+  seenCards: new WeakSet(), releasePending: new WeakSet(),   // стан зони й таймера перевіряє test_video_prewarm
   document: {createElement: tag => tag === 'video' ? {canPlayType: () => 'probably'} : {}}
 };
 context.setTimeout = () => 0; context.clearTimeout = () => {};   // звільнення через 8 с — тут не настає

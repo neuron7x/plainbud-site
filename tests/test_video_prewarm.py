@@ -75,21 +75,24 @@ ALL_CLIPS = "() => [...document.querySelectorAll('#jobs video, #reel video')].fi
 
 
 def _glide(pg, px_per_frame, until_y=None):
-    """Плавне гортання через rAF (як палець). Повертає порушення інваріанта меж під'єднаних кліпів на кожному кадрі:
-    під'єднано ≤ max(4, видимих ≥ 45 % + 1). Видимі грають і не звільняються (на телефоні «Доказів» видно до 4 разом).
-    IntersectionObserver за специфікацією повідомляє в НАСТУПНОМУ кадрі — тож «видимих» = максимум за цей і попередній
-    кадр (рівно один кадр запізнення, не більше)."""
+    """Плавне гортання через rAF (як палець). Повертає кадри, де під'єднано БІЛЬШЕ ОДНІЄЇ картки, яку ще не бачили
+    (≥ 45 %) з моменту під'єднання. У базі під'єднана картка завжди бачена, тож «≤ 1 непобачена» ⇔ пік ≤ базовий + 1.
+    IntersectionObserver повідомляє в наступному кадрі — видимість рахується з одним кадром запізнення."""
     return pg.evaluate("""([step, untilY]) => new Promise(res => {
         document.documentElement.style.scrollBehavior = 'auto';
-        const bad = []; let prevVis = 0; const target = untilY ?? (document.documentElement.scrollHeight - innerHeight);
+        const bad = [], seen = new WeakSet(); let prevVis = new Set();
+        const target = untilY ?? (document.documentElement.scrollHeight - innerHeight);
         const cards = [...document.querySelectorAll('#jobs .job, #reel .proof-card')].filter(c => c.querySelector('video'));
         const tick = () => {
-          let on = 0, vis = 0;
+          const vis = new Set(); let unseen = [];
           cards.forEach(c => { const v = c.querySelector('video'), r = c.getBoundingClientRect();
-            if (v.getAttribute('src') || v.querySelector('source')) on++;
-            const seen = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
-            if (r.height && seen / r.height >= .45) vis++; });
-          if (on > Math.max(4, Math.max(vis, prevVis) + 1)) bad.push([Math.round(scrollY), on, vis]);
+            const on = !!(v.getAttribute('src') || v.querySelector('source'));
+            const shown = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+            if (r.height && shown / r.height >= .45) vis.add(c);
+            if (!on) seen.delete(c);
+            if (on && (vis.has(c) || prevVis.has(c))) seen.add(c);
+            if (on && !seen.has(c)) unseen.push(v.dataset.video); });
+          if (unseen.length > 1) bad.push([Math.round(scrollY), unseen]);
           prevVis = vis;
           if (scrollY >= target - 1) return res(bad);
           scrollTo(0, Math.min(target, scrollY + step)); requestAnimationFrame(tick); };
@@ -108,12 +111,42 @@ def test_smooth_scroll_keeps_the_slot_for_the_next_card_not_the_one_leaving(page
     assert not cards[0]['on'], f'пройдена {cards[0]["id"]} тримає декодер: {cards}'
 
 
-@pytest.mark.parametrize('speed', [30, 60, 90, 150])
-def test_attached_clips_never_exceed_the_cap_at_any_scroll_speed(page_factory, speed):
-    """Д2 (і стара вада): швидке гортання під'єднувало всі 11 кліпів, Safari падав від 8 (16.12)."""
-    pg = page_factory(390, 844, mobile=True)
+@pytest.mark.parametrize('vw,vh,speed', [(390, 844, 20), (390, 844, 60), (390, 844, 150), (1440, 900, 60), (1440, 900, 150)])
+def test_at_most_one_unseen_card_clip_is_attached_at_any_speed(page_factory, vw, vh, speed):
+    """Рецензія PR 291: наперед не має додавати декодерів понад базу більше ніж на один (Safari падав, 16.12)."""
+    pg = page_factory(vw, vh, mobile=vw < 700)
     bad = _glide(pg, speed)
-    assert not bad, f'{speed} px/кадр: кадри (scrollY, під\'єднано, видимих) понад межу: {bad[:5]}'
+    assert not bad, f'{vw}×{vh}, {speed} px/кадр: кадри з > 1 непобаченим кліпом: {bad[:5]}'
+
+
+def test_returning_to_a_card_seen_seconds_ago_is_warm(page_factory):
+    """Н1 (раунд 2): межа з витісненням звільняла щойно бачену картку — повернення через кілька секунд було з постером.
+    Відтворення рецензента: від першої картки плавно (20 px/кадр) до четвертої на 25 % від верху."""
+    pg = page_factory(390, 844, mobile=True)
+    pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+    pg.evaluate("document.querySelector('#jobs .job').scrollIntoView({block: 'center'})")
+    pg.wait_for_function("() => { const v = document.querySelector('#jobs video'); return !v.paused && v.readyState >= 3 }", timeout=15000)
+    _glide(pg, 20, until_y=pg.evaluate("document.querySelectorAll('#jobs .job')[3].getBoundingClientRect().top + scrollY - innerHeight * 0.25"))
+    pg.wait_for_timeout(1500)                                              # < RELEASE_MS
+    on = pg.evaluate("(() => { const v = document.querySelector('#jobs video'); return !!(v.getAttribute('src') || v.querySelector('source')); })()")
+    assert on, 'щойно бачену картку звільнено до RELEASE_MS — повернення буде холодним'
+
+
+@pytest.mark.parametrize('vw,vh,section,offset,amp', [(1440, 900, '#jobs', 0, 200), (1440, 900, '#jobs', 300, 200),
+                                                      (390, 844, '#reel', 0, 150), (390, 844, '#reel', 300, 150)])
+def test_no_attach_release_churn_at_the_visibility_boundary(page_factory, vw, vh, section, offset, amp):
+    """Н2 (раунд 2): коливання ±amp навколо позиції від'єднувало й під'єднувало кліпи (на відхиленій версії: 18–39 разів
+    за 20 коливань — ці самі позиції)."""
+    pg = page_factory(vw, vh, mobile=vw < 700)
+    pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+    pg.evaluate(f"scrollTo(0, document.querySelector('{section}').getBoundingClientRect().top + scrollY + {offset})")
+    pg.wait_for_timeout(1200)
+    pg.evaluate("""() => { window.__churn = 0; document.querySelectorAll('#jobs video, #reel video')
+        .forEach(v => v.addEventListener('emptied', () => window.__churn++)); }""")
+    y = pg.evaluate("scrollY")
+    for k in range(20):
+        pg.evaluate(f"scrollTo(0, {y} + {amp if k % 2 else -amp})"); pg.wait_for_timeout(250)
+    assert pg.evaluate("window.__churn") == 0, f'кліпи звільнялись при коливанні: {pg.evaluate("window.__churn")}'
 
 
 def test_pausing_releases_the_prewarmed_clip_and_unpausing_restores_it(page_factory):
@@ -125,3 +158,33 @@ def test_pausing_releases_the_prewarmed_clip_and_unpausing_restores_it(page_fact
     assert not pg.evaluate(ATTACHED)[0]['on'], 'під паузою кліп наперед далі вантажиться'
     pg.locator('#motionToggle').click(); pg.wait_for_timeout(300)
     assert pg.evaluate(ATTACHED)[0]['on'], 'після зняття паузи наперед не відновлено'
+
+
+def test_release_timer_counts_from_leaving_view_not_from_the_last_sync(page_factory):
+    """Таймер звільнення стартує, коли картка пішла з виду (< 45 %), і не продовжується пізнішими подіями (повний вихід
+    за край, зміна ближньої зони). Інакше картка жила довше, ніж у базі, і пік під'єднаних зростав на 1."""
+    pg = page_factory(390, 844, mobile=True)
+    src = open('web/js/site.js', encoding='utf-8').read()
+    import re
+    release_ms = int(re.search(r'const RELEASE_MS = (\d+)', src).group(1))
+    pg.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+    first = "document.querySelector('#jobs .job')"
+    pg.evaluate(f"{first}.scrollIntoView({{block: 'center'}})")
+    pg.wait_for_function("() => { const v = document.querySelector('#jobs video'); return !v.paused && v.readyState >= 3 }", timeout=15000)
+    pg.evaluate(f"(() => {{ const r = {first}.getBoundingClientRect(); scrollBy(0, r.top + r.height * 0.7); }})()")   # 30 % видно
+    pg.wait_for_timeout(release_ms - 3000)
+    pg.evaluate(f"(() => {{ const r = {first}.getBoundingClientRect(); scrollBy(0, r.bottom + 50); }})()")   # повний вихід
+    pg.wait_for_timeout(3000 + 1500)                                       # від виходу з виду минуло RELEASE_MS + 1,5 с
+    on = pg.evaluate("(() => { const v = document.querySelector('#jobs video'); return !!(v.getAttribute('src') || v.querySelector('source')); })()")
+    assert not on, 'таймер звільнення продовжено пізнішою подією — картка живе довше за RELEASE_MS від виходу з виду'
+
+
+def test_a_prewarmed_card_jumped_over_unseen_is_released_at_once(page_factory):
+    """Стрибок через картку (посилання з меню, якір): наперед під'єднану і НЕ побачену картку тримати 8 с нема чого — у базі
+    вона не була б під'єднана взагалі. Звільняється одразу."""
+    pg = page_factory(390, 844, mobile=True)
+    _just_above_first_card(pg)
+    assert pg.evaluate(ATTACHED)[0]['on']                                   # передумова: наперед під'єднано
+    pg.evaluate("scrollTo(0, document.querySelector('#reel').getBoundingClientRect().top + scrollY)")   # стрибок униз
+    pg.wait_for_timeout(600)                                                 # ≪ RELEASE_MS
+    assert not pg.evaluate(ATTACHED)[0]['on'], 'проскочену непобаченою картку тримають — зайвий декодер на 8 с'

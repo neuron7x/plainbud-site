@@ -5123,28 +5123,13 @@
    "note": "Відео поза екраном знову накопичуються в пам’яті — на iPhone вони перестають вантажитися й відновлюватися."
   },
   {
-   "id": "M-VIDEO-no-clip-cap",
-   "task": "VIDEO-PREWARM",
-   "edits": [
-    {
-     "file": "web/js/site.js",
-     "find": "      if (attached <= MAX_CARD_CLIPS) break;",
-     "replace": "      break;"
-    }
-   ],
-   "oracle": [
-    "tests/test_video_prewarm.py::test_attached_clips_never_exceed_the_cap_at_any_scroll_speed"
-   ],
-   "note": "Д2: межі немає — швидке гортання під'єднує 11 кліпів, Safari падає від 8."
-  },
-  {
    "id": "M-VIDEO-pause-keeps-prewarm",
    "task": "VIDEO-PREWARM",
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "      if (v.dataset.ready && !videoAllowed() && !visibleCards.has(card)) {",
-     "replace": "      if (false) {"
+     "find": "      if (v.dataset.ready && !visibleCards.has(card) && (!videoAllowed() || passedUnseen)) {",
+     "replace": "      if (v.dataset.ready && !visibleCards.has(card) && passedUnseen) {"
     }
    ],
    "oracle": [
@@ -5218,14 +5203,59 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "      lastNeeded.set(card, performance.now()); capCardClips();\n      v.pause(); card.classList.remove('is-playing');",
-     "replace": "      lastNeeded.set(card, performance.now()); capCardClips();\n      v.play();"
+     "find": "      v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр\n      v.pause(); card.classList.remove('is-playing');",
+     "replace": "      v.preload = 'auto';\n      v.play();"
     }
    ],
    "oracle": [
     "tests/test_video_prewarm.py::test_the_next_card_is_attached_ahead_but_does_not_play"
    ],
    "note": "Картка під екраном грає наперед — зайвий декодер і рух, якого не видно."
+  },
+  {
+   "id": "M-VIDEO-seen-not-marked",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      seenCards.add(card);",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_returning_to_a_card_seen_seconds_ago_is_warm"
+   ],
+   "note": "Побачена картка вважається непобаченою і звільняється одразу — повернення холодне."
+  },
+  {
+   "id": "M-VIDEO-timer-extended",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      } else if (v.dataset.ready && !releasePending.has(v)) {",
+     "replace": "      } else if (v.dataset.ready) {"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_release_timer_counts_from_leaving_view_not_from_the_last_sync"
+   ],
+   "note": "Таймер звільнення продовжується пізнішими подіями — картка живе довше, ніж у базі, пік +1."
+  },
+  {
+   "id": "M-VIDEO-unseen-kept",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      const passedUnseen = !seenCards.has(card) && card.getBoundingClientRect().top < 0;",
+     "replace": "      const passedUnseen = false;"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_a_prewarmed_card_jumped_over_unseen_is_released_at_once"
+   ],
+   "note": "Проскочена стрибком непобачена картка тримається 8 с — декодер понад базу."
   },
   {
    "id": "M-WEB-01-hide-focused",
