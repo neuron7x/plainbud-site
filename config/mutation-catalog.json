@@ -5618,6 +5618,96 @@
    "note": "Змінні кадру знову пишуться на корінь #track — стиль усього піддерева перераховується щокадру (Ціна кадру, KINEMATICS.md)."
   },
   {
+   "id": "M-UI-entry-focus-lost",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    if (location.hash === '#zapyt') addEventListener('load', () => { if (document.activeElement === document.body) focusRequest(contact); }, { once: true });   // після прокрутки до якоря",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_from_a_region_page_and_the_shelter_page_the_request_opens_ready_for_the_number"
+   ],
+   "note": "Після входу з області/укриття фокус лишається вгорі, номер — за 2 екрани."
+  },
+  {
+   "id": "M-UI-karta-gold-focus",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/css/karta.css",
+     "find": ".kt-consent a:focus-visible{outline:2px solid var(--accent,#2F55D4);outline-offset:2px}",
+     "replace": ".kt-consent a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_keyboard_focus_on_the_light_map_panel_is_visible"
+   ],
+   "note": "Золотий фокус на світлій панелі — 1,42:1, клавіатурного фокуса не видно."
+  },
+  {
+   "id": "M-UI-legal-no-rhythm",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/css/pages.css",
+     "find": ".legal h2{font-size:clamp(22px,2.2vw,30px);line-height:1.2;margin:1.6em 0 .5em}",
+     "replace": ".legal h2{line-height:1.2}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_text_pages_have_rhythm_and_a_title_larger_than_their_sections"
+   ],
+   "note": "Текстові сторінки без ритму: h2 більший за h1, впритул до тексту."
+  },
+  {
+   "id": "M-UI-obl-not-prefilled",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  if ((D.regions || []).includes(obl) && !$('#place').value) $('#place').value = obl + ' область';",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_from_a_region_page_and_the_shelter_page_the_request_opens_ready_for_the_number"
+   ],
+   "note": "Область зі сторінки області не підставляється — клієнт пише її вручну."
+  },
+  {
+   "id": "M-UI-plain-dock-asym",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "  .dock--plain{padding-right:0;grid-template-columns:1fr 1fr}",
+     "replace": "  .dock--plain{padding-right:0}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_the_two_region_actions_are_a_symmetric_pair_without_clipping"
+   ],
+   "note": "Нижня панель області 0,8fr/1,2fr — пара дій різної ширини (рецензія #301)."
+  },
+  {
+   "id": "M-UI-tall-hero-on-slow-net",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G — постер",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_on_a_slow_mobile_network_the_tall_hero_video_is_not_downloaded"
+   ],
+   "note": "5 МБ відео першого екрана на 3G."
+  },
+  {
    "id": "M-UKRYTTIA-capacity-inflated",
    "task": "UKRYTTIA-2",
    "edits": [
@@ -5683,8 +5773,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "  // Вхід зі сторінки «Укриття» (/ukryttia/",
-     "replace": "  addEventListener('scroll', () => { const b = document.querySelector('.shelter__facts b'); if (b) b.textContent = '1000 кПа'; }, { once: true });\n  // Вхід зі сторінки «Укриття» (/ukryttia/"
+     "find": "  // Вхід з /ukryttia/ (?tema=ukryttia)",
+     "replace": "  addEventListener('scroll', () => { const b = document.querySelector('.shelter__facts b'); if (b) b.textContent = '1000 кПа'; }, { once: true });\n  // Вхід з /ukryttia/ (?tema=ukryttia)"
     }
    ],
    "oracle": [
@@ -5773,8 +5863,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "  // Вхід зі сторінки «Укриття» (/ukryttia/",
-     "replace": "  { const li = document.createElement('li'); li.textContent = '1000 кПа'; document.querySelector('.shelter__facts')?.append(li); }\n  // Вхід зі сторінки «Укриття» (/ukryttia/"
+     "find": "  // Вхід з /ukryttia/ (?tema=ukryttia)",
+     "replace": "  { const li = document.createElement('li'); li.textContent = '1000 кПа'; document.querySelector('.shelter__facts')?.append(li); }\n  // Вхід з /ukryttia/ (?tema=ukryttia)"
     }
    ],
    "oracle": [

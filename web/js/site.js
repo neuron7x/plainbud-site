@@ -80,9 +80,9 @@
   }
 
   /* ───── відео: джерела підставляються лише з JS, грають лише у кадрі ───── */
+  const slowNet = () => { const c = navigator.connection || {}; return !!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || ''); };
   function heroHD() {
-    const c = navigator.connection || {};
-    if (D.videoData || D.heroSD || c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '')) return false;   // однофайлова збірка несе лише 720
+    if (D.videoData || D.heroSD || slowNet()) return false;   // однофайлова збірка несе лише 720
     return innerWidth * (devicePixelRatio || 1) >= 1600;
   }
   /** @type {WeakMap<HTMLVideoElement, {position: number, seek: EventListener}>} */
@@ -106,6 +106,7 @@
     if (!tall && video.dataset.ready) return true;
     let n = tall && mobileLayout() && portraitMQ.matches ? name.replace('-wide', '-tall') : name;
     if (n === 'hero-wide' && !heroHD()) n = 'hero-wide-720';          // 1920 — лише коли екран його покаже й мережа витягне
+    if (n === 'hero-tall' && slowNet()) return !!video.dataset.ready;  // 5 МБ на 2G/3G — постер
     if (video.dataset.rendition === n) return true;
     // Бандл без нового формату лишає доступний кліп або постер.
     if (D.videoData && !D.videoData[n + '.mp4']) return !!video.dataset.ready;
@@ -1146,12 +1147,15 @@
   }
   $('#send').disabled = false;
   $('#sendQuick').disabled = false;
-  // Вхід зі сторінки «Укриття» (/ukryttia/ → /?tema=ukryttia#zapyt): тема заявки — з посилання; ручний текст не перетирається.
-  if (new URLSearchParams(location.search).get('tema') === 'ukryttia' && !subjectIsManual) {
-    beginRequest('other');
-    subject.value = 'Укриття ПМУ-10 на 10 осіб';
-    const url = new URL(location.href); url.searchParams.delete('tema');          // лише tema: інші параметри (utm) лишаються
-    history.replaceState(history.state, '', url.pathname + url.search + url.hash);   // перезавантаження не перетирає відновлену форму
+  // Вхід з /ukryttia/ (?tema=ukryttia) і зі сторінки області (?obl=Харківська): тема чи місце — з посилання, ручне не
+  // перетирається; одразу поле контакту (аудит 18.12: фокус лишався вгорі, контакт — за 2 екрани). Інші параметри (utm) лишаються.
+  const q = new URLSearchParams(location.search), obl = q.get('obl');
+  if (q.get('tema') === 'ukryttia' && !subjectIsManual) { beginRequest('other'); subject.value = 'Укриття ПМУ-10 на 10 осіб'; }
+  if ((D.regions || []).includes(obl) && !$('#place').value) $('#place').value = obl + ' область';
+  if (q.has('tema') || q.has('obl')) {
+    q.delete('tema'); q.delete('obl');
+    history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);   // перезавантаження не перетирає
+    if (location.hash === '#zapyt') addEventListener('load', () => { if (document.activeElement === document.body) focusRequest(contact); }, { once: true });   // після прокрутки до якоря
   }
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {
@@ -1226,7 +1230,7 @@
         setErr('subject', '');
       }
     }
-    focusRequest(subject);
+    focusRequest(b.dataset.subject && subject.value ? contact : subject);   // тема вже є — клавіатура одразу для номера (аудит 18.12)
   });
 
   function focusRequest(target) {

@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import urllib.parse
 
 ROOT = Path(__file__).resolve().parent.parent
 REGIONS = Path('data/regions.json')
@@ -62,7 +63,21 @@ def indexable(region):
     return bool(region.get('works'))
 
 
-def _head(title, description, url, loc, extra='', index=True):
+def _bar(business):
+    """Верхня смуга як на /ukryttia/: назва → головна, телефон завжди під рукою (аудит 18.12: сторінка області була без
+    шапки, підвалу й закріпленого дзвінка)."""
+    phone = business['contacts']['phone']
+    return (f'<header class="rp-bar"><a class="rp-bar__home" href="/">{escape(business["brand"]["name"])}</a>'
+            f'<a class="rp-bar__call" href="tel:{phone}">{escape(cb.shown_phone(phone))}</a></header>\n')
+
+
+def _dock(business, request):
+    """Нижня панель дзвінка на телефоні — та сама, що на головній (site.css .dock), без кнопки паузи руху."""
+    return (f'<nav class="dock dock--plain" aria-label="Швидкий зв’язок"><a class="dock__call" href="tel:'
+            f'{business["contacts"]["phone"]}">Подзвонити</a><a class="dock__go" href="{request}">Залишити заявку</a></nav>\n')
+
+
+def _head(title, description, url, loc, extra='', index=True, bar=''):
     seo = (cb.page_seo({'url': url}, loc) if url else '') + ('' if index else '<meta name="robots" content="noindex, follow">\n')
     return ('<!doctype html>\n<html lang="uk" data-theme="sky">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -70,10 +85,15 @@ def _head(title, description, url, loc, extra='', index=True):
             f'{seo}<meta name="theme-color" content="#040A16">\n'
             '<link rel="icon" href="/media/logo/favicon.png" type="image/png">\n'
             '<link rel="stylesheet" href="/css/fonts.css">\n<link rel="stylesheet" href="/css/site.css">\n'
-            f'{extra}</head>\n<body>\n<main class="sec on-light legal">\n  <div class="wrap">\n')
+            '<link rel="stylesheet" href="/css/pages.css">\n'
+            f'{extra}</head>\n<body>\n{bar}<main class="sec on-light legal">\n  <div class="wrap">\n')
 
 
 TAIL = '  </div>\n</main>\n</body>\n</html>\n'
+
+
+def _tail(dock=''):
+    return f'  </div>\n</main>\n{dock}</body>\n</html>\n'
 
 
 def page(region, data, business, catalog, regions):
@@ -96,15 +116,22 @@ def page(region, data, business, catalog, regions):
     materials = ', '.join(groups[:1] + [g[0].lower() + g[1:] for g in groups[1:]])
     works = ''.join(f'      <li>{escape(w)}</li>\n' for w in region.get('works', []))
     works = f'    <h2>Роботи в області</h2>\n    <ul>\n{works}    </ul>\n' if works else ''
-    cats = ''.join(f'      <li><strong>{escape(c["name"])}</strong> — {escape(c["lead"])}</li>\n' for c in catalog['cats'])
+    first = {}
+    for f in catalog['fleet']:
+        first.setdefault(f['cat'], f['img'])
+    request = f'/?obl={urllib.parse.quote(region["oblast"])}#zapyt'           # головна підставить область і поставить курсор у номер
+    cats = ''.join('      <li class="rp-cat">'
+                   + (f'<img src="/{escape(first[c["id"]])}" width="800" height="600" loading="lazy" decoding="async" alt="">'
+                      if c['id'] in first else '')
+                   + f'<h3>{escape(c["name"])}</h3><p>{escape(c["lead"])}</p></li>\n' for c in catalog['cats'])
     others = ' · '.join(f'<a href="/oblast/{r["slug"]}/">{escape(r["oblast"])}</a>' for r in regions if r is not region)
     body = (f'    <p class="eyebrow">ПЛЕЙНБУД · {escape(obl)} область</p>\n'
             f'    <h1>Оренда спецтехніки з оператором у {escape(loc_name)} області</h1>\n'
             f'    <p>Працюємо в {escape(loc_name)} області: подамо техніку з оператором на ваш об’єкт. '
             'Вартість — з ПДВ, погоджується під об’єкт.</p>\n'
-            f'    <p class="row"><a class="btn" href="tel:{phone}">Зателефонувати {escape(shown)}</a>'
-            f'<a class="btn btn--ghost" href="/#zapyt">Залишити заявку</a></p>\n'
-            f'{works}    <h2>Техніка</h2>\n    <ul>\n{cats}    </ul>\n'
+            f'    <p class="row"><a class="btn" href="tel:{phone}">Подзвонити</a>'
+            f'<a class="btn btn--ghost" href="{request}">Залишити заявку</a></p>\n'
+            f'{works}    <h2>Техніка</h2>\n    <ul class="rp-cats">\n{cats}    </ul>\n'
             f'    <h2>Матеріали</h2>\n    <p>{escape(materials)}. Доставку у ваш район '
             'уточнить менеджер.</p>\n'
             '    <h2>Укриття ПМУ-10</h2>\n    <p>Первинне укриття на 10 осіб: виготовляємо, доставляємо й монтуємо. '
@@ -112,7 +139,8 @@ def page(region, data, business, catalog, regions):
             f'    <h2>Інші області</h2>\n    <p>{others}</p>\n'
             f'    <p><small>{escape(business["legalName"])}, ЄДРПОУ {escape(business["edrpou"])}.</small></p>\n')
     title = f'Оренда спецтехніки — {obl} область | ПЛЕЙНБУД'
-    return _head(title, description, url, f'/oblast/{region["slug"]}/', extra, indexable(region)) + body + TAIL
+    return (_head(title, description, url, f'/oblast/{region["slug"]}/', extra, indexable(region), _bar(business)) + body
+            + _tail(_dock(business, request)))
 
 
 def hub(data, business, regions):
@@ -124,7 +152,7 @@ def hub(data, business, regions):
             '    <p class="row"><a class="btn" href="/">На головну</a><a class="btn btn--ghost" href="/#zapyt">'
             'Залишити заявку</a></p>\n')
     return _head('Області роботи — ПЛЕЙНБУД', 'Оренда спецтехніки з оператором, матеріали й укриття ПМУ-10: області '
-                 'України, де працює ПЛЕЙНБУД.', url, '/oblast/') + body + TAIL
+                 'України, де працює ПЛЕЙНБУД.', url, '/oblast/', bar=_bar(business)) + body + TAIL
 
 
 def build(root=ROOT):

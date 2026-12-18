@@ -259,8 +259,6 @@ body{margin:0;background:var(--sky-50);color:var(--ink);font:400 clamp(16px,1.05
 img,video,canvas,svg{display:block;max-width:100%}
 .job img,.unit img,.tile img,.reel img{height:auto}
 a{color:inherit;text-decoration:none}
-/* WCAG 1.4.1: посилання серед тексту (політика, сторінки областей) відрізняються не лише кольором — рецензія PR 296 */
-.legal p a:not(.btn),.legal li a{text-decoration:underline;text-underline-offset:.15em}
 h1,h2,h3,h4,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0}
 ul,ol{list-style:none}
 fieldset{border:0;min-width:0}
@@ -865,11 +863,13 @@ main section[id]{scroll-margin-top:88px}
 .dock{display:none}
 @media (max-width:699px) and (orientation:portrait) and (min-height:600px){
   body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
-  .dock{display:grid;grid-template-columns:1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:77;height:calc(60px + env(safe-area-inset-bottom));padding:0 60px env(safe-area-inset-bottom) 0;background:#0B1017;border-top:1px solid rgba(255,255,255,.14)}
+  .dock{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);position:fixed;left:0;right:0;bottom:0;z-index:77;height:calc(60px + env(safe-area-inset-bottom));padding:0 60px env(safe-area-inset-bottom) 0;background:#0B1017;border-top:1px solid rgba(255,255,255,.14)}
   .motion-toggle[hidden] ~ .dock{padding-right:0}
-  .dock a{display:flex;align-items:center;justify-content:center;gap:10px;font:700 13px/1 var(--f-b);letter-spacing:.1em;text-transform:uppercase}
+  .dock--plain{padding-right:0;grid-template-columns:1fr 1fr}
+  .dock a{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 8px;text-align:center;white-space:nowrap;font:700 13px/1 var(--f-b);letter-spacing:.04em;text-transform:uppercase}   /* 360 px: «Передзвоніть мені» в один рядок (аудит 18.12) */
   .dock__call{color:#FFFFFF}
-  .dock__call::before{content:"";width:9px;height:9px;background:#3DDC84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}
+  @media (max-width:370px){.dock a{gap:6px;padding:0 4px;font-size:12px;letter-spacing:.02em}}   /* 320–360: без обрізання */
+  .dock__call::before{content:"";flex:none;width:9px;height:9px;background:#3DDC84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}
   .dock__go{background:var(--gold);color:#0B1017}
   .dock a:focus-visible{outline:3px solid #FFFFFF;outline-offset:-4px}
   .dock a.dock__go:focus-visible{outline-color:#0B1017}
@@ -1799,3 +1799,4 @@ html:has(#passport[open]){overflow:hidden}
 .shelter__facts b{font:800 22px/1.2 var(--f-d);margin-right:8px}
 .shelter__price{margin:24px 0 0;font:400 18px/1.5 var(--f-b)}
 .shelter__cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.lead .num.num,.done a.num.num{font-size:inherit}.done a.num{text-decoration:underline;white-space:nowrap}
