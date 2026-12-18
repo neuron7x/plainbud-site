@@ -40,6 +40,7 @@ def test_the_committed_pages_equal_the_generator_output():
 
 
 def test_every_region_of_the_business_has_an_honest_page_with_the_phone():
+    assert (ROOT / 'data/regions.json').is_file(), 'немає переліку областей data/regions.json'
     business = json.loads((ROOT / 'config/business.json').read_text(encoding='utf-8'))
     data = json.loads((ROOT / 'data/regions.json').read_text(encoding='utf-8'))
     assert [r['oblast'] for r in data['regions']] == business['regions']
