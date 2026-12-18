@@ -4943,6 +4943,51 @@
    "note": "Секрет вебхука в журналі сервера — порушення AGENTS.md §1; канарка мусить почервоніти."
   },
   {
+   "id": "M-SEO-sitemap-home-only",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/contacts_build.py",
+     "find": "for loc in ['/'] + [loc for _, loc in PAGES])",
+     "replace": "for loc in ['/'])"
+    }
+   ],
+   "oracle": [
+    "tests/test_contacts_build.py::test_every_indexable_page_gets_its_own_canonical_and_is_in_the_sitemap"
+   ],
+   "note": "Sitemap знову лише з головною: товарні сторінки поза пошуком."
+  },
+  {
+   "id": "M-SEO-subpage-no-canonical",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/contacts_build.py",
+     "find": "    return '' if url is None else f'<link rel=\"canonical\" href=\"{url}{loc}\">",
+     "replace": "    return '' if True else f'<link rel=\"canonical\" href=\"{url}{loc}\">"
+    }
+   ],
+   "oracle": [
+    "tests/test_contacts_build.py::test_every_indexable_page_gets_its_own_canonical_and_is_in_the_sitemap"
+   ],
+   "note": "Інші сторінки без canonical і og:url."
+  },
+  {
+   "id": "M-SEO-subpage-slot-optional",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/contacts_build.py",
+     "find": "            print(f'contacts_build: слот SEO (<!-- seo:begin … seo:end -->) не знайдено в {rel}', file=sys.stderr)\n            return 1",
+     "replace": "            continue"
+    }
+   ],
+   "oracle": [
+    "tests/test_contacts_build.py::test_a_subpage_whose_seo_slot_was_removed_fails_closed"
+   ],
+   "note": "Сторінка без слота SEO мовчки пропускається."
+  },
+  {
    "id": "M-SERVER-client-abort-traceback",
    "task": "OPS-LOG",
    "edits": [
