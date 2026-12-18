@@ -196,3 +196,13 @@ def test_wrong_method_is_405_with_allow_not_501_or_html_404(srv, method, path, a
     if method != 'HEAD':
         assert json.loads(body) == {'ok': False, 'error': 'method'}
     assert fields.get('content-type', '').startswith('application/json')
+
+
+def test_an_encoded_leading_slash_cannot_route_media_around_the_media_branch(srv, media):
+    """Аудит 18.12: /%2Fmedia/x — після unquote «//media/x»; POSIX normpath зберігав провідний «//», гілка /media/ не
+    впізнавала шлях, а translate_path віддавав той самий файл: 200 і весь файл замість 206 — без квоти, дедлайну, Range."""
+    server = srv()
+    path, content = media
+    code, headers, actual = request(server, '/%2Fmedia/' + path[len('/media/'):], headers=[('Range', 'bytes=0-9')])
+    assert (code, actual) == (206, content[:10]), (code, len(actual))
+    assert headers['content-range'] == f'bytes 0-9/{len(content)}'

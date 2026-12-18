@@ -456,8 +456,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def url_path(self):
         """Нормалізований шлях запиту (як його бачить translate_path): /media/../js/x.js → /js/x.js. Гілки статики й кешу — лише за ним."""
+        # POSIX normpath зберігає провідний «//» (/%2Fmedia/x → //media/x), а translate_path його згортає і віддає той самий
+        # web/media/x — без квоти, дедлайну й Range медійної гілки (аудит 18.12). Тому провідні слеші згортаються тут так само.
         p = posixpath.normpath(urllib.parse.unquote((getattr(self, 'path', None) or '').split('?', 1)[0].split('#', 1)[0]))
-        return '/' if p in ('.', '//') else p
+        p = p.lstrip('/')
+        return '/' if p in ('', '.') else '/' + p
 
     def not_modified(self, mtime):
         """If-Modified-Since як ДАТА (RFC 9110 §13.1.3); нерозбірна — ігнорується."""
