@@ -80,9 +80,9 @@
   }
 
   /* ───── відео: джерела підставляються лише з JS, грають лише у кадрі ───── */
+  const slowNet = () => { const c = navigator.connection || {}; return !!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || ''); };
   function heroHD() {
-    const c = navigator.connection || {};
-    if (D.videoData || D.heroSD || c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '')) return false;   // однофайлова збірка несе лише 720
+    if (D.videoData || D.heroSD || slowNet()) return false;   // однофайлова збірка несе лише 720
     return innerWidth * (devicePixelRatio || 1) >= 1600;
   }
   /** @type {WeakMap<HTMLVideoElement, {position: number, seek: EventListener}>} */
@@ -106,6 +106,7 @@
     if (!tall && video.dataset.ready) return true;
     let n = tall && mobileLayout() && portraitMQ.matches ? name.replace('-wide', '-tall') : name;
     if (n === 'hero-wide' && !heroHD()) n = 'hero-wide-720';          // 1920 — лише коли екран його покаже й мережа витягне
+    if (/^hero-/.test(n) && slowNet()) return !!video.dataset.ready;   // 2G/3G — постер
     if (video.dataset.rendition === n) return true;
     // Бандл без нового формату лишає доступний кліп або постер.
     if (D.videoData && !D.videoData[n + '.mp4']) return !!video.dataset.ready;
@@ -1137,7 +1138,7 @@
     } finally { clearTimeout(deadline); btn.disabled = false; btn.textContent = label; }
   });
   if (offlineLead) {
-    $('#requestLeadDescription').textContent = 'Підготуйте текст заявки та повідомте деталі диспетчеру.';
+    $('#requestLeadText').textContent = 'Підготуйте текст заявки та повідомте деталі диспетчеру.';
     $('#requestDeliveryNote').textContent = 'Автономна версія готує текст заявки на вашому пристрої.';
     $('#send').textContent = 'Підготувати заявку';
     $('#fallbackStatus').textContent = 'Заявку не надіслано';
@@ -1146,12 +1147,16 @@
   }
   $('#send').disabled = false;
   $('#sendQuick').disabled = false;
-  // Вхід зі сторінки «Укриття» (/ukryttia/ → /?tema=ukryttia#zapyt): тема заявки — з посилання; ручний текст не перетирається.
-  if (new URLSearchParams(location.search).get('tema') === 'ukryttia' && !subjectIsManual) {
-    beginRequest('other');
-    subject.value = 'Укриття ПМУ-10 на 10 осіб';
-    const url = new URL(location.href); url.searchParams.delete('tema');          // лише tema: інші параметри (utm) лишаються
-    history.replaceState(history.state, '', url.pathname + url.search + url.hash);   // перезавантаження не перетирає відновлену форму
+  // Вхід з /ukryttia/ (?tema=ukryttia) і з області (?obl=…): тема/місце з посилання, далі — поле контакту
+  const q = new URLSearchParams(location.search), obl = q.get('obl');
+  if (q.get('tema') === 'ukryttia' && !subjectIsManual) { beginRequest('other'); subject.value = 'Укриття ПМУ-10 на 10 осіб'; }
+  if ((D.regions || []).includes(obl) && !$('#place').value) $('#place').value = obl + ' область';
+  if (q.has('tema') || q.has('obl')) {
+    q.delete('tema'); q.delete('obl');
+    history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);
+    if (location.hash === '#zapyt') { let touched = false;   // гортає до load — не смикати
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { touched = true; }, { once: true, passive: true });
+      addEventListener('load', () => { if (!touched && document.activeElement === document.body) focusRequest(contact); }, { once: true }); }
   }
   $('#formUnavailable').hidden = true;
   $('#fbCopy').addEventListener('click', async () => {
@@ -1226,7 +1231,7 @@
         setErr('subject', '');
       }
     }
-    focusRequest(subject);
+    focusRequest(b.dataset.subject && subject.value ? contact : subject);
   });
 
   function focusRequest(target) {

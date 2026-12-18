@@ -36,7 +36,7 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
 })(document.documentElement)
 </script>
 <link rel="stylesheet" href="css/fonts.css?v=43301bfc5464">
-<link rel="stylesheet" href="css/site.css?v=6b5943400e7f">
+<link rel="stylesheet" href="css/site.css?v=af255aad3fea">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LocalBusiness","name":"ПЛЕЙНБУД","alternateName":"PLAINBUD","telephone":["+380675550317"],"email":"plainbud@gmail.com","identifier":{"@type":"PropertyValue","propertyID":"ЄДРПОУ","value":"45318076"},"address":{"@type":"PostalAddress","streetAddress":"вул. Небесної сотні, буд. 69 Б","addressLocality":"Полтава","postalCode":"36022","addressCountry":"UA","addressRegion":"Полтавська область"},"areaServed":["Полтавська область","Черкаська область","Дніпропетровська область","Харківська область","Київська область","Кіровоградська область"],"makesOffer":{"@type":"Offer","itemOffered":{"@type":"Service","name":"Оренда спецтехніки з оператором"}},"legalName":"ТОВ «ПЛЕЙНБУД»","sameAs":["https://www.instagram.com/plainbud.ua/"]}
 </script>
@@ -263,7 +263,7 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
   <div class="wrap">
     <div class="sec-head rv">
       <p class="eyebrow">Заявка</p><h2>Викликати <span>техніку</span></h2>
-      <p class="lead" id="requestLeadDescription">Зазначте завдання, місце й бажану дату. Наявність техніки й ціну уточнюємо за запитом. Зв’язатися можна також телефоном або поштою.</p>
+      <p class="lead" id="requestLeadDescription"><span id="requestLeadText">Зазначте завдання, місце й бажану дату. Наявність техніки й ціну уточнюємо за запитом. Зв’язатися можна також телефоном або поштою.</span> Виконавець — <span data-legal>ТОВ «ПЛЕЙНБУД»</span>, <span class="num" data-edrpou>ЄДРПОУ 45318076</span>.</p>
     </div>
     <ol class="request-steps" aria-label="Як замовити техніку">
       <li><span class="num">01</span><h3>Розкажіть про об’єкт</h3><p>Завдання, адреса, бажана дата. Можна обрати машину в каталозі або описати потрібну роботу.</p></li>
@@ -319,7 +319,7 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
           <p class="content-fallback" id="formUnavailable">Надсилання форми тимчасово недоступне. <a href="tel:+380675550317" data-phone-action>Зателефонуйте диспетчеру.</a></p>
           <div class="form__foot"><button class="btn" type="submit" id="send" disabled>Надіслати заявку</button><small><a href="privacy/">Дані — лише для відповіді на заявку</a></small></div>
         </form>
-        <div class="done" id="done" tabindex="-1" role="status"><svg class="check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33"/><path d="M22 37 L32 47 L51 27"/></svg><p class="eyebrow">Прийнято</p><h3>Заявку записано</h3><p class="ref" id="ref">№ 000000</p><p>Передзвонимо після опрацювання заявки. Якщо терміново — зателефонуйте диспетчеру за номерами в розділі зв’язку.</p><p><button class="btn btn--sm" type="button" id="again">Ще одна заявка</button></p></div>
+        <div class="done" id="done" tabindex="-1" role="status"><svg class="check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33"/><path d="M22 37 L32 47 L51 27"/></svg><p class="eyebrow">Прийнято</p><h3>Заявку записано</h3><p class="ref" id="ref">№ 000000</p><p>Передзвонимо після опрацювання заявки. Якщо терміново — <a class="num" href="tel:+380675550317" data-phone>067 555 03 17</a>.</p><p><button class="btn btn--sm" type="button" id="again">Ще одна заявка</button></p></div>
         <div class="fallback" id="fallback" tabindex="-1" role="status"><p class="eyebrow" id="fallbackStatus">Підтвердження не отримано</p><h3 id="fallbackTitle">Повторіть заявку або зателефонуйте</h3><p id="fallbackDetail">Зв’язок міг обірватися після запису заявки. Повторне надсилання тих самих даних не створить дубліката.</p><pre id="fbText"></pre><p class="row"><button class="btn btn--sm" type="button" id="fbRetry">Повернутися до заявки</button><button class="btn btn--ghost btn--sm" type="button" id="fbCopy">Скопіювати текст</button><a class="btn btn--ghost btn--sm on-light" href="tel:+380675550317" data-phone>067 555 03 17</a></p></div>
       </div>
     </div>
@@ -368,6 +368,6 @@ d.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]'
 <script src="js/dom.js?v=43dcdd544fee"></script>
 <script src="js/physics.js?v=5b552e127316"></script>
 <script src="js/clock.js?v=7c292e66e170"></script>
-<script src="js/site.js?v=ffe91d31136e"></script>
+<script src="js/site.js?v=682ed13955aa"></script>
 </body>
 </html>

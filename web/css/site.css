@@ -1799,3 +1799,4 @@ html:has(#passport[open]){overflow:hidden}
 .shelter__facts b{font:800 22px/1.2 var(--f-d);margin-right:8px}
 .shelter__price{margin:24px 0 0;font:400 18px/1.5 var(--f-b)}
 .shelter__cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.lead .num.num,.done a.num.num{font-size:inherit}.done a.num{text-decoration:underline;white-space:nowrap}

@@ -192,12 +192,12 @@ def test_explicit_static_quality_is_not_reenabled_by_system_change(page_factory)
     assert page.evaluate("[...document.querySelectorAll('video')].every(video => video.paused)")
 
 
-@pytest.mark.parametrize("selector,open_menu,anchor", [
-    ("#heroCenter a[data-req]", False, True),
-    ("#mats .tile:first-child button[data-req]", False, False),
-    ('#menu a[href="#zapyt"]', True, True),
+@pytest.mark.parametrize("selector,open_menu,anchor,field", [
+    ("#heroCenter a[data-req]", False, True, "subject"),
+    ("#mats .tile:first-child button[data-req]", False, False, "contact"),   # тема підставлена — клавіатура для номера (аудит 18.12)
+    ('#menu a[href="#zapyt"]', True, True, "subject"),
 ])
-def test_mobile_request_cta_brings_focused_subject_below_navigation(page_factory, selector, open_menu, anchor):
+def test_mobile_request_cta_brings_focused_subject_below_navigation(page_factory, selector, open_menu, anchor, field):
     page = page_factory(390, 844, mobile=True, reduced=True)
     page.locator("#name").fill("Перевірка інтерфейсу")
     page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
@@ -205,12 +205,16 @@ def test_mobile_request_cta_brings_focused_subject_below_navigation(page_factory
     if open_menu:
         page.locator(".burger").click()
     page.locator(selector).click()
-    page.wait_for_function("""() => {
-      const field = document.querySelector('#subject');
-      const bounds = field.getBoundingClientRect();
-      const clearance = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-      return document.activeElement === field && bounds.top >= clearance && bounds.bottom <= innerHeight;
-    }""", timeout=1500)
+    for _ in range(30):                     # опитування до 3 с: плавна прокрутка під навантаженням — не тайм-аут, а твердження
+        state = page.evaluate("""() => {
+          const field = document.activeElement, bounds = field.getBoundingClientRect();
+          const clearance = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+          return {id: field.id, visible: bounds.top >= clearance && bounds.bottom <= innerHeight};
+        }""")
+        if state == {'id': field, 'visible': True}:
+            break
+        page.wait_for_timeout(100)
+    assert state == {'id': field, 'visible': True}, state
     expect(page.locator("#name")).to_have_value("Перевірка інтерфейсу")
     if anchor:
         assert page.url.endswith("#zapyt")

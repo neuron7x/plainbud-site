@@ -5753,6 +5753,126 @@
    "note": "Змінні кадру знову пишуться на корінь #track — стиль усього піддерева перераховується щокадру (Ціна кадру, KINEMATICS.md)."
   },
   {
+   "id": "M-UI-bundle-drops-requisites",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    $('#requestLeadText').textContent =",
+     "replace": "    $('#requestLeadDescription').textContent ="
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_the_offline_single_file_version_keeps_the_requisites_next_to_the_form"
+   ],
+   "note": "Автономна збірка стирає реквізити біля форми."
+  },
+  {
+   "id": "M-UI-entry-focus-lost",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      addEventListener('load', () => { if (!touched && document.activeElement === document.body) focusRequest(contact); }, { once: true }); }",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_from_a_region_page_and_the_shelter_page_the_request_opens_ready_for_the_number"
+   ],
+   "note": "Після входу з області/укриття фокус лишається вгорі, номер — за 2 екрани."
+  },
+  {
+   "id": "M-UI-focus-ignores-scroll",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "if (!touched && document.activeElement === document.body) focusRequest(contact);",
+     "replace": "if (document.activeElement === document.body) focusRequest(contact);"
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_a_visitor_who_scrolls_before_the_page_finishes_loading_is_not_pulled_back_to_the_form"
+   ],
+   "note": "Людину, що вже гортає на 3G, після load смикає назад до форми."
+  },
+  {
+   "id": "M-UI-obl-no-whitelist",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  if ((D.regions || []).includes(obl) && !$('#place').value)",
+     "replace": "  if (obl && !$('#place').value)"
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_an_unknown_region_in_the_link_fills_nothing_and_other_parameters_survive"
+   ],
+   "note": "Довільний ?obl= потрапляє в поле місця (обхід maxlength, сміття в заявці)."
+  },
+  {
+   "id": "M-UI-obl-not-prefilled",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  if ((D.regions || []).includes(obl) && !$('#place').value) $('#place').value = obl + ' область';",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_from_a_region_page_and_the_shelter_page_the_request_opens_ready_for_the_number"
+   ],
+   "note": "Область зі сторінки області не підставляється — клієнт пише її вручну."
+  },
+  {
+   "id": "M-UI-tall-hero-on-slow-net",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    if (/^hero-/.test(n) && slowNet()) return !!video.dataset.ready;   // 2G/3G — постер",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_on_a_slow_network_no_first_screen_video_is_downloaded_and_on_a_fast_one_it_is"
+   ],
+   "note": "5 МБ відео першого екрана на 3G."
+  },
+  {
+   "id": "M-UI-touch-not-counted",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "['wheel', 'touchstart', 'keydown', 'pointerdown']",
+     "replace": "['wheel', 'keydown']"
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_a_visitor_who_scrolls_before_the_page_finishes_loading_is_not_pulled_back_to_the_form"
+   ],
+   "note": "Дотик пальцем до load не рахується — людину на телефоні смикає до форми."
+  },
+  {
+   "id": "M-UI-wide-hero-on-slow-net",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    if (/^hero-/.test(n) && slowNet())",
+     "replace": "    if (n === 'hero-tall' && slowNet())"
+    }
+   ],
+   "oracle": [
+    "tests/test_conversion_path_1218.py::test_on_a_slow_network_no_first_screen_video_is_downloaded_and_on_a_fast_one_it_is"
+   ],
+   "note": "Широке відео першого екрана (3,8 МБ) вантажиться на 3G."
+  },
+  {
    "id": "M-UKRYTTIA-capacity-inflated",
    "task": "UKRYTTIA-2",
    "edits": [
@@ -5818,8 +5938,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "  // Вхід зі сторінки «Укриття» (/ukryttia/",
-     "replace": "  addEventListener('scroll', () => { const b = document.querySelector('.shelter__facts b'); if (b) b.textContent = '1000 кПа'; }, { once: true });\n  // Вхід зі сторінки «Укриття» (/ukryttia/"
+     "find": "  // Вхід з /ukryttia/ (?tema=ukryttia)",
+     "replace": "  addEventListener('scroll', () => { const b = document.querySelector('.shelter__facts b'); if (b) b.textContent = '1000 кПа'; }, { once: true });\n  // Вхід з /ukryttia/ (?tema=ukryttia)"
     }
    ],
    "oracle": [
@@ -5908,8 +6028,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "  // Вхід зі сторінки «Укриття» (/ukryttia/",
-     "replace": "  { const li = document.createElement('li'); li.textContent = '1000 кПа'; document.querySelector('.shelter__facts')?.append(li); }\n  // Вхід зі сторінки «Укриття» (/ukryttia/"
+     "find": "  // Вхід з /ukryttia/ (?tema=ukryttia)",
+     "replace": "  { const li = document.createElement('li'); li.textContent = '1000 кПа'; document.querySelector('.shelter__facts')?.append(li); }\n  // Вхід з /ukryttia/ (?tema=ukryttia)"
     }
    ],
    "oracle": [

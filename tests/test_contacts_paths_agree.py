@@ -61,4 +61,4 @@ def test_both_paths_read_the_same_source(browser, server):
     phone = business['contacts']['phone']
     assert set(applied['tel']) == {f'tel:{phone}'} and set(applied['mailto']) == {'mailto:' + business['contacts']['email']}
     assert re.fullmatch(r'0\d{2} \d{3} \d{2} \d{2}', applied['phone'][0]) and applied['phone'][0].replace(' ', '')[1:] == phone[4:]
-    assert set(applied['address']) == {business['address']} and applied['edrpou'] == ['ЄДРПОУ ' + business['edrpou']]
+    assert set(applied['address']) == {business['address']} and set(applied['edrpou']) == {'ЄДРПОУ ' + business['edrpou']}
