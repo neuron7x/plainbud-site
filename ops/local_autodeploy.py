@@ -55,6 +55,15 @@ REQUIRED = frozenset({
     'Independent visual proofs → 2 themes × 6 viewports → SHA-256',
 })
 OK = {'success', 'skipped', 'neutral'}
+# Перевірки ЖИВОГО сайту за розкладом (не коду): GitHub чіпляє їхній run до HEAD main. Сайт лежить → червоний probe на SHA
+# виправлення → ворота «red» → виправлення ніколи не викотиться, сайт лежить далі (аудит 18.12). Стан коду вони не описують.
+MONITORS = frozenset({'Public /api/health and home page answer'})
+# Зелене зараховується лише від GitHub Actions: check-run з тим самим ім'ям може створити будь-який GitHub App із checks:write
+# на цьому репо (аудит 18.12). Червоне — від будь-кого (fail-closed: підроблена відмова лише зупиняє викатку, не пропускає код).
+ACTIONS_APP = 'github-actions'
+# Походження SHA: кожен коміт main, що викочується, — злиття, створене самим GitHub (committer web-flow, підпис GitHub valid;
+# 25/25 комітів main першого батька на 18.12). Прямий push повз PR (викрадений токен, обхід ruleset) такого підпису не має.
+PROVENANCE = 'GitHub merge provenance (committer web-flow, signature valid)'
 HEALTH_WAIT_S = 45
 # Ops-аудит 18.12: збої, що досі давали код 0 щотакту (протухлий токен gh, мережа) і «pending» без кінця (ім'я
 # обов'язкової перевірки змінилось, а REQUIRED береться з живої, старої копії) — тепер, якщо тривають, код 1
@@ -97,20 +106,85 @@ def run(cmd, cwd=None, timeout=120):
 
 
 def gate(runs):
-    """check-runs → 'green' | 'pending' | 'red'. Немає якоїсь обов'язкової за іменем — 'pending' (CI ще не дійшов)."""
+    """check-runs → 'green' | 'pending' | 'red'. Немає якоїсь обов'язкової за іменем — 'pending' (CI ще не дійшов).
+    Проби живого сайту (MONITORS) не рахуються: вони про сайт, що працює зараз, а не про цей SHA."""
+    runs = [r for r in runs if r.get('name') not in MONITORS]
     if any(r.get('status') != 'completed' for r in runs):
         return 'pending'
     if not all(r.get('conclusion') in OK for r in runs):
         return 'red'
-    return 'green' if REQUIRED <= {r.get('name') for r in runs} else 'pending'
+    return 'green' if REQUIRED <= {r.get('name') for r in runs if r.get('app') == ACTIONS_APP} else 'pending'
 
 
 def check_runs(sha):
-    out = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',
-               '--jq', '[.check_runs[]|{status, conclusion, name}]'], timeout=60)
+    """check-runs SHA (з застосунком-автором) + перевірка походження самого SHA як ще один run: не злиття GitHub → 'failure'."""
+    # Усі сторінки: проба живого сайту додає ~4 runs/год до HEAD main — за ~21 год без викатки обов'язкові перевірки
+    # випадали з першої сотні, ворота назавжди «pending» (рецензія PR 295). Один об'єкт JSON на рядок.
+    out = run(['gh', 'api', '--paginate', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',
+               '--jq', '.check_runs[]|{status, conclusion, name, app: .app.slug}'], timeout=60)
     if out.returncode:
         raise RuntimeError(f'gh api: {out.stderr.strip()[:200]}')
-    return json.loads(out.stdout)
+    meta = run(['gh', 'api', f'repos/{REPO}/commits/{sha}', '--jq',
+                '[.sha, (.committer.login // ""), (.commit.verification.verified|tostring), (.commit.verification.reason // "")]'
+                ' | @tsv'], timeout=60)
+    if meta.returncode:
+        raise RuntimeError(f'gh api: {meta.stderr.strip()[:200]}')
+    got = meta.stdout.strip().split('\t')
+    signed = len(got) == 4 and got[0] == sha and got[1:] == ['web-flow', 'true', 'valid']
+    # web-flow підписує й коміти з вебредактора, Contents API, createCommitOnBranch (рецензія PR 295, раунд 3) — тож
+    # ще й PR у main, чий merge_commit_sha — саме цей SHA: ознака злиття PR, а не будь-якого коміту від імені GitHub.
+    pulls = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/pulls', '--jq',
+                 '.[] | {merge_commit_sha, merged_at, base: .base.ref}'], timeout=60)
+    if pulls.returncode:
+        raise RuntimeError(f'gh api: {pulls.stderr.strip()[:200]}')
+    merged_by_github = signed and _is_pr_merge(sha, pulls.stdout)
+    return [json.loads(line) for line in out.stdout.splitlines() if line.strip()] + [{'status': 'completed', 'conclusion': 'success' if merged_by_github else 'failure',
+                                      'name': PROVENANCE, 'app': 'local'}]
+
+
+def _is_pr_merge(sha, lines):
+    """Рядки gh (один PR на рядок) містять PR у main, злитий саме цим SHA. Предикат — у Python, щоб кожна його умова
+    була під тестом (рецензія PR 295, раунд 4: фільтр jq тести не виконували)."""
+    for line in lines.splitlines():
+        try:
+            pr = json.loads(line)
+        except ValueError:
+            return False                                     # нерозбірна відповідь — не доказ
+        if (isinstance(pr, dict) and pr.get('merge_commit_sha') == sha and pr.get('merged_at')
+                and pr.get('base') == 'main'):
+            return True
+    return False
+
+
+def _provenance_failed(runs):
+    return any(r.get('name') == PROVENANCE and r.get('app') == 'local' and r.get('conclusion') not in OK for r in runs)
+
+
+PROVEN_KEEP = 2000                                            # доведені SHA — незмінний факт; останні 2000 (~2 місяці злиттів)
+
+
+def _unproven(checkout, state, frm, target, runs_of, dry_run=False):
+    """Перший коміт першого батька з frm..target, крім самої цілі (її перевіряє виклик), який не є злиттям PR від GitHub;
+    None — усі є. Лише верхівки мало: прямий push C під чесним злиттям M їхав би разом з M (рецензія PR 295, раунд 2).
+    Доведені SHA кешуються в state/proven: після довгої перерви такт не перевіряє ті самі сотні комітів щоразу, а
+    перерваний за тайм-аутом такт не втрачає зробленого (рецензія PR 295, раунд 3)."""
+    out = run(['git', 'rev-list', '--first-parent', f'{frm}..{target}'], cwd=checkout)
+    if out.returncode:
+        return target                                        # діапазон не порахувати — не викочувати (fail-closed)
+    cache = Path(state) / 'proven'
+    known = set(cache.read_text(encoding='utf-8').split()) if cache.exists() else set()
+    for sha in reversed(out.stdout.split()):                 # від найстаршого: кеш росте в порядку історії
+        if sha == target or sha in known:
+            continue
+        if _provenance_failed(runs_of(sha)):
+            return sha
+        if not dry_run:
+            with open(cache, 'a', encoding='utf-8') as f:
+                f.write(sha + '\n')
+            known.add(sha)
+    if not dry_run and len(known) > 2 * PROVEN_KEEP:
+        _write_atomic(cache, '\n'.join(cache.read_text(encoding='utf-8').split()[-PROVEN_KEEP:]) + '\n')
+    return None
 
 
 def verify(checkout):
@@ -304,11 +378,14 @@ def _adopt(checkout, state, head, current, runs_of, activate_fn, now, dry_run):
         return _not_verified(state, head, current, 'цей SHA уже відкочено', dry_run)
     if _read(state / 'adopted') == head:
         return _not_verified(state, head, current, 'прийняття цього SHA вже пробували', dry_run)
-    verdict = gate(runs_of(head))
+    runs = runs_of(head)
+    verdict = gate(runs)
     if verdict == 'pending':
         return _pending(state, head, now, dry_run)
     if verdict != 'green':
         return _not_verified(state, head, current, 'CI HEAD червоний', dry_run)
+    if _provenance_failed(runs) or _unproven(checkout, state, current, head, runs_of, dry_run):
+        return _not_verified(state, head, current, 'коміт не від злиття GitHub', dry_run)
     if dry_run:
         return 0, {'event': 'would_adopt', 'head': head, 'current': current}
     _write_atomic(state / 'adopted', head + '\n')            # до активації: збій запису → жодного перезапуску
@@ -365,15 +442,25 @@ def step(checkout, state, dry_run=False, runs_of=check_runs, activate_fn=activat
     failed = state / 'failed'
     if failed.exists() and failed.read_text().strip() == target:
         return 0, None                                       # уже відкочений SHA не повторюємо, доки main не зрушить
-    verdict = gate(runs_of(target))
+    runs = runs_of(target)
+    verdict = gate(runs)
     if verdict == 'pending':
         return _pending(state, target, now, dry_run)
     (state / 'pending').unlink(missing_ok=True)
     last = (state / 'blocked').read_text().strip() if (state / 'blocked').exists() else ''
-    if verdict == 'red':
+    if last == target and verdict == 'red':
+        return 0, None                                       # про той самий червоний SHA — один запис, не щотакту
+    # Діапазон рахується лише для зеленої цілі: червону й так не викочуємо (і не витрачаємо 2N запитів щотакту).
+    bad = target if _provenance_failed(runs) else None if verdict == 'red' else \
+        _unproven(checkout, state, head, target, runs_of, dry_run)
+    if verdict == 'red' or bad:
         if last == target:
-            return 0, None                                   # про той самий червоний SHA — один запис, не щотакту
-        (state / 'blocked').write_text(target + '\n')
+            return 0, None                                   # уже заблоковано й повідомлено
+        if not dry_run:                                      # dry-run не з'їдає тривогу справжнього такту (рецензія PR 295)
+            (state / 'blocked').write_text(target + '\n')
+        if bad:
+            # у main є коміт, якого не створило злиття GitHub — інцидент безпеки, а не червоний CI: юніт failed → тривога
+            return 1, {'event': 'provenance_failed', 'to': target, 'from': head, 'commit': bad}
         return 0, {'event': 'blocked_red_ci', 'to': target, 'from': head}
     if dry_run:
         return 0, {'event': 'would_deploy', 'to': target, 'from': head}
