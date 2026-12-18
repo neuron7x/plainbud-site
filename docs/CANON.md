@@ -88,7 +88,7 @@
 
 ## Розділ V. Гейти
 
-1. **Локальний гейт** — `make gate`: `js` → `sky` → `crane` → `data` → `contacts` → `assets` → `fallback` → `test` → `bundle` → `media-audit`, після чого дерево мусить бути чистим.
+1. **Локальний гейт** — `make gate`: `js` → `sky` → `crane` → `data` → `contacts` → `assets` → `regions` → `fallback` → `test` → `bundle` → `media-audit`, після чого дерево мусить бути чистим.
 2. **Незалежний CI** — тринадцять робочих процесів у `.github/workflows/`: якість PR (`pr-quality.yml`), транспорт
    (`runtime-hardening.yml`), 30-хвилинний прогін (`runtime-soak.yml`), вразливості (`security-assurance.yml`), візуальні докази
    (`visual-evidence.yml`), відповідність медіа (`artifact-fit-trial.yml`), закриття доказів (`evidence-closure.yml`),
