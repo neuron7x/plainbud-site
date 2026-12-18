@@ -1,0 +1,4 @@
+{
+ "_doc": "Звідки сторінка бере кліпи: null — свій сервер; \"https://media.<домен>\" — сховище (Cloudflare R2) на піддомені власного домену. Перевірки — server/media_origin.py.",
+ "origin": null
+}

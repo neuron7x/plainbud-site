@@ -2670,6 +2670,21 @@
    "note": "Видалення за голим 2xx без квитанції CRM — хибний шлях або падіння CRM до commit губить заявку (рецензія PR 284, H1) Надгробок нейтралізовано: вбиває саме I1 моделі, не NOT NULL (рецензія PR 284, L1)."
   },
   {
+   "id": "M-MEDIA-broken-silent",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    except (OSError, ValueError) as exc:\n        raise MediaOriginError(f'config/media.json не читається",
+     "replace": "    except (OSError, ValueError) as exc:\n        return None\n        raise MediaOriginError(f'config/media.json не читається"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_missing_config_is_the_strict_default_but_a_broken_one_is_refused"
+   ],
+   "note": "Зламаний config/media.json мовчки ігнорується — власник думає, що R2 увімкнено."
+  },
+  {
    "id": "M-MEDIA-cine-ignores-power",
    "task": "MEDIA-444",
    "edits": [
@@ -2683,6 +2698,51 @@
     "tests/test_cine.py::test_phone_without_power_efficient_vp9_444_gets_hardware_h264"
    ],
    "note": "Вибір джерела ігнорує powerEfficient: телефон знову декодує VP9 4:4:4 програмно."
+  },
+  {
+   "id": "M-MEDIA-foreign-domain",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if not host.endswith('.' + own):",
+     "replace": "    if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_invalid_origin_is_refused_by_build_and_server"
+   ],
+   "note": "Чужий домен потрапляє в CSP media-src/img-src — сторінка вантажить медіа звідки завгодно."
+  },
+  {
+   "id": "M-MEDIA-hash-static",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    return hashlib.sha256('\\n'.join(lines).encode('utf-8')).hexdigest()[:16]",
+     "replace": "    return '0' * 16"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_any_changed_media_byte_changes_the_set_hash_and_same_content_does_not"
+   ],
+   "note": "Префікс не залежить від вмісту — після оновлення кліпу кеш віддає старий назавжди."
+  },
+  {
+   "id": "M-MEDIA-http-ok",
+   "task": "MEDIA-ORIGIN",
+   "edits": [
+    {
+     "file": "server/media_origin.py",
+     "find": "    if (u.scheme != 'https' or not host",
+     "replace": "    if (u.scheme not in ('https', 'http') or not host"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_origin.py::test_invalid_origin_is_refused_by_build_and_server"
+   ],
+   "note": "Кліпи по http — змішаний вміст і підміна в дорозі."
   },
   {
    "id": "M-MOTION-222-css-keeps-running",

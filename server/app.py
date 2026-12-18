@@ -256,6 +256,9 @@ def in_web(path):
 
 
 KARTA_PERMISSIONS = 'camera=(), microphone=(), geolocation=(self)'
+# Сховище кліпів на піддомені власного домену (config/media.json, server/media_origin.py): лише воно додається до media-src і
+# img-src; не задано — CSP як був. Хибний конфіг — сервер не стартує (fail-closed; автодеплой відкотить).
+_MEDIA_CSP = (_load_sibling('media_origin') if not __package__ else __import__(__package__ + '.media_origin', fromlist=['x'])).csp_sources(ROOT)
 SEC_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -263,7 +266,7 @@ SEC_HEADERS = {
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; "
+    'Content-Security-Policy': f"default-src 'self'; img-src 'self' data:{_MEDIA_CSP}; media-src 'self'{_MEDIA_CSP}; style-src 'self'; "
                                f"script-src 'self' {_inline_script_hashes()}; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; "
                                "object-src 'none'; require-trusted-types-for 'script'; trusted-types pbt",
 }
