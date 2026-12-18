@@ -274,6 +274,7 @@ def test_clips_changed_after_publication_turn_the_build_red_until_republished(tm
 
 def test_the_published_set_is_bound_to_an_origin_and_has_the_exact_hash_shape(tmp_path):
     mo = _mo()
+    assert callable(getattr(mo, 'validate', None)), 'media_origin.validate — перевірки опублікованого набору немає'
     root = _tree(tmp_path, 'https://media.plainbud.com.ua')
     for bad in ({'origin': None, 'set': 'a' * 16}, {'origin': 'https://media.plainbud.com.ua', 'set': 'A' * 16},
                 {'origin': 'https://media.plainbud.com.ua', 'set': '../../evil'}, {'origin': 'https://media.plainbud.com.ua', 'set': 7}):
