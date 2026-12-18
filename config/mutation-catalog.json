@@ -4664,6 +4664,51 @@
    ]
   },
   {
+   "id": "M-R2-config-not-reverted",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/media_publish.py",
+     "find": "        data['origin'] = before\n        path.write_text",
+     "replace": "        path.write_text"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_publish.py::test_an_origin_outside_the_own_domain_is_refused_and_the_config_kept"
+   ],
+   "note": "Чужий origin лишається в config/media.json."
+  },
+  {
+   "id": "M-R2-no-content-check",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/media_publish.py",
+     "find": "        if status != 200 or hashlib.sha256(body).hexdigest() != hashlib.sha256(f.read_bytes()).hexdigest():",
+     "replace": "        if status != 200:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_publish.py::test_a_wrong_byte_in_the_store_stops_the_switch"
+   ],
+   "note": "Зіпсований файл у R2 не помічається."
+  },
+  {
+   "id": "M-R2-no-range-check",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/media_publish.py",
+     "find": "        if status != 206 or len(body) != 1:",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_media_publish.py::test_a_store_without_range_requests_stops_the_switch"
+   ],
+   "note": "Сховище без Range — відео не перемотується, а перемикання відбувається."
+  },
+  {
    "id": "M-RATE-net48-commit-not-charged",
    "task": "AUDIT-1218",
    "edits": [
