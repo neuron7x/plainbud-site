@@ -1433,6 +1433,21 @@
    "note": "Кожне розгортання затирає /etc/pbt-site/env шаблоном: секрети каналу доставки зникають, заявки не доходять у CRM."
   },
   {
+   "id": "M-DEPLOY-first-page-only",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "    out = run(['gh', 'api', '--paginate', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',",
+     "replace": "    out = run(['gh', 'api', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100',"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_check_runs_reads_every_page_so_probes_cannot_push_required_checks_out"
+   ],
+   "note": "Лише перша сторінка check-runs: після ~21 год проб ворота назавжди pending."
+  },
+  {
    "id": "M-DEPLOY-green-from-any-app",
    "task": "AUDIT-1218",
    "edits": [
@@ -1491,6 +1506,21 @@
     "tests/test_local_autodeploy.py::test_only_a_merge_made_and_signed_by_github_can_be_deployed"
    ],
    "note": "Походження SHA не перевіряється: прямий push повз PR викочується."
+  },
+  {
+   "id": "M-DEPLOY-provenance-quiet",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "ops/local_autodeploy.py",
+     "find": "        if any(r.get('name') == PROVENANCE and r.get('conclusion') not in OK for r in runs):",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_local_autodeploy.py::test_a_commit_not_made_by_a_github_merge_alerts_once_instead_of_a_quiet_red"
+   ],
+   "note": "Коміт не від злиття GitHub на main — тихий червоний без тривоги."
   },
   {
    "id": "M-DEPLOY-rollback-budget-ignored",
