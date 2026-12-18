@@ -155,25 +155,44 @@
     nearCards.forEach(c => { if (!visibleCards.has(c) && (!best || (c.compareDocumentPosition(best) & Node.DOCUMENT_POSITION_FOLLOWING))) best = c; });
     return best; };
   const syncCards = card => new Set([card, ...visibleCards, ...nearCards]).forEach(syncCardVideo);
+  // Жорстка межа під'єднаних кліпів карток (рецензія PR 291, Д2): таймер RELEASE_MS кількість не обмежував — швидке
+  // гортання під'єднувало всі 11 (було й до наперед), а Safari падав від 8 (16.12). Понад межу — звільнити найдавніше
+  // потрібну картку, що не видима й не наступна. Видимі не звільняються ніколи (на широкому екрані їх може бути більше).
+  const MAX_CARD_CLIPS = 4, lastNeeded = new Map();
+  function capCardClips() {
+    const spare = [...lastNeeded.keys()].filter(c => !visibleCards.has(c) && prewarmCard() !== c && $('video', c)?.dataset.ready);
+    let attached = [...lastNeeded.keys()].filter(c => $('video', c)?.dataset.ready).length;
+    spare.sort((a, b) => lastNeeded.get(a) - lastNeeded.get(b));
+    for (const c of spare) {
+      if (attached <= MAX_CARD_CLIPS) break;
+      const v = $('video', c); clearTimeout(releaseTimers.get(v)); releaseVideo(v); attached--;
+    }
+  }
   function syncCardVideo(card) {
     const v = $('video', card); if (!v) return;
     if (visibleCards.has(card) && videoAllowed() && attachVideo(v, v.dataset.video)) {
       clearTimeout(releaseTimers.get(v));
       if (!v.poster && v.dataset.poster && attrOk('poster', v.dataset.poster)) v.poster = v.dataset.poster;
       v.preload = 'auto';
+      lastNeeded.set(card, performance.now()); capCardClips();
       const p = v.play(); if (p && p.catch) p.catch(() => {});
     } else if (prewarmCard() === card && videoAllowed() && attachVideo(v, v.dataset.video)) {
       clearTimeout(releaseTimers.get(v));
       v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр
+      lastNeeded.set(card, performance.now()); capCardClips();
       v.pause(); card.classList.remove('is-playing');
     } else {
       v.pause(); card.classList.remove('is-playing');
-      if (v.dataset.ready) releaseLater(v, () => !visibleCards.has(card) && prewarmCard() !== card);
+      if (v.dataset.ready && !videoAllowed() && !visibleCards.has(card)) {
+        clearTimeout(releaseTimers.get(v)); releaseVideo(v);   // Д3: пауза/reduced — невидима не довантажує
+      } else if (v.dataset.ready) releaseLater(v, () => !visibleCards.has(card) && prewarmCard() !== card);
     }
   }
   mediaSync.add(() => new Set([...visibleCards, ...nearCards]).forEach(syncCardVideo));
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     if (e.intersectionRatio >= cardVideoVisibleRatio) visibleCards.add(e.target); else visibleCards.delete(e.target);
+    // Д1 (рецензія PR 291): ближня зона рахує «нижче» лише на вході; картка, що йде вгору (top < 0, < 45 %), — уже не наступна
+    if (e.boundingClientRect.top < 0 && e.intersectionRatio < cardVideoVisibleRatio) nearCards.delete(e.target);
     syncCards(e.target);                                    // картка стала видимою — наперед уже наступна
   }), { threshold: cardVideoVisibleRatio }) : null;
   const nio = vio ? new IntersectionObserver(es => es.forEach(e => {

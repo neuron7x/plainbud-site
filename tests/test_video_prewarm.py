@@ -67,3 +67,61 @@ def test_a_card_leaving_at_the_top_does_not_take_the_slot_from_the_next_one(page
     nxt = next(c for c in cards if c['top'] >= 0 and not c['playing'])        # наступна, ще не видима на 45 %
     ahead = [c['id'] for c in cards if c['on'] and c['paused'] and not c['playing']]
     assert ahead == [nxt['id']], f'наперед має вантажитись {nxt["id"]}: {cards}'
+
+
+# --- рецензія PR 291 (ВІДХИЛЕНО: Д1–Д3): плавне гортання, межа під'єднаних, пауза ---
+
+ALL_CLIPS = "() => [...document.querySelectorAll('#jobs video, #reel video')].filter(v => v.getAttribute('src') || v.querySelector('source')).length"
+
+
+def _glide(pg, px_per_frame, until_y=None):
+    """Плавне гортання через rAF (як палець). Повертає порушення інваріанта меж під'єднаних кліпів на кожному кадрі:
+    під'єднано ≤ max(4, видимих ≥ 45 % + 1). Видимі грають і не звільняються (на телефоні «Доказів» видно до 4 разом).
+    IntersectionObserver за специфікацією повідомляє в НАСТУПНОМУ кадрі — тож «видимих» = максимум за цей і попередній
+    кадр (рівно один кадр запізнення, не більше)."""
+    return pg.evaluate("""([step, untilY]) => new Promise(res => {
+        document.documentElement.style.scrollBehavior = 'auto';
+        const bad = []; let prevVis = 0; const target = untilY ?? (document.documentElement.scrollHeight - innerHeight);
+        const cards = [...document.querySelectorAll('#jobs .job, #reel .proof-card')].filter(c => c.querySelector('video'));
+        const tick = () => {
+          let on = 0, vis = 0;
+          cards.forEach(c => { const v = c.querySelector('video'), r = c.getBoundingClientRect();
+            if (v.getAttribute('src') || v.querySelector('source')) on++;
+            const seen = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+            if (r.height && seen / r.height >= .45) vis++; });
+          if (on > Math.max(4, Math.max(vis, prevVis) + 1)) bad.push([Math.round(scrollY), on, vis]);
+          prevVis = vis;
+          if (scrollY >= target - 1) return res(bad);
+          scrollTo(0, Math.min(target, scrollY + step)); requestAnimationFrame(tick); };
+        requestAnimationFrame(tick); })""", [px_per_frame, until_y])
+
+
+def test_smooth_scroll_keeps_the_slot_for_the_next_card_not_the_one_leaving(page_factory):
+    """Д1: при плавному гортанні картка, що йде вгору (< 45 %), лишалась «наступною» — справжня наступна звільнялась."""
+    pg = page_factory(390, 844, mobile=True)
+    target = pg.evaluate("(() => { const r = document.querySelector('#jobs .job').getBoundingClientRect(); return r.top + scrollY + r.height * 0.7; })()")
+    _glide(pg, 40, until_y=target)
+    pg.wait_for_timeout(9500)                                            # довше за RELEASE_MS
+    cards = pg.evaluate(ATTACHED)
+    nxt = next(c for c in cards if c['top'] >= 0 and not c['playing'])
+    assert nxt['on'], f'наступна {nxt["id"]} звільнена, слот у пройденої: {cards}'
+    assert not cards[0]['on'], f'пройдена {cards[0]["id"]} тримає декодер: {cards}'
+
+
+@pytest.mark.parametrize('speed', [30, 60, 90, 150])
+def test_attached_clips_never_exceed_the_cap_at_any_scroll_speed(page_factory, speed):
+    """Д2 (і стара вада): швидке гортання під'єднувало всі 11 кліпів, Safari падав від 8 (16.12)."""
+    pg = page_factory(390, 844, mobile=True)
+    bad = _glide(pg, speed)
+    assert not bad, f'{speed} px/кадр: кадри (scrollY, під\'єднано, видимих) понад межу: {bad[:5]}'
+
+
+def test_pausing_releases_the_prewarmed_clip_and_unpausing_restores_it(page_factory):
+    """Д3: після паузи картка наперед лишалась під'єднаною з preload=auto і довантажувала кліп; K3: зняття паузи — знову наперед."""
+    pg = page_factory(390, 844, mobile=True)
+    _just_above_first_card(pg)
+    assert pg.evaluate(ATTACHED)[0]['on']                                # передумова: наперед під'єднано
+    pg.locator('#motionToggle').click(); pg.wait_for_timeout(300)
+    assert not pg.evaluate(ATTACHED)[0]['on'], 'під паузою кліп наперед далі вантажиться'
+    pg.locator('#motionToggle').click(); pg.wait_for_timeout(300)
+    assert pg.evaluate(ATTACHED)[0]['on'], 'після зняття паузи наперед не відновлено'

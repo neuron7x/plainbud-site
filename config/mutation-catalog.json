@@ -5078,6 +5078,36 @@
    "note": "Вендорену бібліотеку змінено без нового запису походження — підміна коду в браузері відвідувача."
   },
   {
+   "id": "M-VIDEO-leaving-keeps-slot",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "    if (e.boundingClientRect.top < 0 && e.intersectionRatio < cardVideoVisibleRatio) nearCards.delete(e.target);",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_smooth_scroll_keeps_the_slot_for_the_next_card_not_the_one_leaving"
+   ],
+   "note": "Д1: при плавному гортанні пройдена картка тримає слот, наступна — знову холодна."
+  },
+  {
+   "id": "M-VIDEO-mediasync-visible-only",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "  mediaSync.add(() => new Set([...visibleCards, ...nearCards]).forEach(syncCardVideo));",
+     "replace": "  mediaSync.add(() => visibleCards.forEach(syncCardVideo));"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_pausing_releases_the_prewarmed_clip_and_unpausing_restores_it"
+   ],
+   "note": "K3: після зняття паузи наперед не відновлюється."
+  },
+  {
    "id": "M-VIDEO-never-released",
    "task": "VIDEO-REL.T",
    "edits": [
@@ -5091,6 +5121,36 @@
     "tests/test_video_release.py::test_offscreen_videos_are_released_and_come_back_on_return"
    ],
    "note": "Відео поза екраном знову накопичуються в пам’яті — на iPhone вони перестають вантажитися й відновлюватися."
+  },
+  {
+   "id": "M-VIDEO-no-clip-cap",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      if (attached <= MAX_CARD_CLIPS) break;",
+     "replace": "      break;"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_attached_clips_never_exceed_the_cap_at_any_scroll_speed"
+   ],
+   "note": "Д2: межі немає — швидке гортання під'єднує 11 кліпів, Safari падає від 8."
+  },
+  {
+   "id": "M-VIDEO-pause-keeps-prewarm",
+   "task": "VIDEO-PREWARM",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "      if (v.dataset.ready && !videoAllowed() && !visibleCards.has(card)) {",
+     "replace": "      if (false) {"
+    }
+   ],
+   "oracle": [
+    "tests/test_video_prewarm.py::test_pausing_releases_the_prewarmed_clip_and_unpausing_restores_it"
+   ],
+   "note": "Д3: після паузи кліп наперед довантажується."
   },
   {
    "id": "M-VIDEO-prewarm-above",
@@ -5158,8 +5218,8 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "      v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр\n      v.pause(); card.classList.remove('is-playing');",
-     "replace": "      v.preload = 'auto';\n      v.play();"
+     "find": "      lastNeeded.set(card, performance.now()); capCardClips();\n      v.pause(); card.classList.remove('is-playing');",
+     "replace": "      lastNeeded.set(card, performance.now()); capCardClips();\n      v.play();"
     }
    ],
    "oracle": [

@@ -53,6 +53,7 @@ const playing = new Set(), visibleCards = new Set();
 let allowed = true, ahead = null;                       // ahead — картка, яку вантажать наперед (prewarmCard)
 const context = {D, V_BASE: 'media/video/', card, playing, visibleCards, attrOk,
   videoAllowed: () => allowed, $: () => media, prewarmCard: () => ahead,
+  lastNeeded: new Map(), capCardClips: () => {}, performance: {now: () => 0},   // межу кліпів перевіряє test_video_prewarm
   document: {createElement: tag => tag === 'video' ? {canPlayType: () => 'probably'} : {}}
 };
 context.setTimeout = () => 0; context.clearTimeout = () => {};   // звільнення через 8 с — тут не настає
