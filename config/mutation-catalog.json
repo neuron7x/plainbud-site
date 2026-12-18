@@ -4954,6 +4954,21 @@
    "note": "Квитанцію new:false на досиланні не прийнято — заявка без квитанції шлеться щодня вічно (рецензія PR 284, п.1)."
   },
   {
+   "id": "M-REGIONS-indexed-without-works",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/regions_build.py",
+     "find": "    return bool(region.get('works'))",
+     "replace": "    return True"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_the_committed_pages_equal_the_generator_output"
+   ],
+   "note": "Сторінки областей без власного змісту йдуть у пошук — ризик doorway."
+  },
+  {
    "id": "M-REGIONS-list-unchecked",
    "task": "AUDIT-1218",
    "edits": [
@@ -4974,8 +4989,8 @@
    "edits": [
     {
      "file": "tools/regions_build.py",
-     "find": "    seo = cb.page_seo({'url': url}, loc) if url else ''",
-     "replace": "    seo = ''"
+     "find": "    seo = (cb.page_seo({'url': url}, loc) if url else '') + ('' if index else '<meta name=\"robots\" content=\"noindex, follow\">\\n')",
+     "replace": "    seo = '' + ('' if index else '<meta name=\"robots\" content=\"noindex, follow\">\\n')"
     }
    ],
    "oracle": [
@@ -4984,12 +4999,27 @@
    "note": "Сторінки областей без canonical."
   },
   {
+   "id": "M-REGIONS-sitemap-noindex-pages",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/contacts_build.py",
+     "find": "                           if r.get('works')]",
+     "replace": "                           ]"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_a_domain_gives_each_region_page_its_canonical_and_the_sitemap_lists_them"
+   ],
+   "note": "Сторінки noindex потрапляють у sitemap."
+  },
+  {
    "id": "M-REGIONS-sitemap-without-regions",
    "task": "AUDIT-1218",
    "edits": [
     {
      "file": "tools/contacts_build.py",
-     "find": "[loc for _, loc in PAGES] + region_locs())",
+     "find": "[loc for _, loc in PAGES] + region_locs(root))",
      "replace": "[loc for _, loc in PAGES])"
     }
    ],
@@ -4997,6 +5027,36 @@
     "tests/test_regions_build.py::test_a_domain_gives_each_region_page_its_canonical_and_the_sitemap_lists_them"
    ],
    "note": "Сторінки областей поза sitemap.xml."
+  },
+  {
+   "id": "M-REGIONS-whole-oblast-claim",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/regions_build.py",
+     "find": "            f'    <p>Працюємо в {escape(loc_name)} області: подамо",
+     "replace": "            f'    <p>Працюємо по всій {escape(loc_name)} області: подамо"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_the_committed_pages_equal_the_generator_output"
+   ],
+   "note": "«По всій області» — неправда для окупованих громад."
+  },
+  {
+   "id": "M-REGIONS-works-unchecked",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "tools/regions_build.py",
+     "find": "        if not isinstance(works, list) or not all(isinstance(w, str) and 10 <= len(w) <= 200 for w in works):",
+     "replace": "        if False:"
+    }
+   ],
+   "oracle": [
+    "tests/test_regions_build.py::test_a_work_that_is_not_a_real_sentence_fails_closed"
+   ],
+   "note": "Будь-що в works робить сторінку індексованою."
   },
   {
    "id": "M-REQUEUE-receipt-as-first-attempt",
@@ -5263,8 +5323,8 @@
    "edits": [
     {
      "file": "tools/contacts_build.py",
-     "find": "for loc in ['/'] + [loc for _, loc in PAGES] + region_locs())",
-     "replace": "for loc in ['/'] + region_locs())"
+     "find": "for loc in ['/'] + [loc for _, loc in PAGES] + region_locs(root))",
+     "replace": "for loc in ['/'] + region_locs(root))"
     }
    ],
    "oracle": [
