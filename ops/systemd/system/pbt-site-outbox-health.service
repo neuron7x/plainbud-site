@@ -16,7 +16,7 @@ WorkingDirectory=/opt/pbt-site/current
 Environment=PBT_DATA_DIR=%S/pbt-site
 Environment=LEAD_DB=%S/pbt-site/leads.db
 EnvironmentFile=-/etc/pbt-site/env
-ExecStart=/usr/bin/python3 ops/outbox_health.py --db %S/pbt-site/leads.db --max-pending-age-s 3600 --max-failed 0
+ExecStart=/usr/bin/python3 ops/outbox_health.py --db %S/pbt-site/leads.db --max-pending-age-s 3600 --max-failed 0 --require-webhook
 RestrictAddressFamilies=AF_UNIX
 PrivateNetwork=yes
 IPAddressDeny=any
