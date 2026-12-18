@@ -4334,6 +4334,36 @@
    ]
   },
   {
+   "id": "M-RATE-net48-commit-not-charged",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "        now = time.monotonic()\n        _net_charge(ip, buckets, now)",
+     "replace": "        now = time.monotonic()"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Прийнята заявка не списується з квоти /48: перевірка є, а лічильник не росте."
+  },
+  {
+   "id": "M-RATE-net48-quota-unchecked",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/ratelimit.py",
+     "find": "        if not _net_ok(ip, buckets, now):\n            return False\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_ipv6_rotation_inside_one_48_shares_a_network_lead_quota_and_ipv4_keeps_per_address"
+   ],
+   "note": "Квоту /48 не перевіряють: ротація /64 однієї /48 знову дає необмежені заявки."
+  },
+  {
    "id": "M-RCPT-any-2xx-is-receipt",
    "task": "STORE-1712",
    "edits": [
