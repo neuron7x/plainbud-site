@@ -5618,6 +5618,36 @@
    "note": "Змінні кадру знову пишуться на корінь #track — стиль усього піддерева перераховується щокадру (Ціна кадру, KINEMATICS.md)."
   },
   {
+   "id": "M-UI-karta-gold-focus",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/css/karta.css",
+     "find": ".kt-consent a:focus-visible{outline:2px solid var(--accent,#2F55D4);outline-offset:2px}",
+     "replace": ".kt-consent a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_keyboard_focus_on_the_light_map_panel_is_visible"
+   ],
+   "note": "Золотий фокус на світлій панелі — 1,42:1, клавіатурного фокуса не видно."
+  },
+  {
+   "id": "M-UI-legal-no-rhythm",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ".legal h2{font-size:clamp(22px,2.2vw,30px);line-height:1.2;margin:1.6em 0 .5em}",
+     "replace": ".legal h2{line-height:1.2}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ui_quality_1218.py::test_text_pages_have_rhythm_and_a_title_larger_than_their_sections"
+   ],
+   "note": "Текстові сторінки без ритму: h2 більший за h1, впритул до тексту."
+  },
+  {
    "id": "M-UKRYTTIA-capacity-inflated",
    "task": "UKRYTTIA-2",
    "edits": [
