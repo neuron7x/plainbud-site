@@ -145,27 +145,16 @@
   }
   const visibleCards = new Set(), nearCards = new Set();
   const cardVideoVisibleRatio = .45;
-  // 18.12 (власник: «секундні затримки, коли прилистую»): запит кліпу стартував лише на ≥45 % видимості — під 4G через
-  // тунель 190–660 мс постера замість руху. Картка в межах екрана НИЖЧЕ видимої області (напрям гортання) під'єднується й
-  // вантажиться заздалегідь, але грає лише видима. Зона лише знизу: пройдені картки звільняються, як і раніше (RELEASE_MS).
-  // На старті картки ≥ 2,19 екрана нижче (390×844…2560×1440) — перший екран і його бюджет байтів не зачіпає.
-  // Лише ОДНА картка наперед (найближча): Safari падав від кількості декодерів (16.12), зайвих не додаємо.
+  // Наперед: найближча невидима картка в зоні екрана під видимою областю (tests/test_video_prewarm.py)
   const CARD_PREWARM_MARGIN = '0px 0px 100% 0px';
-  // найближча = перша в порядку документа (він збігається з порядком згори вниз; не залежить від порядку рендеру секцій)
   const prewarmCard = () => { let best = null;
     nearCards.forEach(c => { if (!visibleCards.has(c) && (!best || (c.compareDocumentPosition(best) & Node.DOCUMENT_POSITION_FOLLOWING))) best = c; });
     return best; };
-  // Рецензія PR 291 (раунд 3, Н3): події пакета IntersectionObserver спершу ВСІ застосовуються до наборів, потім одна
-  // синхронізація — інакше кожна подія бачила частково оновлені набори, і при одночасному виході ряду карток із зони
-  // «наступною» по черзі ставала кожна (каскад: 11 кліпів проти 5 у базі на 2560×1440).
+  // пакет подій IO: спершу всі набори, потім одна синхронізація (Н3)
   const syncCards = targets => new Set([...targets, ...visibleCards, ...nearCards]).forEach(syncCardVideo);
-  // Рецензія PR 291 (раунд 2): межа з витісненням робила повернення «холодним» (Н1) і смикала кліпи на межі 45 % (Н2).
-  // Замість неї: наперед під'єднана і так і не побачена картка, яку проскочили вгору, звільняється ОДРАЗУ — у базі такої
-  // картки під'єднаною не було взагалі. Побачені живуть за старими правилами (RELEASE_MS). Інваріант: у кожну мить
-  // під'єднано не більше однієї непобаченої картки → пік не більший за базовий + 1.
+  // непобачена під'єднана — щонайбільше одна (наперед); побачені — як у базі
   const seenCards = new WeakSet();
-  // Таймер звільнення картки стартує ОДИН раз, коли вона пішла з виду; повторна синхронізація (подія ближньої зони,
-  // повний вихід за край) його не продовжує — інакше картка жила на 0,15–0,45 с довше, ніж у базі, і пік рос на 1.
+  // таймер звільнення стартує один раз — не продовжується
   const releasePending = new WeakSet();
   function syncCardVideo(card) {
     const v = $('video', card); if (!v) return;
@@ -177,16 +166,14 @@
       const p = v.play(); if (p && p.catch) p.catch(() => {});
     } else if (prewarmCard() === card && videoAllowed() && attachVideo(v, v.dataset.video)) {
       clearTimeout(releaseTimers.get(v)); releasePending.delete(v);
-      v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр
+      v.preload = 'auto';                                   // вантажити, не грати
       v.pause(); card.classList.remove('is-playing');
     } else {
       v.pause(); card.classList.remove('is-playing');
       if (v.dataset.ready && !visibleCards.has(card) && !videoAllowed()) {
-        clearTimeout(releaseTimers.get(v)); releasePending.delete(v); releaseVideo(v);   // Д3: пауза — не довантажувати
+        clearTimeout(releaseTimers.get(v)); releasePending.delete(v); releaseVideo(v);   // Д3
       } else if (v.dataset.ready && !releasePending.has(v)) {
-        // Непобачена (наперед під'єднана, але так і не була на ≥ 45 %) — у базі її не було б зовсім: звільнити за
-        // UNSEEN_RELEASE_MS у будь-який бік (стрибок угору чи вниз, розворот; рецензія PR 291, Н4). Не одразу: дрижання
-        // пальця на межі зони не смикає кліп — повернення в зону до таймера знімає його. Побачена — RELEASE_MS, як у базі.
+        // непобачена — UNSEEN_RELEASE_MS (будь-який бік), побачена — RELEASE_MS (Н4)
         releasePending.add(v);
         clearTimeout(releaseTimers.get(v));
         releaseTimers.set(v, setTimeout(() => {
@@ -200,18 +187,17 @@
   const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
     es.forEach(e => {
       if (e.intersectionRatio >= cardVideoVisibleRatio) visibleCards.add(e.target); else visibleCards.delete(e.target);
-      // Д1: ближня зона рахує «нижче» лише на вході; картка, що йде вгору (top < 0, < 45 %), — уже не наступна
+      // пройдена вгору — уже не наступна (Д1)
       if (e.boundingClientRect.top < 0 && e.intersectionRatio < cardVideoVisibleRatio) nearCards.delete(e.target);
     });
-    syncCards(es.map(e => e.target));                       // картка стала видимою — наперед уже наступна
+    syncCards(es.map(e => e.target));
   }, { threshold: cardVideoVisibleRatio }) : null;
   const nio = vio ? new IntersectionObserver(es => {
     es.forEach(e => {
-      // ближня зона — лише ще не видима частина під екраном: картка вище (уже пройдена) сюди не потрапляє
       const below = e.boundingClientRect.top >= 0;
       if (e.isIntersecting && below) nearCards.add(e.target); else nearCards.delete(e.target);
     });
-    syncCards(es.map(e => e.target));                       // найближча могла змінитися
+    syncCards(es.map(e => e.target));   // nio
   }, { rootMargin: CARD_PREWARM_MARGIN, threshold: 0 }) : null;
   function watchVideo(card) {
     if (!vio) return;

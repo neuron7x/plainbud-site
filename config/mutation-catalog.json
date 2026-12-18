@@ -5203,7 +5203,7 @@
    "edits": [
     {
      "file": "web/js/site.js",
-     "find": "      v.preload = 'auto';                                   // вантажити, але не грати: декодує лише перший кадр\n      v.pause(); card.classList.remove('is-playing');",
+     "find": "      v.preload = 'auto';                                   // вантажити, не грати\n      v.pause(); card.classList.remove('is-playing');",
      "replace": "      v.preload = 'auto';\n      v.play();"
     }
    ],
