@@ -206,3 +206,10 @@ confidence ≥ 0,7 у логістичних категоріях — потяг
 ## Перешкоди й обмеження (15.12.2026)
 
 Дослідження джерел, межі даних і поетапний fail-closed план — `docs/geo/OBSTACLES.md`. Е1 (шар бар'єрів `barrier=block/jersey_barrier/debris` у конвеєрі) — цей PR.
+
+## Публічна поверхня (18.12.2026)
+
+За замовчуванням з інтернету доступні лише `meta`, `locate`, `search` — те, що кличе публічна `/karta/`
+(рішення власника 15.12). `route`, `iso` і `/geo/restrictions.json` — інструмент логіста: `404` до квоти й до рушія,
+доки їх явно не ввімкнено `GEO_PUBLIC=meta,locate,search,route,iso,restrictions`. CRM рахує маршрут через
+`/api/v1/logistics/assess` (HMAC) — повз цей перемикач. Код: `server/app.py: GEO_PUBLIC, geo_api`.

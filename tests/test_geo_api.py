@@ -507,3 +507,21 @@ def test_without_the_engine_trace_the_route_stays_and_the_sheet_is_honestly_abse
             s.kill()
         finally:
             engine.close()
+
+
+def test_by_default_only_the_calls_the_public_map_uses_are_reachable(srv, geo_dir):  # noqa: F811
+    """Рішення власника 15.12 + аудит 18.12: публічна /karta/ кличе лише locate і search (+ meta). route (3 виклики рушія
+    до 2000 км), iso і шар обмежень трала — інструмент логіста, з інтернету — 404 без звернення до рушія."""
+    (geo_dir / 'restrictions.json').write_text('{"type":"FeatureCollection","features":[]}')   # 404 — від перемикача, не від відсутнього файла
+    eng = Engine()
+    try:
+        s = srv(GEO_DIR=geo_dir, GEO_ENGINE_URL=eng.url, GEO_PUBLIC='')       # '' = не задано → типове meta,locate,search
+        for path in ('/api/geo/route?from=49.5883,34.5514&to=49.9935,36.2304', '/api/geo/iso?at=49.5883,34.5514&min=30',
+                     '/geo/restrictions.json'):
+            code, raw, _ = get(s.base, path)
+            assert (code, json.loads(raw)) == (404, {'ok': False, 'error': 'not_found'}), (path, code)
+        assert eng.seen == [], eng.seen
+        assert get(s.base, '/api/geo/meta')[0] == 200
+        assert get(s.base, '/api/geo/locate?at=49.5883,34.5514')[0] == 200
+    finally:
+        eng.close()

@@ -1810,6 +1810,36 @@
    "note": "Кожен виклик рушія знову має власні 6 с: маршрут під навантаженням — до 18 с."
   },
   {
+   "id": "M-GEO-public-surface-ungated",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        if name not in GEO_PUBLIC:\n            return self.send_json(404, {'ok': False, 'error': 'not_found'})\n        ip = self.client_ip()",
+     "replace": "        ip = self.client_ip()"
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_by_default_only_the_calls_the_public_map_uses_are_reachable"
+   ],
+   "note": "route/iso знову публічні: анонімний запит запускає до 3 викликів рушія на 2000 км."
+  },
+  {
+   "id": "M-GEO-restrictions-layer-ungated",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "            if 'restrictions' not in GEO_PUBLIC:\n                return self.send_json(404, {'ok': False, 'error': 'not_found'})\n",
+     "replace": ""
+    }
+   ],
+   "oracle": [
+    "tests/test_geo_api.py::test_by_default_only_the_calls_the_public_map_uses_are_reachable"
+   ],
+   "note": "Шар обмежень трала (інструмент логіста) знову віддається з інтернету."
+  },
+  {
    "id": "M-GEO-search-folds-every-request",
    "task": "GEO-SEARCH-FOLD",
    "edits": [
@@ -1988,6 +2018,36 @@
     "tests/test_production_design.py::test_first_screen_on_a_phone_offers_the_map_request_in_one_tap"
    ],
    "note": "Вхід у заявку на карті знову схований у меню — клієнт на телефоні карту не знаходить."
+  },
+  {
+   "id": "M-HTTP-encoded-slash-skips-media",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        p = p.lstrip('/')\n        return '/' if p in ('', '.') else '/' + p\n",
+     "replace": "        return '/' if p in ('.', '//') else p\n"
+    }
+   ],
+   "oracle": [
+    "tests/test_hardening.py::test_media_range_returns_exact_slice"
+   ],
+   "note": "Провідний «//» не згортається: normpath('/' + '/media/x') = '//media/x' — кожен звичайний запит /media/ іде повз медійну гілку (без квоти, дедлайну й Range)."
+  },
+  {
+   "id": "M-HTTP-relative-dots-skip-media",
+   "task": "AUDIT-1218",
+   "edits": [
+    {
+     "file": "server/app.py",
+     "find": "        p = posixpath.normpath('/' + urllib.parse.unquote(",
+     "replace": "        p = posixpath.normpath('' + urllib.parse.unquote("
+    }
+   ],
+   "oracle": [
+    "tests/test_http_static_boundaries.py::test_a_relative_target_with_leading_dots_cannot_route_media_around_the_media_branch"
+   ],
+   "note": "url_path не від кореня: «../media/x» знову обходить квоту, дедлайн і Range."
   },
   {
    "id": "M-KARTA-SHEET-unknown-roads-silent",
