@@ -88,11 +88,14 @@ def _worst_interaction(page_factory):
     return max(d for _, d, _ in got), sorted(got, key=lambda x: -x[1])[:5]
 
 
-def test_lab_key_interactions_respond_within_200ms_on_a_4x_slower_cpu(page_factory):
+def test_key_interactions_respond_within_200ms_on_a_4x_slower_cpu(page_factory):
     """Медіана 3 прогонів ≤ 200 мс (стійка до одного викиду, але не пропускає регресію, що є у 2 з 3). Біжить
     наодинці (make perf, крок gate): у паралельному прогоні виключено conftest-ом — там міряли б сусідів."""
     runs = sorted(_worst_interaction(page_factory) for _ in range(3))
     assert runs[1][0] <= 200, runs
+
+
+test_key_interactions_respond_within_200ms_on_a_4x_slower_cpu.LAB = True   # лише наодинці: make perf (conftest)
 
 
 def test_no_transition_animates_layout_properties():

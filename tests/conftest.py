@@ -44,15 +44,20 @@ def pytest_configure(config):
 
 
 def pytest_collection_modifyitems(config, items):
-    """Лабораторні виміри (test_lab_*) — лише наодинці (make perf): у паралельному прогоні сусідні браузери
-    крадуть ЦП (INP 104 мс наодинці проти 216–336 мс у -n 4) — замір шуму, не коду. Не пропуск: gate має крок perf.
-    Префікс назви, а не мітка: стара база (red_on_base) не знає нової мітки і падала б на зборі, а не на твердженні."""
-    if not (getattr(config.option, 'numprocesses', None) or os.environ.get('PYTEST_XDIST_WORKER')):
+    """Лабораторні виміри (функція з атрибутом LAB = True) — лише наодинці: `make perf` (PBT_LAB=1) бере тільки їх,
+    паралельний прогін їх виключає — сусідні браузери крадуть ЦП (INP 104 мс наодинці проти 216–336 мс у -n 4).
+    Атрибут, а не мітка чи префікс: стара база (red_on_base) не знає нової мітки й падала б на зборі."""
+    lab = lambda i: getattr(getattr(i, 'function', None), 'LAB', False)
+    if os.environ.get('PBT_LAB') == '1':
+        keep = [i for i in items if lab(i)]
+    elif getattr(config.option, 'numprocesses', None) or os.environ.get('PYTEST_XDIST_WORKER'):
+        keep = [i for i in items if not lab(i)]
+    else:
         return
-    perf = [i for i in items if i.name.startswith('test_lab_')]
-    if perf:
-        config.hook.pytest_deselected(items=perf)
-        items[:] = [i for i in items if not i.name.startswith('test_lab_')]
+    gone = [i for i in items if i not in keep]
+    if gone:
+        config.hook.pytest_deselected(items=gone)
+        items[:] = keep
 
 
 @pytest.fixture(scope='session')
