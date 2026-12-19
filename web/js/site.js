@@ -22,6 +22,20 @@
   const videoAllowed = () => videoCapable() && !manualPaused && !document.hidden;
   const mediaSync = new Set();
   const motionToggle = $('#motionToggle');
+  // data-kbd: docs/design/JS_NOTES.md
+  const vv = window.visualViewport;
+  if (vv) {
+    let tallest = vv.height;
+    const syncKeyboard = () => {
+      tallest = Math.max(tallest, vv.height);
+      const typing = !!document.activeElement?.matches('input, textarea, select');
+      doc.toggleAttribute('data-kbd', typing && vv.height < tallest * 0.8);
+    };
+    vv.addEventListener('resize', syncKeyboard);
+    addEventListener('focusin', syncKeyboard);
+    addEventListener('focusout', () => setTimeout(syncKeyboard, 50));
+    addEventListener('orientationchange', () => { tallest = 0; setTimeout(syncKeyboard, 300); });
+  }
   function syncMotion() {
     const paused = !motion();
     doc.dataset.motion = paused ? 'paused' : 'running';

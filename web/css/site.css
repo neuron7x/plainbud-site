@@ -1825,3 +1825,4 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn:disabled{opacity:.4}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail__n{color:#F2F5FF;font:600 15px/1 var(--f-b);font-variant-numeric:tabular-nums}
 }
+:root[data-kbd] :is(#dock,#motionToggle){display:none}
