@@ -15,7 +15,10 @@ FLEET = {u['id']: u for u in json.loads((ROOT / 'data' / 'catalog.json').read_te
 VERIFIED = {
     'e-1': ('Маса', 21.75, 22.5, 'JCB JS220LC: 21 904–22 490 кг (JCB spec sheet; CEG)'),
     'e-2': ('Маса', 23.5, 26.1, 'Volvo EC240 23,5–25,5 т; EC240B 25,2–26,1 т (volvoce.com, product archive)'),
-    'e-3': ('Маса', 29.3, 31.2, 'Doosan DX300LC 29,3 т; DX300LC-5 31,2 т'),
+    'e-3': ('Маса', 29.3, 31.6, 'Doosan DX300LC 29,3 т; DX300LC-5 31 191 кг (брошура Doosan); DX300LC-7K 31,6 т'),
+    'b-1': ('Маса', 19.97, 24.06, 'Cat D6T 19 969–22 039 кг (Tier 3, cat.com); 21 382–24 060 кг (Tier 4F брошура)'),
+    'nav-2': ('Маса', 22.8, 23.5, 'Doosan DL400 22,8–23,5 т (Lectura 2006–2009; специфікація лоту 2008–2013)'),
+    'dor-3': ('Маса', 19.7, 25.15, 'Vögele SUPER 1800-3 … 2100-3 з плитою AB 500: 19,70–25,15 т (Wirtgen ProdProg 2021, брошура)'),
     'e-4': ('Маса', 47.3, 53.1, 'Volvo EC480D 47 300–53 100 кг (volvoce.com/asia)'),
     'b-2': ('Маса', 16.9, 19.76, 'SEM816D 16 900 кг … DS 19 760 кг (semmachinery.com)'),
     'b-3': ('Маса', 28.1, 30.67, 'Komatsu D85EX-15E0 28,1 т; D85EX-18 30,67 т (komatsu.com)'),
@@ -49,6 +52,13 @@ def test_fuel_consumption_always_has_a_unit_per_hour():
     bare = [(u['id'], s['v']) for u in FLEET.values() for s in u['specs'] if 'палив' in s['k'].lower()
             and not re.fullmatch(r'\d+(?:,\d+)?\s*л/год', s['v'])]
     assert bare == [], bare
+
+
+def test_fuel_values_without_a_plausible_basis_are_not_published():
+    """19.12: Doosan DL400 «10 л/год» (нижче легкого режиму машини того ж класу за Caterpillar Performance Handbook 46)
+    і Vögele «7 л/год» (клас 145 кВт, модель невідома) — без підстави; замість них паспортна маса або нічого."""
+    fuel = {uid: [s['v'] for s in FLEET[uid]['specs'] if 'палив' in s['k'].lower()] for uid in ('nav-2', 'dor-3')}
+    assert fuel == {'nav-2': [], 'dor-3': []}, fuel
 
 
 def test_no_two_models_share_an_identical_spec_set():
