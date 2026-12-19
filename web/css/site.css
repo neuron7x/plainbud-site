@@ -1709,7 +1709,7 @@ html:has(#passport[open]){overflow:hidden}
 /*§К7*/
 :is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep){--a-night:linear-gradient(352deg,#011145 0%,#00216F 28%,#003393 52%,#0043AA 76%,#0051B6 100%);--a-aurora:radial-gradient(14% 560px at 101% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep):nth-of-type(even){--a-night:linear-gradient(172deg,#011145 0%,#00216F 28%,#003393 52%,#0043AA 76%,#0051B6 100%);--a-aurora:radial-gradient(14% 560px at -1% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{background:radial-gradient(120% 50% at 0 0,rgba(140,200,255,.28),rgba(140,200,255,0) 64%),linear-gradient(135deg,#0063D8 0%,#0047B9 38%,#0051B9 62%,#0056C5 100%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{background:radial-gradient(90% 55% at 0 0,rgba(130,180,255,.26),rgba(130,180,255,0) 60%),radial-gradient(80% 60% at 100% 100%,rgba(56,120,255,.22),rgba(56,120,255,0) 65%),linear-gradient(165deg,#1A3676,#122555 55%,#0E1E48)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile){--fr-a:#D6E3FF;--fr-b:rgba(150,180,255,.22)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{
   background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 52%),linear-gradient(135deg,#1B58D2,#1446AE);box-shadow:inset 0 1px 0 rgba(255,255,255,.38);color:#FFFFFF}
@@ -1826,3 +1826,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail__n{color:#F2F5FF;font:600 15px/1 var(--f-b);font-variant-numeric:tabular-nums}
 }
 :root[data-kbd] :is(#dock,#motionToggle){display:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])){--r-sub:#E4EAFA}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .foot h4{color:#B8D6FF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#lead .seg label:has(input:checked),.chip[aria-pressed=true]){background:#EAF1FF;color:#111B37}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go){background:#FFFFFF;color:#111B37;border-color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):is(:hover,:focus-visible){background:#EAF1FF;color:#111B37}
