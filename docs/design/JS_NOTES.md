@@ -45,3 +45,24 @@ W3C Trusted Types: CSP require-trusted-types-for 'script' забороняє р�
 
 WebKit (Safari) відхиляє ранні play() з NotAllowedError навіть для muted-відео (виміряно 08.10: відмови до ~1.46 с,
 play() о 1.5 с проходить). Точну умову не встановлено ⇒ повтор із наростаючою паузою, до 8 спроб, лише поки герой у кадрі.
+
+## Винесено з web/js/site.js 19.12.2026 (бюджет мережі)
+
+Коментарі без посилань у тестах, генераторах і каталозі мутантів. Ключ — перший рядок коду після коментаря.
+
+- **for (const timeZone of ['Europe/Kyiv', 'Europe/Kiev']) {**
+
+  Browsers with tzdata older than 2022b know only the old zone name; a RangeError here would silently block the form.
+
+- **const PENDING = 'pbt.pendingLead', PENDING_TTL_MS = 30 * 60 * 1000;**
+
+  A reload loses in-memory state, so a lost response would mint a second lead. Only an opaque key,
+     a keyed digest of the request and an expiry are kept: no field value, per tab, for 30 minutes.
+
+- **const cr = $('#cineCredits');**
+
+  атрибуція CC BY / BY-SA — одним списком у підвалі, не поверх кадрів (ліцензія дозволяє «будь-яким розумним способом»)
+
+- **const afterLoad = fn => { const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(**
+
+  відео героя — після load і першого простою: до того кадр тримає постер, а 3–5 МБ не конкурують зі шрифтами й скриптами

@@ -329,11 +329,19 @@ def test_fleet_filters_all_visible_and_balanced(page_factory, w):
     assert r['clipped'] == 0 and r['rows'] == [5, 4], r
 
 
-@pytest.mark.parametrize('w', [819, 390])
+@pytest.mark.parametrize('w', [819])
 def test_fleet_filters_scroll_with_edge_fade_on_narrow(page_factory, w):
-    """< 820 px фільтри прокручуються — край має затухати, щоб було видно, що є ще."""
+    """700–819 px фільтри прокручуються — край має затухати, щоб було видно, що є ще."""
     r = page_factory(w, 900, mobile=w < 700).evaluate(CHIPS_JS)
     assert r['scroll'] and r['mask'] and r['rows'] == [9], r
+
+
+@pytest.mark.parametrize('w', [390, 320])
+def test_phone_filters_are_a_grid_without_a_second_scroll_axis(page_factory, w):
+    """Рев'ю макета 19.12 (P1-2): на телефоні фільтри-«стрічка» над стрічкою карток — дві осі гортання, 6 з 8 категорій
+    невидимі. Тепер: «Уся техніка» на всю ширину, під нею 2×4; нічого не прокручується й не обрізається."""
+    r = page_factory(w, 844, mobile=True).evaluate(CHIPS_JS)
+    assert not r['scroll'] and not r['mask'] and r['clipped'] == 0 and r['rows'] == [1, 2, 2, 2, 2], r
 
 
 def test_keyboard_focus_brings_filter_into_view_on_phone(page_factory):
@@ -346,7 +354,7 @@ def test_keyboard_focus_brings_filter_into_view_on_phone(page_factory):
     pg.wait_for_timeout(700)                                          # плавна прокрутка до фокуса
     r = pg.evaluate("""() => { const a = document.activeElement, b = a.getBoundingClientRect(); return {cat: a.dataset.cat, l: b.left, r: b.right, w: innerWidth} }""")
     assert r['cat'] == 'trans', r                                   # останній фільтр
-    assert r['l'] >= 18 and r['r'] <= r['w'] - 42, r                # поза зонами затухання маски (18 / 42 px)
+    assert r['l'] >= 0 and r['r'] <= r['w'], r                      # 19.12: сітка без маски — фільтр цілком на екрані
 
 
 def test_material_photos_sharp_on_retina_phone(page_factory):

@@ -276,7 +276,7 @@ b,strong{font-weight:600}
 .num{font-family:var(--f-m);font-variant-numeric:tabular-nums}
 
 /* ── типографіка ── */
-h1,h2,h3,h4,.dsp{font-family:var(--f-d);text-transform:var(--t-heading-case);letter-spacing:var(--t-heading-tracking);text-wrap:balance;overflow-wrap:break-word}   /* SC 1.4.12: «Конфіденційності» на 320 px */
+h1,h2,h3,h4,.dsp{font-family:var(--f-d);text-transform:var(--t-heading-case);letter-spacing:var(--t-heading-tracking);text-wrap:balance;overflow-wrap:break-word}
 h2,.sec--deep h1{font-weight:var(--t-heading-weight);font-size:var(--t-h2-size);line-height:var(--t-h2-line)}
 h2 span,.sec--deep h1 span{display:block}
 .on-light h2 span{color:var(--t-h2-light)}
@@ -292,7 +292,7 @@ h3{font-weight:var(--t-h3-weight);font-size:clamp(20px,1.5vw,24px);line-height:1
 .on-deep .lead{color:var(--t-deep-lead)}
 .sec-head{text-align:var(--t-head-align);display:grid;gap:var(--t-head-gap);justify-items:var(--t-head-justify);max-width:var(--t-head-max);margin:var(--t-head-margin)}
 
-/* ── кнопки: золото = дія ── */
+
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:var(--t-btn-padding);border-radius:var(--t-btn-radius);
   background:var(--t-btn-bg);background-size:200% 200%;color:var(--t-btn-fg);font:700 15px/1 var(--f-b);box-shadow:var(--t-btn-shadow);overflow:hidden;isolation:isolate;
   transition:transform .35s var(--spring),box-shadow .35s var(--ease),background-position .6s var(--ease)}
@@ -371,13 +371,13 @@ svg.brand__logo{overflow:visible}
 
 /* ── поява секцій */
 .rv{--d:0ms}
-/* поява стартує ще під краєм екрана */
+
 .js.reveal-ready .rv{opacity:0;transform:translateY(18px);transition:opacity .38s cubic-bezier(.2,.75,.25,1) min(var(--d),160ms),transform .8s var(--spring) min(var(--d),160ms)}   /* приховуємо лише після успішної ініціалізації */
 .js.reveal-ready .rv--scale{transform:translateY(18px) scale(.96)}
 .js.reveal-ready .rv.is-in,.js.reveal-ready[data-quality=static] .rv{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.js.reveal-ready .rv{opacity:1;transform:none;transition:none}}
 
-/* ═══ S01 ГЕРОЙ: небо, золото, власні кадри ═══ */
+
 .s-hero{position:relative;height:260vh;color:var(--white)}
 .hero{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;background:var(--t-hero-bg)}
 .hero__video{position:absolute;inset:-2%;width:104%;height:104%;max-width:none;object-fit:cover;object-position:var(--t-hero-video-pos);will-change:transform;filter:var(--t-hero-grade)}
@@ -402,7 +402,7 @@ svg.brand__logo{overflow:visible}
 .js .hero__center h1 .w{display:inline-block;opacity:1;transform:translateY(.2em);transition:transform .55s var(--spring)}
 .js .hero.is-lit h1 .w{opacity:1;transform:none}
 .hero__lead{color:var(--t-hero-lead-color);max-width:62ch;font-size:clamp(15px,min(1.1vw,2.4svh),18px);text-shadow:var(--t-hero-lead-glow);position:relative;isolation:isolate}
-/* скрим іде за самим підзаголовком */
+
 .hero__lead::before{content:"";position:absolute;inset:-45% -14%;z-index:-1;pointer-events:none;background:var(--t-hero-lead-scrim)}   /* 09 */
 .hero__stats{display:flex;flex-wrap:wrap;justify-content:var(--t-hero-stats-justify);gap:var(--t-hero-stats-gap);padding-top:var(--t-hero-stats-padding);border-top:var(--t-hero-stats-border);margin-top:clamp(2px,1.2svh,16px)}
 .hero__stats li{display:grid;justify-items:var(--t-hero-center-justify);gap:4px;min-width:84px}
@@ -733,7 +733,7 @@ svg.brand__logo{overflow:visible}
 .cine__rail{display:none}
 @media (min-width:700px){.cine__chs:not(.is-pinned){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* рух: розділ = екран; сцена позаду */
+
 .s-cine.is-pinned .cine__chs{display:block;padding:0;max-width:none}
 .s-cine.is-pinned .cine__ch{min-height:var(--t-cine-chapter-height);align-content:center;padding:0 var(--gut);gap:16px}
 .s-cine.is-pinned .cine__ch figure{display:none}
@@ -753,7 +753,7 @@ svg.brand__logo{overflow:visible}
 .s-cine.is-pinned::after{content:"";display:block;clear:both}
 @media (max-width:699px){.s-cine.is-pinned .cine__rail{display:none}}
 /*§7*/
-@media (max-width:380px){.hero__stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:8px}.hero__stats li{min-width:0}.hero__stats b{font-size:clamp(19px,6vw,22px)}.hero__stats span{font-size:12px;letter-spacing:.06em}}   /* 320 px: усі чотири показники лишаються в одному рядку */
+@media (max-width:380px){.hero__stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:8px}.hero__stats li{min-width:0}.hero__stats b{font-size:clamp(19px,6vw,22px)}.hero__stats span{font-size:12px;letter-spacing:.06em}}
 
 
 
@@ -842,7 +842,7 @@ main section[id]{scroll-margin-top:88px}
 }
 @media (max-height:420px) and (orientation:landscape){
   .motion-toggle{max-width:100px;padding-inline:9px;white-space:normal;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
-  .hero__center{padding-right:118px}   /* смуга кнопки руху (100 + 18): статистика не заходить під неї */
+  .hero__center{padding-right:118px}
 }
 
 @media (max-width:440px) and (max-height:700px) and (orientation:portrait){
@@ -883,7 +883,7 @@ main section[id]{scroll-margin-top:88px}
 }
 @media (max-width:699px) and (orientation:portrait) and (min-height:600px) and (prefers-reduced-motion:reduce){:root:not([data-quality=static]) .motion-toggle:not([hidden]){display:none}.dock{padding-right:0}}
 
-/* ═══ КРЕСЛЕННЯ ТЕХНІКИ ═══ */
+
 .bp{display:block;width:100%;height:auto;overflow:visible;color:#ECECE7}
 .bp path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .bp-main path,.bp-boom .bp-main{stroke-width:1.7}
@@ -1019,7 +1019,7 @@ html:has(#passport[open]){overflow:hidden}
 }
 :is(:root[data-theme="sky"],:root:not([data-theme])) main{counter-reset:sec}
 
-/* декор «неба» прибрано: без хвиль, променів, блискіток */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .wave, :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__beams, :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__sky2, :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__spark{display:none}
 
 /* поля: креслярська сітка */
@@ -1029,12 +1029,12 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head > *{position:relative;z-index:1}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-deep .eyebrow{color:#FFFFFF}
 
-/* кнопки: прямокутник, капітель, стрілка */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn{transition:background .25s,color .25s,box-shadow .25s}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--sm)::before{order:2;box-shadow:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn--sm{padding:12px 16px}
 
-/* навігація: темне скло, логотип світлий */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid{color:#FFFFFF;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .brand__logo .pw{fill:#EEF2F8} :is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid .brand__logo .pt{fill:#173684}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav__bar{background:var(--gold);height:2px}
@@ -1119,7 +1119,7 @@ html:has(#passport[open]){overflow:hidden}
   --a-sky:linear-gradient(180deg,#CBE1FA 0,#CBE1FA var(--a-limb-h),#E1EEFC 24%,#F2F8FE 50%,#E6F1FD 74%,#D2E5FA 100%);
   --a-sun:radial-gradient(60% 34% at 88% 30%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%),radial-gradient(52% 30% at 0% 64%,rgba(59,143,245,.13),rgba(59,143,245,0) 70%);
   --a-dusk:linear-gradient(0deg,rgba(58,111,176,.14),rgba(97,153,210,.06) 45%,rgba(97,153,210,0));
-  /* зерно проти смуг на довгих темних градієнтах */
+
   --a-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .87 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.11'/%3E%3C/svg%3E");
   --a-night:linear-gradient(180deg,#244C7C 0%,#1C3C64 24%,#172F50 64%,#122742 100%);
   --a-vignette:linear-gradient(90deg,rgba(13,34,56,.25),rgba(13,34,56,0) 26%,rgba(13,34,56,0) 74%,rgba(13,34,56,.25));
@@ -1143,7 +1143,7 @@ html:has(#passport[open]){overflow:hidden}
     inline-size:calc(100% + var(--gut) * 2);
     inset-inline-start:calc(0px - var(--gut));
     transform:none;
-    background:radial-gradient(ellipse at 26% 50%,rgba(4,5,7,.87),rgba(4,5,7,.52) 49%,transparent 75%);   /* нейтральна підкладка тексту: відео не синіє */
+    background:radial-gradient(ellipse at 26% 50%,rgba(4,5,7,.87),rgba(4,5,7,.52) 49%,transparent 75%);
   }
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li:first-child{padding-inline-start:0}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center .line:last-child,
@@ -1187,12 +1187,12 @@ html:has(#passport[open]){overflow:hidden}
 /* другий рядок заголовка на небі */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background:linear-gradient(90deg,#1740B8 0%,#1D4ED8 50%,#2563EB 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 @media (forced-colors:active){:is(:root[data-theme="sky"],:root:not([data-theme])) .on-light h2 span{background:none;-webkit-text-fill-color:currentColor}}
-/* поверхні: лід замість білого, ніч замість чорного */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea{border-color:#587695}
-/* підвал: тональна глибина під контактами */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .foot{background-position:center}
 @media (max-width:699px) and (orientation:portrait) and (min-height:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) .dock,:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:not([aria-pressed=true]){background:#19395D}}
-/* другий прохід синього: акценти, скло, глибина */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost{background:rgba(6,22,62,.58);box-shadow:inset 0 0 0 1.5px rgba(205,235,255,.82)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats,:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li + li{border-color:rgba(124,200,255,.34)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{color:#BFD6F2}
@@ -1268,7 +1268,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .field input:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field select:focus,:is(:root[data-theme="sky"],:root:not([data-theme])) .field textarea:focus{border-color:#2E6BFF}
 /*§19*/
 :is(:root[data-theme="sky"],:root:not([data-theme])){--a-film:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E")}
-/* плівкове зерно поверх кадру героя */
+
 :is(:root[data-theme="sky"],:root:not([data-theme]))[data-quality=full] .hero__beams{display:block;inset:-12%;z-index:1;opacity:.24;background:var(--a-film);background-size:240px 240px;mix-blend-mode:overlay;animation:film .7s steps(1) infinite}
 @keyframes film{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,-2%)}80%{transform:translate(5%,4%)}}
 /* заголовок героя */
@@ -1334,7 +1334,7 @@ html:has(#passport[open]){overflow:hidden}
   --v-glass:radial-gradient(120% 60% at 0 0,rgba(90,150,255,.2),rgba(90,150,255,0) 62%),linear-gradient(135deg,rgba(0,114,218,.6),rgba(3,59,166,.55) 50%,rgba(0,119,215,.55))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) body{background:var(--r-void)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brand b{font-family:'Tektur','Arial Black',system-ui,sans-serif}
-/* тло секцій: одна ніч для всіх, ритм — світінням */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.on-light,.on-deep,.s-act){color:var(--r-text);background-color:var(--r-night);
   background-image:var(--a-grain),var(--a-vignette),var(--a-aurora),var(--a-grid-d),var(--a-night);
   background-size:180px 180px,100% 100%,100% 100%,100% 100%,72px 72px,72px 72px,100% 100%;
@@ -1345,7 +1345,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu{background-image:radial-gradient(70% 40% at 100% 0%,rgba(15,70,206,.45),transparent 74%),linear-gradient(180deg,var(--r-night),var(--r-void))}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle{background:var(--r-night)}
 @media (max-width:699px) and (orientation:portrait) and (min-height:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) .dock,:is(:root[data-theme="sky"],:root:not([data-theme])) .motion-toggle:not([aria-pressed=true]){background:var(--r-void)}}
-/* світіння й дуга праворуч */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light){isolation:isolate}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;transform-origin:100% 0;opacity:.85;
   --rr:min(36vw,520px);background:url(../media/deco/reach.svg?v=e956b90f1ddb) right calc(-140px - var(--rr)) top calc(-140px - var(--rr))/calc(2*var(--rr)) no-repeat,
@@ -1392,7 +1392,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--r-accent-hi);border-bottom:2px solid var(--r-accent-hi);transform:rotate(-45deg);transition:transform .25s var(--ease)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details[open] summary::before{transform:rotate(45deg)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details p{margin:12px 0 0 20px;color:var(--r-sub)}
-/* картки техніки, матеріалів, робіт */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass{border-radius:999px;background:rgba(5,13,39,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__price,.unit__price.is-neg,.tile__price,.job__go){color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__specs dt,.job__b li,.tile__doc,.fact span){color:var(--r-sub)}
@@ -1463,7 +1463,7 @@ html:has(#passport[open]){overflow:hidden}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .pass,:is(:root[data-theme="sky"],:root:not([data-theme])) .pass__head{background:#FFFFFF;color:#0B1017}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .pass__code{color:#3A424C}
 }
-/* 404: нічна композиція секцій */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) main.sec--deep{position:relative;isolation:isolate;overflow:hidden;color:var(--r-text);background-color:var(--r-night);
   background-image:var(--a-grain),var(--a-vignette),var(--a-aurora),var(--a-grid-d),var(--a-night);
   background-size:180px 180px,100% 100%,100% 100%,100% 100%,72px 72px,72px 72px,100% 100%;
@@ -1492,7 +1492,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.menu a,.menu__close):focus-visible{outline:3px solid var(--r-accent-hi);outline-offset:3px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu__foot{color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .menu__foot a{font:600 17px/1.3 var(--f-b);letter-spacing:0;text-transform:none;border-bottom:0;color:var(--r-text)}
-/* кнопки: звичайний регістр, хвіст «→» */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn{font:600 16px/1.1 var(--f-b);letter-spacing:0;text-transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn--sm{font-size:14px;letter-spacing:0}
 /* ієрархія тексту */
@@ -1506,13 +1506,13 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab){font:600 14px/1.25 var(--f-b);letter-spacing:0;text-transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.unit__pass,.tile__group,.job__n){letter-spacing:.05em}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__group{font-size:12px}
-/* «Документи партії» по сітці плиток */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{max-width:none;width:100%;margin:clamp(20px,2vw,28px) 0 0;padding:24px 28px;text-align:left;
   grid-template-columns:minmax(200px,max-content) minmax(0,1fr);align-items:baseline;gap:8px 32px;font-size:16px;line-height:1.5;color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note b{font:700 18px/1.3 var(--f-d);letter-spacing:-.01em;text-transform:none;color:var(--r-text)}
 @media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note{grid-template-columns:1fr;padding:20px 22px}}
-/* карта: поза виїздом — блідий синій */
-/* прапорець: справжній input, вигляд теми */
+
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex{align-items:center;gap:12px;color:var(--r-sub);font-size:15px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex input[type=checkbox]{-webkit-appearance:none;appearance:none;display:grid;place-items:center;width:20px;height:20px;margin:0;flex:none;cursor:pointer;
   border-radius:6px;border:1.5px solid var(--v-edge);background:var(--r-void) center/14px 14px no-repeat;box-shadow:inset 0 1px 0 rgba(214,228,255,.14);transition:border-color .2s,box-shadow .2s}
@@ -1540,7 +1540,7 @@ html:has(#passport[open]){overflow:hidden}
 /* схована шапка — visibility:hidden (WCAG 2.5.8) */
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav{transition:background .4s,transform .5s var(--ease),box-shadow .4s,color .4s,visibility 0s}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-hidden{visibility:hidden;transition:background .4s,transform .5s var(--ease),box-shadow .4s,color .4s,visibility 0s .5s}
-/* «Масштаб» без руху: слово й підпис у межах колонки */
+
 .s-cine:not(.is-pinned) .cine__ch{min-width:0}
 .s-cine:not(.is-pinned) .cine__l{max-width:min(40ch,100%)}
 @media (min-width:700px){.s-cine:not(.is-pinned) .cine__w{max-width:100%;font-size:min(6.2vw,var(--t-cine-size-max,150px));overflow-wrap:anywhere}}
@@ -1567,7 +1567,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{content:"";position:absolute;inset:1px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,#10286A 0%,#0B1F55 46%,#081846 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure{margin:1px 1px 0}
-/* лазер-проріз кадру на наведенні */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure::after{content:"";position:absolute;inset:auto 0 0;height:2px;z-index:3;pointer-events:none;
   background:linear-gradient(90deg,transparent,var(--r-accent-hi) 18%,#FFFFFF 50%,var(--r-accent-hi) 82%,transparent);
   box-shadow:0 0 10px 1px color-mix(in srgb,var(--r-accent) 70%,transparent);transform:scaleX(0);transform-origin:0 50%;transition:transform .6s cubic-bezier(.7,0,.2,1)}
@@ -1676,7 +1676,7 @@ html:has(#passport[open]){overflow:hidden}
   :is(:root[data-theme="sky"],:root:not([data-theme])) .tile__order{width:100%}
 }
 
-/* шкала 1,25; мітки ≥12 px; зріз L20/S9 (аудит 6) */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__kind,.unit__cat,.job__n,.tile__group,.unit__pass,.foot h4,.foot__kicker,.cine__n,.hero__hint,.num.num,.unit__price::before,.tile__price::before){font-size:12px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats span{font-size:12px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.nav__links,.field label,.field .lab,.tile__doc,.calc__note,.unit__specs dt,.form__foot small,.unit__estimate,.eyebrow){font-size:13px}
@@ -1695,7 +1695,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .sec-head h2{font-size:clamp(39px,6.6vw,95px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #cineTitle{font-size:clamp(39px,5.28vw,76px)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .cine__w{font-family:var(--st-face);font-weight:900;font-size:clamp(39px,5.28vw,76px);letter-spacing:-.01em}
-/* нейтральні підкладки на кадрах */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before{background:radial-gradient(ellipse closest-side,rgba(4,5,7,.82) 0%,rgba(4,5,7,.74) 64%,rgba(4,5,7,.4) 84%,transparent 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__water .fill{background:linear-gradient(180deg,transparent,rgba(4,5,7,.94) clamp(44px,11vh,108px))}
 /* схема: зріз */
@@ -1807,7 +1807,24 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab,.fact span){color:#F2F5FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.legal,.nf) .row:has(.btn+.btn){display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex{display:flex;align-items:center;min-height:24px}:is(:root[data-theme="sky"],:root:not([data-theme])) .form__foot small a{display:inline-flex;align-items:center;min-height:24px}   /* WCAG 2.5.8 AA для миші: були 20 і 17 px */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex{display:flex;align-items:center;min-height:24px}:is(:root[data-theme="sky"],:root:not([data-theme])) .form__foot small a{display:inline-flex;align-items:center;min-height:24px}
 /* Ергономіка 19.12: на сенсорі самостійна ціль ≥ 44×44, вигляд той самий */
 @media (pointer:coarse){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brand,.foot li a,.foot__phone,.foot__legal a,.form__foot small a){display:inline-flex;align-items:center;min-height:44px;min-width:44px}:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.foot summary,.request-faq summary,.brief__flex){display:flex;align-items:center;min-height:44px}:is(:root[data-theme="sky"],:root:not([data-theme])) .foot ul li{min-height:44px;display:flex;flex-direction:column;justify-content:center}}
 @media (prefers-reduced-motion:no-preference){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass):active{transform:scale(.98)}}
+/* Стрічки на телефоні (19.12, рев'ю макета v2): категорії — сітка 2×4 під «Уся техніка»; картки — горизонтальна стрічка зі snap,
+   край наступної видно; фото техніки 16:9 — картка з «У заявку» над нижньою панеллю; ← / → і «N / M» — site.js rail() */
+.rail{display:none}
+@media (max-width:699px){
+:is(:root[data-theme="sky"],:root:not([data-theme])) #chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible;-webkit-mask-image:none;mask-image:none;padding:0;margin:0 0 16px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) #chips .chip{justify-content:space-between;text-align:left;width:100%}
+:is(:root[data-theme="sky"],:root:not([data-theme])) #chips .chip:first-child{grid-column:1/-1}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles){display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:2px var(--gut) 6px;margin-inline:calc(-1*var(--gut));scroll-padding-inline:var(--gut);scrollbar-width:none;overscroll-behavior-x:contain}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles)::-webkit-scrollbar{display:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles)>*{flex:0 0 calc(100% - 52px);scroll-snap-align:start;margin:0}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles)>.rv{opacity:1;transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) #park .unit figure{aspect-ratio:16/9}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .rail{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn{width:48px;height:48px;border:0;border-radius:var(--r-ctl);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(220,232,255,.32);color:#FFFFFF;font:600 20px/1 var(--f-b)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn:disabled{opacity:.4}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .rail__n{color:#F2F5FF;font:600 15px/1 var(--f-b);font-variant-numeric:tabular-nums}
+}

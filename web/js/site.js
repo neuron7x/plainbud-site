@@ -609,6 +609,37 @@
     requestAnimationFrame(step);
   }
 
+  /* ───── СТРІЧКИ НА ТЕЛЕФОНІ (19.12): каталог, роботи, матеріали — горизонтально; ← / →, «N / M», стрілки клавіатури ───── */
+  const railMQ = matchMedia('(max-width: 699px)');
+  function rail(box, item, label) {
+    if (!box) return () => {};
+    const prev = el('button', { class: 'rail__btn', type: 'button', 'aria-label': `${label}: попередня` }, '←');
+    const next = el('button', { class: 'rail__btn', type: 'button', 'aria-label': `${label}: наступна` }, '→');
+    const out = el('span', { class: 'rail__n', 'aria-live': 'polite' });
+    box.after(el('div', { class: 'rail' }, prev, out, next));
+    const cards = () => $$(item, box).filter(c => !c.hidden);
+    const step = () => { const c = cards(); return c.length > 1 ? c[1].offsetLeft - c[0].offsetLeft : box.clientWidth || 1; };
+    const sync = () => {
+      const n = cards().length, i = n ? Math.min(n, Math.round(box.scrollLeft / step()) + 1) : 0;
+      if (out.textContent !== `${i} / ${n}`) out.textContent = `${i} / ${n}`;
+      prev.disabled = i <= 1; next.disabled = i >= n;
+    };
+    const go = d => box.scrollBy({ left: d * step(), behavior: motion() ? 'smooth' : 'auto' });
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+    box.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(e.key === 'ArrowRight' ? 1 : -1); } });
+    let raf = 0;
+    box.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); }, { passive: true });
+    const mode = () => {                                          // на ПК — звичайна сітка: без зупинки Tab і без ролі стрічки
+      if (railMQ.matches) { box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', label); }
+      else { for (const a of ['tabindex', 'role', 'aria-label']) box.removeAttribute(a); }
+      sync();
+    };
+    railMQ.addEventListener('change', mode); mode();
+    return () => { box.scrollLeft = 0; sync(); };
+  }
+  let resetParkRail = () => {};
+
   /* ───── ПАРК ───── */
   const catName = id => (D.cats.find(c => c.id === id) || {}).name || '';
   const unitPurpose = u => /мульчер/i.test(u.name) ? 'Мульчування порослі.' :
@@ -654,6 +685,7 @@
       requestAnimationFrame(() => setTimeout(() => {
         if (b.getAttribute('aria-pressed') !== 'true') return;          // за цей кадр обрали інший чип — його обробник і застосує
         $$('.unit', grid).forEach((u, i) => { u.hidden = !(cat === 'all' || u.dataset.cat === cat); if (!u.hidden) { u.classList.remove('is-in'); u.style.setProperty('--d', `${(i % 8) * 50}ms`); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.add('is-in'))); } });
+        resetParkRail();                                                 // стрічка телефона: на початок, «1 / N» нового набору
         requestAnimationFrame(() => setTimeout(measure, 0));             // Ф7: розкладку міряємо ПІСЛЯ того, як новий фільтр намальовано (рецензія PR 188: rAF — ще до paint)
       }, 0));
     });
@@ -935,7 +967,6 @@
     if (!kyivFormat) {
       /** @type {Intl.DateTimeFormatOptions} */
       const opts = { year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601', numberingSystem: 'latn' };
-      // Browsers with tzdata older than 2022b know only the old zone name; a RangeError here would silently block the form.
       for (const timeZone of ['Europe/Kyiv', 'Europe/Kiev']) {
         try { kyivFormat = new Intl.DateTimeFormat('en-CA', { ...opts, timeZone }); break; } catch { /* next name */ }
       }
@@ -1035,8 +1066,6 @@
   });
   syncContactMode();
   let idemKey = /** @type {string|null} */ (null), idemHash = '';
-  /* A reload loses in-memory state, so a lost response would mint a second lead. Only an opaque key,
-     a keyed digest of the request and an expiry are kept: no field value, per tab, for 30 minutes. */
   const PENDING = 'pbt.pendingLead', PENDING_TTL_MS = 30 * 60 * 1000;
   const pendingRead = () => {
     try { const r = JSON.parse(sessionStorage.getItem(PENDING) || 'null'); return r && typeof r.k === 'string' && typeof r.d === 'string' && r.x > Date.now() ? r : null; } catch { return null; }
@@ -1263,11 +1292,13 @@
     if (!sec || !list || !C || !C.chapters) return;
     const chs = C.chapters, total = String(chs.length).padStart(2, '0');
     fill(list, chs.map((c, i) => el('li', { class: 'cine__ch', id: `cine-${c.id}`, 'data-i': i },
-      el('figure', null, el('img', { src: cposter(c.id), alt: `${c.word}: ${c.line}`, width: 1920, height: 1080, loading: 'lazy', decoding: 'async' })),
+      el('figure', null, el('img', { [D.cinePosters ? 'src' : 'data-src']: cposter(c.id), alt: `${c.word}: ${c.line}`, width: 1920, height: 1080, decoding: 'async' })),
       el('p', { class: 'cine__n num' }, `${String(i + 1).padStart(2, '0')} / ${total}`),
       el('h3', { class: 'cine__w' }, c.word),
       el('p', { class: 'cine__l' }, c.line))));
-    /* атрибуція CC BY / BY-SA — одним списком у підвалі, не поверх кадрів (ліцензія дозволяє «будь-яким розумним способом») */
+    // 19.12: постери (до 320 КБ) — лише за 200 px до екрана; після стрічок секція ближче, і loading=lazy брав їх ще на старті (Save-Data +1 МБ)
+    const lz = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.src = e.target.dataset.src; lz.unobserve(e.target); } }), { rootMargin: '0px 0px 200px 0px' }) : null;
+    $$('img[data-src]', list).forEach(im => (lz ? lz.observe(im) : (im.src = im.dataset.src)));
     const cr = $('#cineCredits');
     const ext = (href, text) => el('a', { href: httpsUrl(href), target: '_blank', rel: 'noopener' }, text);
     if (cr) fill(cr, el('details', { class: 'credits' }, el('summary', null, 'Джерела ілюстративних кадрів «Масштабу»'),
@@ -1387,10 +1418,10 @@
     profile();
     applyTheme(doc.dataset.theme);
     renderPark(); renderJobs(); renderBrief(); renderMats(); renderProof(); renderCine(); loadBusiness();
+    resetParkRail = rail($('#park'), '.unit', 'Техніка'); rail($('#jobs'), '.job', 'Роботи'); rail($('#mats .tiles'), '.tile', 'Матеріали');
     doc.classList.add('reveal-ready');   // клас кореня — до виміру: його інвалідація зливається з єдиним перерахунком старту
     reveal();
     measure(); lastY = sy; beltPos = sy; render();
-    /* відео героя — після load і першого простою: до того кадр тримає постер, а 3–5 МБ не конкурують зі шрифтами й скриптами */
     const afterLoad = fn => { const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 1));
       document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true }); };
     /* JS_NOTES §6: після LCP або першої дії — одразу в найближчий простій, не чекаючи load (виміряно 12.12: перший кадр

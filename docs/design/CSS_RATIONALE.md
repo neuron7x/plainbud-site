@@ -272,3 +272,137 @@ Onest вужчий за Tektur: на телефоні заголовок іна�
 - **:is(:root[data-theme="sky"],:root:not([data-theme]))**
 
   Система 19.12 (аудит інтерфейсу): кобальт — поверхні, білий — текст, блакитний — заголовки, жовтий — лише дія; кнопки: головна, другорядна, тиха
+
+## Винесено з site.css 19.12.2026 (третій прохід, ≥ 80 символів)
+
+- **.s-hero**
+
+  ═══ S01 ГЕРОЙ: небо, золото, власні кадри ═══
+
+- **/*§8*/
+.menu**
+
+  320 px: усі чотири показники лишаються в одному рядку
+
+- **}
+
+@media (max-width:440px) and (max-height:700px) and (orientation:portrait)**
+
+  смуга кнопки руху (100 + 18): статистика не заходить під неї
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .wave, :is(:root[data-theme="sky"],:root:not([data-theme]**
+
+  декор «неба» прибрано: без хвиль, променів, блискіток
+
+- **--a-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilt**
+
+  зерно проти смуг на довгих темних градієнтах
+
+- **}
+  :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__stats li:first-child**
+
+  нейтральна підкладка тексту: відео не синіє
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .field input,:is(:root[data-theme="sky"],:root:not([data-**
+
+  поверхні: лід замість білого, ніч замість чорного
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .hero .btn--ghost**
+
+  другий прохід синього: акценти, скло, глибина
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.on-light,.on-deep,.s-act)**
+
+  тло секцій: одна ніч для всіх, ритм — світінням
+
+- **.s-cine:not(.is-pinned) .cine__ch**
+
+  «Масштаб» без руху: слово й підпис у межах колонки
+
+## Винесено з site.css 19.12.2026 (четвертий прохід, ≥ 50 символів)
+
+- **h2,.sec--deep h1**
+
+  SC 1.4.12: «Конфіденційності» на 320 px
+
+- **.btn**
+
+  ── кнопки: золото = дія ──
+
+- **.js.reveal-ready .rv**
+
+  поява стартує ще під краєм екрана
+
+- **.hero__lead::before**
+
+  скрим іде за самим підзаголовком
+
+- **.s-cine.is-pinned .cine__chs**
+
+  рух: розділ = екран; сцена позаду
+
+- **.bp**
+
+  ═══ КРЕСЛЕННЯ ТЕХНІКИ ═══
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .btn**
+
+  кнопки: прямокутник, капітель, стрілка
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .nav.is-solid**
+
+  навігація: темне скло, логотип світлий
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .foot**
+
+  підвал: тональна глибина під контактами
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme]))[data-quality=full] .hero__beams**
+
+  плівкове зерно поверх кадру героя
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light)**
+
+  світіння й дуга праворуч
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .unit__pass**
+
+  картки техніки, матеріалів, робіт
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) main.sec--deep**
+
+  404: нічна композиція секцій
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .btn**
+
+  кнопки: звичайний регістр, хвіст «→»
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .mats__note**
+
+  «Документи партії» по сітці плиток
+
+- **/* прапорець: справжній input, вигляд теми */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__fle**
+
+  карта: поза виїздом — блідий синій
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex**
+
+  прапорець: справжній input, вигляд теми
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile) figure::after**
+
+  лазер-проріз кадру на наведенні
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__kind,.unit__cat,.job__n,.tile__group,.unit__pa**
+
+  шкала 1,25; мітки ≥12 px; зріз L20/S9 (аудит 6)
+
+- **:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center::before**
+
+  нейтральні підкладки на кадрах
+
+- **/* Ергономіка 19.12: на сенсорі самостійна ціль ≥ 44×44, вигляд той самий */
+@media (pointer:coarse)**
+
+  WCAG 2.5.8 AA для миші: були 20 і 17 px
