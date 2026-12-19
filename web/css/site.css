@@ -1005,6 +1005,7 @@ html:has(#passport[open]){overflow:hidden}
 @media print{.track{display:none!important}}
 
 
+/* ═══ «СТАЛЬ І ЗОЛОТО» (24.11.2026) — шар теми за замовчуванням ═══ */
 :is(:root[data-theme="sky"],:root:not([data-theme])){
   --sky-900:#040A16;
   --sky-500:#1A3157;
