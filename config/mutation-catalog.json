@@ -5378,6 +5378,21 @@
    ]
   },
   {
+   "id": "M-SBOM-drift",
+   "task": "SSDF 19.12",
+   "edits": [
+    {
+     "file": "requirements.txt",
+     "find": "pytest-xdist==3.9.0",
+     "replace": "pytest-xdist==3.9.1"
+    }
+   ],
+   "oracle": [
+    "tests/test_sbom.py::test_sbom_matches_the_pinned_inputs_exactly"
+   ],
+   "note": "залежність змінено без оновлення SBOM"
+  },
+  {
    "id": "M-SEC-header-any-defect",
    "task": "AUDIT-1712",
    "edits": [
@@ -6201,6 +6216,21 @@
     "tests/test_uptime_probe.py"
    ],
    "note": "Кожна невдала проба відкриває нове issue: 4 на годину — тривога тоне в шумі."
+  },
+  {
+   "id": "M-UX-aa-24-floor",
+   "task": "ергономіка 19.12",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ":is(.brief__flex,.form__foot small a){display:inline-flex;align-items:center;min-height:24px}",
+     "replace": ":is(.brief__flex,.form__foot small a){display:inline-flex;align-items:center;min-height:0}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ergonomics_1219.py::test_every_target_meets_the_wcag_aa_24px_floor_with_a_mouse"
+   ],
+   "note": "ціль < 24 px з мишею (WCAG 2.5.8)"
   },
   {
    "id": "M-UX-desktop-inflated",
