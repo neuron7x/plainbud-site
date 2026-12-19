@@ -29,11 +29,20 @@ def test_layout_no_horizontal_scroll_and_no_errors(page_factory, w, h, mobile):
 def test_fleet_renders_every_unit_and_chips_filter(page_factory):
     pg = page_factory()
     assert pg.locator('#park .unit').count() == len(DATA['fleet']) == 32
+    amph = sum(1 for u in DATA['fleet'] if u['cat'] == 'amph')
+    assert amph == 4
+    shown = pg.locator('#park .unit:not([hidden])')
+
+    def settle(n):                                    # 19.12 (INP): картки фільтруються кадром пізніше за стан чипа
+        for _ in range(30):                           # опитування, не wait_for_function: CSP без unsafe-eval
+            if shown.count() == n:
+                return n
+            pg.wait_for_timeout(100)
+        return shown.count()
     pg.click('#chips .chip[data-cat="amph"]')
-    visible = pg.locator('#park .unit:not([hidden])').count()
-    assert visible == sum(1 for u in DATA['fleet'] if u['cat'] == 'amph') == 4
+    assert settle(amph) == amph
     pg.click('#chips .chip[data-cat="all"]')
-    assert pg.locator('#park .unit:not([hidden])').count() == 32
+    assert settle(32) == 32
 
 
 def test_pressing_the_already_active_chip_does_not_rerender_the_fleet(page_factory):

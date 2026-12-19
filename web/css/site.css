@@ -745,11 +745,11 @@ svg.brand__logo{overflow:visible}
 .s-cine.is-pinned .cine__ch{position:relative}
 .s-cine.is-pinned .cine__rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:50%;float:right;margin:-100svh var(--gut) 0 0;transform:translateY(-50%);z-index:2}
 .cine__rail a{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:28px;min-width:48px;font:600 12px/1 var(--f-m);letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.55)}
-.cine__rail a::after{content:"";width:22px;height:2px;background:currentColor;border-radius:1px;transition:width .4s var(--ease)}
+.cine__rail a::after{content:"";width:44px;height:2px;background:currentColor;border-radius:1px;transform:scaleX(.5);transform-origin:100% 50%;transition:transform .4s var(--ease)}
 .cine__rail a span{opacity:0;transform:translateX(6px);transition:opacity .3s,transform .3s}
 .cine__rail a:hover span,.cine__rail a.is-on span{opacity:1;transform:none}
 .cine__rail a.is-on{color:var(--gold)}
-.cine__rail a.is-on::after{width:44px}
+.cine__rail a.is-on::after{transform:none}
 .s-cine.is-pinned::after{content:"";display:block;clear:both}
 @media (max-width:699px){.s-cine.is-pinned .cine__rail{display:none}}
 /*§7*/
@@ -1810,3 +1810,6 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab,.fact span){color:#F2F5FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.legal,.nf) .row:has(.btn+.btn){display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
+/* Ергономіка 19.12 (аудит: 16 % цілей < 44 px на телефоні): на сенсорі кожна самостійна ціль ≥ 44×44 — вигляд той самий */
+@media (pointer:coarse){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brand,.foot li a,.foot__phone,.foot__legal a,.foot summary,.request-faq summary,.form__foot small a,.brief__flex){display:inline-flex;align-items:center;min-height:44px;min-width:44px}}
+@media (prefers-reduced-motion:no-preference){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass){transition-property:background,color,box-shadow,transform;transition-duration:.25s,.25s,.25s,.12s}:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass):active{transform:scale(.98)}}
