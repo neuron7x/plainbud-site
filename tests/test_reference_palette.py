@@ -2,7 +2,11 @@
 
 Умови спростування: (1) еталон підмінено або блок CSS не збігається з генератором; (2) найтемніше не підняте або
 підйом зламав порядок світлості; (3) будь-яка поверхня інтерфейсу теми «Сталь» має колір поза синім сектором OKLab
-(крім білого відблиску й золота дії); (4) відео чи кадри перефарбовано; (5) перевірка не ловить підкинутий червоний.
+(крім білого відблиску й жовтого дії); (4) відео чи кадри перефарбовано; (5) перевірка не ловить підкинутий червоний.
+
+19.12.2026 власник («синій замовника + жовтий»; «доведемо до кінця — продакшн»): жовтий дозволено ЛИШЕ на елементах
+дії ACT (головні кнопки, нижня панель, обране) і лише як сигнальний жовтий (OKLab h 70…105°, C ≥ 0,1, L ≥ 0,75).
+Жовтий на заголовку чи тексті, червоний на кнопці — порушення (контроль чутливості нижче).
 """
 import hashlib
 import re
@@ -79,6 +83,8 @@ SKIP = ('#website,.hero__sky,video,img,picture,canvas,source,.gauge,.gauge *,.br
 # стан помилки форми: лише текст помилки й рамка поля з aria-invalid можуть бути червоними, і лише світлим коралом
 # (OKLab h 15…40°, C ≥ 0,08, L ≥ 0,7: --r-err #FF8F85 — L 0,768, C 0,137, h 26°); темний #B42318 (L 0,50) — порушення
 ERR_OK = '.field .err,.field.is-err [aria-invalid=true]'
+# дія (19.12): лише тут жовтий; тихі кнопки карток і другорядні — білі/сині
+ACT = '.btn:not(.btn--ghost):not(.btn--sm):not(.ai-go),.nav__cta,.dock__go,#lead .seg label:has(input:checked),.chip[aria-pressed=true]'
 
 PROBE = r"""(skip, allow = null) => {
   const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -100,7 +106,8 @@ PROBE = r"""(skip, allow = null) => {
           n++;
           const [L, A, B] = lab(+m[1], +m[2], +m[3]), C = Math.hypot(A, B), h = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
           const err = allow && el.matches(allow) && C >= 0.08 && L >= 0.7 && h >= 15 && h <= 40;
-          if (!err && !(C < 0.03 && (L > 0.9 || L < 0.12)) && !(C >= 0.015 && h >= 215 && h <= 295))
+          const act = el.matches(ACT) && C >= 0.1 && L >= 0.75 && h >= 70 && h <= 105;
+          if (!err && !act && !(C < 0.03 && (L > 0.9 || L < 0.12)) && !(C >= 0.015 && h >= 215 && h <= 295))
             bad.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo || ''} ${p} ${m[0]}`);
         }
       }
@@ -108,6 +115,7 @@ PROBE = r"""(skip, allow = null) => {
   }
   return {n, bad};
 }"""
+PROBE = PROBE.replace("const props =", f"const ACT = {ACT!r};\n  const props =", 1)
 AUDIT = f"([skip, allow]) => ({PROBE})(skip, allow)"
 
 
@@ -126,8 +134,9 @@ def test_no_colour_outside_the_blue_reference_on_any_interface_element(page_fact
     page.evaluate("document.querySelector('#cina').style.backgroundColor = 'rgb(200, 30, 30)'")
     page.evaluate("document.querySelector('.foot').style.backgroundImage = 'linear-gradient(rgb(90,90,90),rgb(60,60,60))'")
     page.evaluate("document.querySelector('#roboty h2').style.color = 'rgb(253, 197, 1)'")
+    page.evaluate("document.querySelector('#zapyt .btn:not(.btn--ghost):not(.ai-go)').style.background = 'rgb(210, 40, 40)'")   # червоний на дії
     caught = ' '.join(audit(page)['bad'])
-    assert all(c in caught for c in ('rgb(200, 30, 30)', 'rgb(90, 90, 90)', 'rgb(253, 197, 1)'))
+    assert all(c in caught for c in ('rgb(200, 30, 30)', 'rgb(90, 90, 90)', 'rgb(253, 197, 1)', 'rgb(210, 40, 40)'))
 
 
 STATES = {
