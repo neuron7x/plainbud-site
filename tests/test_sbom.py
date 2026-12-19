@@ -15,6 +15,7 @@ def test_sbom_matches_the_pinned_inputs_exactly():
 
 
 def test_every_component_is_versioned_and_hashed_and_none_ships_at_runtime():
+    assert (ROOT / 'docs' / 'sbom.cdx.json').exists(), 'SBOM відсутній у репозиторії'
     bom = json.loads((ROOT / 'docs' / 'sbom.cdx.json').read_text(encoding='utf-8'))
     comps = bom['components']
     assert bom['bomFormat'] == 'CycloneDX' and len(comps) > 100, len(comps)
@@ -23,6 +24,7 @@ def test_every_component_is_versioned_and_hashed_and_none_ships_at_runtime():
 
 
 def test_check_catches_a_drifted_sbom(tmp_path):
+    assert (ROOT / 'tools' / 'sbom.py').exists(), 'генератора SBOM немає'
     import importlib.util
     spec = importlib.util.spec_from_file_location('sbom', ROOT / 'tools' / 'sbom.py')
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
