@@ -259,7 +259,7 @@ body{margin:0;background:var(--sky-50);color:var(--ink);font:400 clamp(16px,1.05
 img,video,canvas,svg{display:block;max-width:100%}
 .job img,.unit img,.tile img,.reel img{height:auto}
 a{color:inherit;text-decoration:none}
-/* WCAG 1.4.1: посилання серед тексту (політика, сторінки областей) відрізняються не лише кольором — рецензія PR 296 */
+
 .legal p a:not(.btn),.legal li a{text-decoration:underline;text-underline-offset:.15em}
 h1,h2,h3,h4,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0}
 ul,ol{list-style:none}
@@ -1004,7 +1004,7 @@ html:has(#passport[open]){overflow:hidden}
 [data-quality=static] .track__shoes,[data-quality=static] .track__gold,[data-quality=static] .track__goldwin{will-change:auto}
 @media print{.track{display:none!important}}
 
-/* ═══ «СТАЛЬ І ЗОЛОТО» (24.11.2026) — шар теми за замовчуванням ═══ */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])){
   --sky-900:#040A16;
   --sky-500:#1A3157;
@@ -1353,7 +1353,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) main > :is(.on-deep,.on-light)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;transform-origin:100% 0;opacity:.85;
   --rr:min(36vw,520px);background:url(../media/deco/reach.svg?v=e956b90f1ddb) right calc(-140px - var(--rr)) top calc(-140px - var(--rr))/calc(2*var(--rr)) no-repeat,
     radial-gradient(38% 44% at 100% 0%,rgba(15,70,206,.42),rgba(15,70,206,.1) 50%,transparent 76%)}
-/* [data-motion] ставить лише site.js — там, де є кнопка паузи (WCAG 2.2.2); на /ukryttia/, /privacy/, 404 подих нерухомий */
+
 @media (prefers-reduced-motion:no-preference){
   :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static])[data-motion] main > :is(.on-deep,.on-light)::after{animation:ref-breath 32s ease-in-out infinite alternate}
   :is(:root[data-theme="sky"],:root:not([data-theme])):not([data-quality=static])[data-motion] main > :is(.on-deep,.on-light):nth-child(even)::after{animation-delay:-16s}
@@ -1797,7 +1797,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #lead .grid2:has(#hours){grid-template-columns:1fr 1fr}
 @media (max-width:599px){:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .btn{width:100%}:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .form__foot{display:grid;grid-template-columns:1fr;gap:12px}}
 @media (min-width:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .btn{width:248px}}
-/* Система 19.12 (аудит інтерфейсу): кобальт — поверхні, білий — текст, блакитний — заголовки, жовтий — лише дія; кнопки: головна, другорядна, тиха */
+
 :is(:root[data-theme="sky"],:root:not([data-theme])){--r-btn-top:#FFD43B;--r-btn-bot:#FFBF0F;--act:#FFC61A;--t-btn-hover-bg:#FFE27A;--t-btn-hover-shadow:0 14px 30px -14px rgba(255,190,15,.7)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .btn:not(.btn--ghost):not(.btn--sm):not(.ai-go){box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px -10px rgba(255,190,15,.6)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.ai-go):not(.btn--sm){background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(220,232,255,.32);color:#FFFFFF}
@@ -1810,6 +1810,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab,.fact span){color:#F2F5FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.legal,.nf) .row:has(.btn+.btn){display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
-/* Ергономіка 19.12 (аудит: 16 % цілей < 44 px на телефоні): на сенсорі кожна самостійна ціль ≥ 44×44 — вигляд той самий */
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brief__flex,.form__foot small a){display:inline-flex;align-items:center;min-height:24px}   /* WCAG 2.5.8 AA для миші: були 20 і 17 px */
+/* Ергономіка 19.12: на сенсорі самостійна ціль ≥ 44×44, вигляд той самий */
 @media (pointer:coarse){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brand,.foot li a,.foot__phone,.foot__legal a,.foot summary,.request-faq summary,.form__foot small a,.brief__flex){display:inline-flex;align-items:center;min-height:44px;min-width:44px}}
 @media (prefers-reduced-motion:no-preference){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass){transition-property:background,color,box-shadow,transform;transition-duration:.25s,.25s,.25s,.12s}:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass):active{transform:scale(.98)}}

@@ -1,0 +1,3900 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "serialNumber": "urn:uuid:d4d97a79-0231-e84d-e1eb-bb7fa85b5b78",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "application",
+   "name": "plainbud-site",
+   "description": "Публічний сайт ТОВ «ПЛЕЙНБУД»; рантайм — лише стандартна бібліотека Python 3"
+  },
+  "properties": [
+   {
+    "name": "runtime-dependencies",
+    "value": "none (Python stdlib only; requirements.in)"
+   },
+   {
+    "name": "inputs-sha256",
+    "value": "d4d97a790231e84de1ebbb7fa85b5b78cd0e7ec5c86673b0a64a1d55482b5cbe"
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "library",
+   "name": "execnet",
+   "version": "2.1.2",
+   "scope": "excluded",
+   "purl": "pkg:pypi/execnet@2.1.2",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "63d83bfdd9a23e35b9c6a3261412324f964c2ec8dcd8d3c6916ee9373e0befcd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "67fba928dd5a544b783f6056f449e5e3931a5c378b128bc18501f7ea79e296ec"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "greenlet",
+   "version": "3.5.6",
+   "scope": "excluded",
+   "purl": "pkg:pypi/greenlet@3.5.6",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "0616b8f878098c5681fd8f0dc92d887551717402342a70f0abcbfea5f5ad8a44"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "06c0e933290fba8ffe53ead4ae1b8044b0e9754b75cebf381aa2bc3e50d82fac"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "128813fc29f2336a21b4d06eedd5e16bcc7ea46f59e9ff1cb30ea70e48195d88"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "188bf333769b7145e2b0b4a7f09615ec550ed44d3a2a8395fb7b36f0e9901e13"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1c20ea32a73d17b9b60e3371240e17b0068120c98a5ec01a224a7dd8c89733ba"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2ab5f42ac6c238eb71770715e6e909ad9a1a92b6c681ccb64cd5a0f07edb953f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "301102a49120b095e72a7838792b41233975fc1c155daec6d98f81c00c9280e0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "311018b46472fb26ee85870847fb89eb64cc8aaddb617400789d87076f7cfeec"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3ac3494c381dab876cad7d0b22f3a722f3e0c8deb3a65b9e7f35ad7f58b8fcb3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3c6dede9133e1da41d561bc3fb14e92b47e2ce39ae60edefaad145658ea7c5e2"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3dbb4596a6a4e5d47121a33ff20533a81e60f302d9e67b69909a8bc21a43f0a7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3deccbb57a481e3a408fe61cdfd5c13e0678fc0a30fdd09597917ca87b4be877"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "45663c01a4de48b9a64a2ee1509d92d1dfd3afb02b2ccfc9333029d11aef996a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "45bfd2b51e38aaa5f9849f114d9c7c1d75f69187c849b3549cd64c465283abfa"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "460e70b033aba8ed47e2ac9b5d0d2157b05a34fbfa30a241400aef4118902cdc"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4fb8e59f68845d56c23c031dcd79c329f345e4a9d2ffac91c3d1ab366bdc457b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "520648db8fb92eef7b3e6013f5a6f901cdf0d6685f639c2f7a245879f865bef7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5599b380c1f28efeb724e81569eac80cd92f99a85bd9775456caaf3225d40b11"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "59deccd347735a7774223b05a93773fddbb298aba3cea21be4337fb4752dbe32"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5a0b2791239c99992a86c1b635b787fe2a877d9eaaa26f8891ce943832b585ae"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5adcbbfe78bdc242c71740a02e0991cc1b2f34d33c8bb15ca45eee8fd1140942"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5b602b4201b965a8354d74e232364a66ff243dd142e350d035f46169bb36e13d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5bbda3c70dd35d60671bc33b01916802707a052130d9e50cdb871d34594d35cb"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "602024dae6d77e161f4b89491b62ca1d4f19949d79d47b2db057e476d21179d6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "61a61b4a95a4f97922c3a6f5606d3e360851584bd47e500a5161373c53810e3d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "63aff70fe5aac59c72215f42ec39fcb59ff46774fa966e717f8ecb6ee2273577"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "71890d5247020c25c21a6b65202782bfc281d4e6e244842419d30e3492bb6dcc"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "73a29b5ba642e35433166a03a3e02935e7238c4b3467fbd77523b99edea23e5b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7969bffa322c097bd46ae595ada6a931cefda613f18ba64587e9cff4cb320756"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7ac4abb3877c43af320392c664774eef6fa2cc063c79a55fc02d844a3cbe7395"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7f731ebac68ea06d628658295cb2d217b10186329fcf9a3b6a149045059bf92e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7f924a5a9d5890649566f2f6682e0d8ad8ca23028bacffbbac36dbd7fd680176"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "874cea8bb1ec1ddccbacbd027856f6bf496f6bc18aba97a918c20e067edab236"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "876077e7ebb8c84ed068e2b23d4c62ebb010d60df84b9591af1be2f39010ffb2"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "886bcf1870af74c32bc310fd00a6b803445e17e51b7d5a107c7b35c0f362cc16"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8b27df301f56e3b3d2298095c8f7d6b68f2521f6b1693e901fa039bdbae34424"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8b7c73d1cef3d9ae963e9ff03f6222df43efbb9054ffd2f1969c935b7fc84c02"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8cda13494d86a4f12429641117cb6ac4bbbc9c30a33f711f7d3a2e5fbe4b0b7e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8cddea1b8339451c2fb3388e138347b6126744f33b611bdb55b7357361cfef46"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8dba0129b93e7091dfefaf4cf7000172741bff7f47bf6326fcf17f32fbb54d6b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8e67c43bdfc88d5fee6db0d3e40175b362fc95fb85f0412d233b9b203c53a575"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9133d68624b1f2e89ec2f554d56aea8a5b0d7168cd9320200ba58d4d794845a4"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "916f92f2a8db10508f739d0b5e00b83defe5d1115a997c54532a6d7cf8c95404"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9297fb9c39b9a2c039dbcd306c410bd6906b95244dec3bba4318d36c718c164c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "95e7c44d072db623a1aab04ce488cf9533294a77ed9d072cd503a3596f4106ac"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "975736b002ed080d124cf81a79cb7e05cb26d6b3f5c7a7b651c0fcce70353aa1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "97c5a53e8c1754df58e73f047a99e287d4da1bdfe64b0072fb25c87000897951"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9a09d59bef1db94f384b5bcc2d523694d338f3df6b757aeeaf7baca5d0c0be88"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a364c1ea75dc51b83a17f52fe0c79cf8bc4ddf740403bebd4581c7666eea017d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a3b4a01c6da07ef9f80d4fe8933b994bc99747bcea3eab0330a9c34d3c12655b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a5876d0a60355af98d535c47f6cd6eb0f8a432396dab26845d380b92f8412422"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a6a4b98a9132e0f45c9fc245a63894cfd8c45fb7a0d6bffc5eab3ec327cf7324"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a6b4ff33f7e011bbaa148238d131c4fd4f8afbab3c104ddfbdb2b12b74ff7016"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a93ee7c6e8fd0f8a83525a51bd777be57ee17787e91d805bd8d6faf9dcada18e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b374e79ffa7511afc11773aef40a4ccea6191fba1c856ea2f9c56738dca69d7a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b7d501d5eb5d4f67207df364752ad697465b834268744be7581c18d81d35d41d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c59acfa8eb73a1e0d484392dc002bdf001fd4ce73394e0132df3d1ab6093d7cb"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c75116c9de79949de23006e2d9b35ee82874c594fcf5c0311b439acaa14b8441"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ca80a49b53ed1d22f7282da7255f7bb2fd1935fd0f623d8613fda38745f18961"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "cad5782f93f7f738b62c6527b6f32a60694d924029f299a8b524758cfa53d815"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ccadce0130fd813ec86ebfe969a6c58b42acc1d0fe55a47525375b740e07b605"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d701eab36200c36224833d07dbdb709adb7fd4253429548ddb5e547b8ed40586"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "dad3d233d441a022c1f7155f0fb9d5aff7b97c1ea8c7dfa02cce586b16ab2d0b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "dd0b83bed3405b586a3133629f1d1a5bc7bfd64822a3b7ab342bdc68e6dbc61b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "de3de000d459402cda015068fd135aa50c0bf6f2477a80d4da1e646f123b4e78"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "de9923832f2d8c1a5ecd8d7260465a6ca5a86888a0d129e3bd5cf0406d2fc5bf"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "df19e2d0b1620039af5102563fbd96e8938c7f5c3f5828528d641d9fc585525e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e85880b538e59a59f55117b81f208a6660ad5ac328aad9305f812d9b8bc67a0f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ee7d9da3bf493909cf811a3f038840cb34fab5ae2956b8a263919f6e289ab188"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "eed88b64a5e5da72d6a71cdc5aaeefaa5ced9b748f8d19f89800b339961dad39"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f0ba7c2a329d650628f4c8572fd1db29f0a59dd70a3e3e0710dcf18a35cce9d8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f8e63209c3e1e828ee6a457529b4a6d8b05d050fe0ae03a7ae49e967c5d312e0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f8f0bd690e1a41294ac87905e8121c81a3761ec2583c768f13467428606c8c7a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f96f0e30b5a95c7631b12bfe214cbc90ec8fe8cfa36920596c10514a65743519"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f98e8215e172f567ce80eeaed9107fb4d32b6c44f26983d9b8334658136a205a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f9fe868463ec7e1363733af77e38a5fda3e9b63940337048c945d69e0c80ff24"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "fdacf26402389bdd89857ad3c045a26fe8f3314f9a8b28226f82f88463a65b77"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "fe3170a69fe039b18ad18171e66faa9a75f6fe9d78f968fd9b54e09fbd714d81"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "fea4427d1ffdb3b523d7daa6712038428a4c16c450b9777bdd1221cfee0eab49"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "iniconfig",
+   "version": "2.3.1",
+   "scope": "excluded",
+   "purl": "pkg:pypi/iniconfig@2.3.1",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "numpy",
+   "version": "2.5.5",
+   "scope": "excluded",
+   "purl": "pkg:pypi/numpy@2.5.5",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "08f1b9abf1707fa89c125aaa17e78389c063fb20ce37a141b47821e996f4a1db"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "095113ee2ceab6a9501b184eff5ea806973d3a63d74a8cbc15e4911e754da9c1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "10396f7c5ebc37d8f3cbdec44e3313912ccc2dc5841cc905de5de54ebbe8e2d3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "178cb1eaed819b2cb4e398c554b0776d1499f307e30cb58b9bae1921de35dae6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1c24be6a82f5f257afc4dbefde4c3b56dee02146dfed2be2811940e79576b237"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "228e3d90e967495d61ddc79dd64e95267aae3bcf1b1c516a6186429106a0b444"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "229743571f901a082f031f511dc4f926b4b4a714075d98b1ff2af62d836365ac"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "263b2aa236d752b18f90c5107137d24b2e3856d7db37725609f0ab5bcdb58881"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2a9c502cdb9a3050ac1686774624cc278658b11f72e11b971a3a8542d6ded357"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2abd39cfbb3d2af11e9bc8cc92b08cd089b0975fe9b1a30c8b7c740c67d397ce"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2efb2ae4e0414b6bd636dde7235c158cd65dd52891ff64a320a4847a8ce7400f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "31e5be6cd4b896004cb9e416741612ade530fc9a04bceca5219cf66a675113b4"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "32dce94d74bb4d5bb058d65b0d9dad7fa61d07ff9375fd7695d8aa7ea82ee73d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3cedc2980b45794a6a2cfee9c8c3a80f04517082cc1d387e4cc895506c481696"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3d59ab8f6bfc4ffd29b0f558450e17922c1bc88459882e37726fbcd5834afbfd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "410eab02c6718cb42d06ccbb8604659f3522d2ce06ae70cacd5042092659f5af"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4302902ebf82d37f446664757be59db53587822c8b35f16368ca69fe66ec4315"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "479e43c183049ec1a820eeb36549e493924f56b3e893a1d5865d0fff12abad47"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "567994389edd2963b643d63d826138402a63401176f1daf84dbb3204eb838b39"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5e202d5facc9c0681834018062466d0b3eabd48c540c3570f72905c97f641a90"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7ca51125c76817de53473dae31ddc17213776472761bea9cca68a1a0037a4827"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7da9a248f149cfbb220c6da964a59c8d051d516704f7758acfb81eb382a05d97"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7e71ac4284c700afa654e2d15b1b174166710dca932f24045e5dc92001b5bda0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7fb87c4bcc73850ef433a0c42f096b010d3d3d284e9d00028bb030b43df3d078"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "84dfb1611993a3525b250c955b1e2ebab6ce0ed36e4ab4dd5746432dd362fb5d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "86868185bf4b6c4e5a8628ac42cfa165cd9530266c731f7dd1d11b4ad7e7cd1c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9c3e1ac3cd5d3329f4d38709ff4c21f0621bbe8779c094d6de8ec8347246fcdc"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9f44875964889bd9088cf838d191b58c04088d10b4dc9b140e9da2431ecfbb60"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a0750f2156d53446caca85663d0b65d67214e1664b9050454a731ea1418d176a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a207eb88a18e30add597c366c1db7e79f48fc94084b8e7dbd0eefb95a645db12"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a3856a97e48ed8371c680fb04120b99fbcc29f2076ebe6dc3deb34f77947c5ca"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ab3ff087826c49d07953d0219eb00663ce5b1a0ef0a6b757e1ac041b09387428"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ac910558645a4b006f70596b450712b8564730c1b2ac10291fcedd656d321ec0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ad0c8b963f9281f2eb118e283eb61964c716c8e344ed8e8c309b49c586d41ed1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ae2b8285d0b4eed24739c3ca9ec0fa424a0247489c01e1d5fe2815a599e11d33"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b3d328eebe0056c634878c251131d73d74e0c4af317a3aea718816d6fa0bb963"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b5d08742de581c9eb61102768ccca125a2982913de399611b56981a07278de74"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b6e30929e3443f46aa7be2749fb003fefbbad6b6a1e2168bf8850a55b657914a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b6ecbc1ff292c6799067d8064a4dd35cd25ba9d1a24aa41dd635d701691a49b5"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b7dd0287b6cdd35a27d5678a56b1bc508ff206c2b78b30b4821dd5c3197b393a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b96e9ee49ccbdb5676359f852a4497f7a9c5df6c377d8877f5330d6fd3ff42e4"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "bea7de36bb304a850710c1dfbb35e7cdb9a005928106a3adfc6dc3a753469dec"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "bf6fa5a4d73b3a9699a57b8824d4863acde7241808a5305882222843537f02a2"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "cc6eb7502facce90349b4097a26821af224aaa0ab36e78304711cdb544352882"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d0c7c0dfabdcb7cde080b7c9ef301c7533e90110198b39965141a903c7dddcf8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d64daa409e9b1ac818b0c59e47b005f802e130c8281e40c6a2f7e70c43f75e0f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d7d9be35d50366fe5ac28188364154c9e1e22ad1b977a06c9465c0680c8eeefe"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "dec156cda7322bcb1479ca992794705fe226a911b0ffebe13bff97fa1f3be63c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e0b87886bb45621d9279dad4ab9f2d154b5db0b019d378c107b8f71527b06a4a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e0cf407a83118faf0463ade48a4533982f1737c7c58aac29e08855f7d9ad2977"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e10e81d1db6c8fa507f61bebfd1ea383971dbc40c2005ed4db88fac5538b1ef6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e99bf8a3d54693f2063fa6c7d13955d460a9f543d9dbc80e69a92da288259b28"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ef2a874cc70e2132c1c499268bdc34e211a715e481bc33c97b8a0190f2559295"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f5e8603f0892d1b848e12124863b5b29af72383ee9b25ddc6fe4967d4c1ee6ef"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f6622e32cb46c60bee3b2c7dd7f5c22bdc86fcb8630336b4822ec81c3986111a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f82a7567c590ff266f8c18fd527a0662edde074de11be256541a656e274f2b05"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "fd47c92e0d1e53f9498b1a30305072434fbae6b5a305cbcab514f959e9ce0fab"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ff5c1ab54a637c0adcdbb69ad10e5c4f1c4dedba69c0d1de383249b70c36908f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "packaging",
+   "version": "26.3",
+   "scope": "excluded",
+   "purl": "pkg:pypi/packaging@26.3",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pillow",
+   "version": "13.0.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pillow@13.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "02464da86f561f410e13b061ec37c3068a9cb557a095494157742d07b3c24a27"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "04a63720f79e22fd54d897c233a68314c50ca0603360f54ce2bd5db8f0f43782"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "05cd2cd39055d0b9650060e4513ef4a9a0aea870083950bd046a0d6490f93a22"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "06903aac074d00c988e77a1fc435286dc498506d4ca8d6f69df9babddf4ecc15"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "08b826a9bf1265c76de04a42061d61ea6b109418b7826f28ff1ecdfaa26c5502"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "0d1a9cf7bc6917538b20f8d06b9ab2147e542f68849e96fc58eb66bdf6acc692"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "10b5019883c98f1dd819ca48ffc6f33a91cee04948fe637c605f4345c7cafd6f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "12b0fa15879fe5a9d9eebe66e4e2d74128a773b1a4448010c9c714f45e04b9d8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "12fbb851cf323cc19aac3eea1df5ad17b57e91e9fe3cfd06100dba7bb8208c13"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "149a1c323ba366f90b48e6f1a6db6582eb50512df374588de56fc909abc0f0f3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "19b66ca0a4d25cc0200b381ce824c7ea090db61427315e73cfb05dbf1b35c369"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1c774b9c0ba0d0b356f71530677b39028878a2cae5a93e0a13779cfd17120f88"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "20722cd5375533ad754053363a80b8fb30c79d37930a6f7228030e237ce3bd5d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "20822140c9a2ba9c5e42df342b0a892ab2e102fc0e3db967a133bb9ce3f898bb"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "21c32061a5512dc13f87cc7303e120e4d77c2f70df89a35af0e3ce246e5ac57f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2310e2adfc13c6d457d7d0f2ffdd5c56a74a317650cf765887df8d515a647ac0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "23edf4ec4b6f4f240e8df6e4985e9ee2ced86474632433e55fb1e2548744bf40"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2d50500a4a3bc6469adcdb319cf05d688b08ca3bf0f22a05339f3b25b433a599"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2e31c4e68cffd7b1f116127626813b82fcba19edf6b940a7b0c266d6484d0055"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "34fb3db1149c879343861831728c243c432d4a5afc8f1878ca7612ef8de2a033"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "37290fbef0c73e2d51d594eb78fded7dc7170d1c3ad0a890269e6fd8c8c4e061"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "405be6058e206a86fedce2f715ecc2343f94072d7925251632dffa2c05f70dca"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "40a266371ece581e5de13b6635ef78d7487824af80561b6ca27694a88c19bc0f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "44629d4498c9cb6b2051806155f22141df0d8a929c56134b166655232dfb2f8c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "49c12af515073e9bf511e4ef736743bf70d531a643668722279314b937742ba4"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4a25756244bdcce3b50580baadf320fa48297f0eeb8e114ba64139a40d4d0fc8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4bd024d567eca931b668978d672dba914d4b8e2628e2c3073a2ad178de8a2620"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4f8db54177035a2b5f717f94475b74907e12a96dc74f6d487f3966b0a4694071"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "51ebb529fc5e8abdd55302f6c3f8943037348ec2384329a3e55677f69ae2fdfc"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "567f20f1c75897d7663830da6ea8af719e03d712b1d9ee7f813319f9ece42e5a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5933fcea5a5ba64c686f55c886a115cbfd92f2900460784a1e79909fdbafd7b6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5bdb38ba220b61b4ec31dd1046dea6b016d3c6850a23f43ed8b58332b2fc668e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "67871a13cf47275201553b536c025da777f997fa562a19eb798af4ad4b97c18f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "67c8d44ad89fa7eb88de5d6ef6199b1e03dd24974f85a67639fc8badb801fe79"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "6a0920cb55df5a4d3f6862964908078c0bd59332bdd1bcd20d14e8c70ef27cc5"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "6bce6a29c3898191f4c9998e4d4e8f69790caeabde46e54da4bc235ce5bde683"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "6f38f3f885a09cafc93fd667b1173a92f379e43785d635e7983c893f0da319fb"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "73ee25cf8cf8b75d5a5aeed7cb6588f5e5dbfbb0fde51707b630bbb23897645c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7b999816b5850a35ada08443e6e03945f1f6488144a83afe2d37b240a552aafa"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7c88c10dd432f3b39ccdafc9ed81d0c21b8fd634502574da76d1bfa4fe2c76d0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7d5e097eabd5d4915c27ac9f6e9325bb1e01a7c94d7348b5c4451d3fc30e8521"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7e91e97a929232cdb828889ee6ad0e48d7f40f4ec38818f4e4a8968b2b1af22e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7f6299e494e46253d40c34653cac369412f44ca53b5f85d848d3f95b1ed0546c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "816752a5ef76a80484c8c441c85593b7ea9304f6231fc5776ad1fbff7e773058"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "83b37abd87b590acd8f47ca8a61f70893322b11834d36e07c2298dacad4d14d2"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8619685cad8efc4c38c66d3b36aad854523297c43d748b3b6f0cc03c90ba3463"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8bf295fe459343bc6093c8e5e0df60bfa189e0fcb775a22e2c2488fdeccc6c0d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8e459b613cf31f8980f584387b4fe47bf08e076e288d61aa8eba1f7fd4ddbb81"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8f36aa77f74b14a2103622b196402c71330e4e7cf4122ee45c854e9a01e0eecf"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "93ff9c9c3663ce23aaa5d0b6b6abac55359e2a0c06c7e30f3771829af816be63"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9a635068d9793c7f0d929f39f18b58f1bd86c236e8e7b64167b86af9232ebca0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9dda0788a9932776a75d8bcc020076edc308ce2508b51f6739a45e3158b3fc42"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a192360d512305fe92d3053e4f7627bbad1f7708f1f4ad38cccd9336acabe9ad"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a2a14cd73d5e6c927f644b0110ee81f59c4ef506259ec9183904747f2caacc81"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a625df9a2a5597fa5e5266e01aefc82604bb85d291e3547981e863560d75da6c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a6aaa7871aebca081eb5c45f83e845bbd9712ae99fa9286dbfdcee835e63f4b4"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "aa694c49787040943570d61c9b8fc01271bd2a2cfdd55f0d896f8aecdce1a981"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "adb3c2124c68e480f4632d06cb7caa3b48a51678475f483b4edb1c6dee29ea43"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b84be41387fc00db28c13c02e30d42b02d8d8f6a4a741a1aee6012ca7f1f6039"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "bf97ba1b5542050e9b0c74e632323b6d8136cc99d64e193abebee22fe6013c76"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c3bc8ee0271387e0b1e3ad0ff893645990a656e79bf9c42f4f734a3642b11d51"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c50c80e3591e5cf9a8dfa6007d4f10732f02e32263850999286e56ccd650cfb2"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c6fd031333dedcad7ce3e03d244093f43504f209e86925ebdb2b868fa4037630"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c87a04e7f152ee4db5dbe15f0bfa3fe628a1aeedbe66b81c43b87f52c813f9ac"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d4737f50d23ddd11d6685faacbb9252887dde0bc7997127757247983d74399d6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d7710eb676e9bb68965cb045be0d333b4c0d7f9dfbaa7fbf121385b1588683d3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d9b0a2bee3f3e03e9f29057aedb807dbf1e1d96ee1b9d0f422d9db6c8583271d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e65dd6e75de67b2362a4fa3e16aa627595f65054dc4ec73d64680c84d592fa61"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e892354a424b1e82a78ba16785822bdd40de06f19446a3d4a28047df1a4f8932"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e8ca8f69b7c77fa96dad99f8638c1fc4f1c0bed4acaa1baf7a3c31bdb80a0ab1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e98b4f91f99b24b1da72e10621ba181f7281922384a7403094debb4199de6c00"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ef5fe6b7db3f501c56000ba8fe7c7e1a35ca1d45824fbeb95a67daa85cff4dbe"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f11a3c1358bb3c68012a7b1f41b223c3db9f7bfde90b481df028cfe1c3363313"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f391dc92a015c478745192fe4f2e120c2af2aba18d9fe0616341cbf537599806"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f7cbb7a64e7ec664775195e4f81923bc8a93d9451b963f844e59118f63147a7a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f9bd7d260d986f3553518c5d723544346fa48031f8aef3265d786aeb59845bc0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "fc481f742ccda20e9ed760b8f978dff50f2a4e9bc253ac167fb0a05b0783ef52"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ffea6b2986a797c84b6d1d27d4f43e0b83c73fc16281a930891cd237cf0d08fe"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "playwright",
+   "version": "1.66.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/playwright@1.66.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "0b773e958dd5361820a4743b6f045ba7ac5c5fa2f18319170a7f2c72bae5ac8c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "105f31249b7033963135601b312c7433389845bd2cabbd73e2f5fd6e2b3e67f3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1a1a3616a0212d5bba360e695d46d26364c1d02c972169cf2efd268dd83e5431"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1c761e39d5b665e38d99abf939781ea41d4d23a18c161683816c353d9726a143"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "48746d5da5a39902c83afb07e0cb800ce056cfcfeccf184f828114202f0e0594"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7e5dc3ecbe73242f85dc0379dcb18f39938a9ab2463cc960662bd7cd3becaf7d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a4e42c37b75ba20e0944d1256b80a6e7157a409aa7bd6d9c43c82d7d8c9e255c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b54c2f7908be95aa443ff74fd1c0f842ca87b0bef008652c339e5ae27e48bf9d"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "fcc49836e79b31e96d8b91e7bd4059d56f74e16640a146f818a10e623a1185ee"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pluggy",
+   "version": "1.7.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pluggy@1.7.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pygments",
+   "version": "2.21.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pygments@2.21.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pytest",
+   "version": "9.2.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pytest@9.2.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "97c4f3b1f3c7414aa36465e09b8220f1d03627993bd51b1282e193753c80557b"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pytest-xdist",
+   "version": "3.9.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pytest-xdist@3.9.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "be6fc4abb8221993f209b7b10ff02a00c98c42b14cf891b917bd56910ac2d1c8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e382b84c0dbd00d6183b03ca2e10a1f39778e0fadc9f36a50096417bbb577186"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pyyaml",
+   "version": "6.0.4",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pyyaml@6.0.4",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "070c22b6f490d6cc30912be9fb9ab1af9c752769b39b53616f6510c3f038ee6a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "0a3a351f04dc124f9357512bdb80ac37cd1750cf1371da33e7cbb96d80ac865f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "0db75f402e99c25239003a499c214a61947b4ef5312af34711d4c63e5c179318"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1088ad740f50c13178dad16fbc2fa1f634c791d42c7009fdb390e38e5b90b788"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "12a155bc41509d71a2eb73e2191d9e400c1345ea99ac3d9946c31f40a4c840f8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "131d11bd9b60d705a6388366d77ed67850995a4d2be85fe149785a257c17e531"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "132c3c7c37a8e6f334921b05cfea5d26e241d792dcbb4db0462129d25ca53b43"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "15c52bb238a15bb4fd7e6342a5ac71d594507667c7fe0e5a5abbc0f6875d1e91"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1631d566655f3af7d6c4a4485267830f6b680d3dc9704b659b3c3f4541b5a3fe"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "180ac792c958c2173f6e4467c55ae5f73ab1a9a624ee29fc7095c56d5e3a4055"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "18ea9bda247857fc0de05181675dc116b54c1b04ca3db71de5d2108c882823b7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1d2f08c122727c86f8303bb1dd45159ca1de1f2d68798e671ec46974e321008e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1db4d51d3c2c9545dd44c614febc4594240754f74b30d8e501415b118347f0d1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2018fda285d1289527a389e1b4ace1e2d3af410930f949136b55ecb0747744d1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2c11be5ab4d9f603a598b5ce93a2064ae38087bdf1b384c5397170054cda4e36"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "33506a2620f0e7c49858f09cb44e99f144878d03af3d9c10aa136e9a1d103bcd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "34edca7ab64b705ee7c80bf3f9ac609240677db11e83d9317191f483a4b5a433"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3c7129bcee5c88c1450802cc6a95b690ee7c51bfcc7a9b60bbd9549a7a4fcbe6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "41b4669c3a8fd5750e594dff59d3e62d40e321fec467b50449603710ed0a68f3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "45e37dd647db9d67b757444c74060c064ace5fdaa08f42bf4fda3812275d423e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "49e38a95e24738908ea852e61df0abc58d1e4d4f974ccdb2386eaee412bedc67"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4a2a8f27d24d4cdc05aa11df5f4c08e13f30d9e6674809b6a5ddcfcba49a653a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4a329472db6c8858ebd94f2214a54c8bff8f035a6cc7af1ab39cc1b33a5f0e56"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4d1e8d6e345b4b4424a05a11e699e999e65a88f422f73636f8a0b354bf219ffa"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4d30c2f186612bd2f9f07c08a4c96721af59cfc8da3ec7cb27dfa2834e8bb019"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4d3bbc5e8a84a5a6775adecac786f489510a7159b1c343d6f31426d888cfdd6e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "50588147ab2c6a59b5f990a4905db80899a6c2bd197e046a6201f1e67587e794"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "52460c6dd874b22d49fda228fac59da74d7a7b06175ffcc80bfa3ba5389d7f73"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5246a0feaaac497b09c9462aa926280ae02fc8791b0099c0a925ebd7c7f249a6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "54c23934cf166bb2090d73d82b1388aadb1cead5e73885223dcfa4a459a22d43"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "573debb9fe3075423d4f823795a678580e597218c25baef178d532b124a25a25"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "609e8efaffa5662da16b7d53eef76fc4eedbbe56fce5829b67ba808a6e35d399"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "60e9da2772e259307650e03c24f50e3bc2d9fa5ed1ba44c47582e13b0e7708d1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "61eef2f08e977b725f37a8d1663f5a222c6f09207ac0794030d5fca062e7c96e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "622aa875fa6533f25fedcffe23079357d65a690d462200afed5d8e9d0e01ebee"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "62c5b5669b05dabf991a705f3a3601f57b65e95121a1d3e3a4ae4446c8632865"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "67da066ca12eb60114ea87f2ecbcca622fff0c205c743cc900437127564fabf6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "69380d4bae12aab2a2c9532deff6a2841bc9fda47c333691bd2368b696301768"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "6ac167ebebc0c387290406a337b9b5c8c343fa5f7928d5941e45a94b8ba3aa39"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "71bb5b87465d88d1dfc577115af6d435bff9b26f2512936f610c26aa55966028"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "730788375056c43d3ac15bd894c9cd2fb7a931a38b302f408620c64b3ef176ed"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7335809813ec838d9cd334b1744cda33deb141c9ef23a9c0df371c37980d3851"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "78be5a1b05a5d1fd46d0290393e5deeb581fa617585462c1b84f7c6b0cb1e489"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "84e97378010f3da8daf673b82d39ed638098d236a1b760d61c0c1348a642bd70"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8708f6ab9c2581ffa05f66dae3206bb0385949650537d7295fc7ab0d6454dd70"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "872d2a592289061c1b987e335b3568a2616b474be02bd0608d8f551a385441cd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "88a089e6424a8a256321270620d5a4328ad5227fb2061b07d33f596894336914"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8e0cd755ce5e9009fd95f9c553e5942478feb8f7dffa19435641fcdc3c20e8ca"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "914b19e17814315fbcca52031bf79b68237f3d87a948c584a667b18b468e4df7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "93bfb2459195406a518e2f487a9bbf01df240175f31e06f5a252ac6734c7bbf0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "93da48af92c84c4236578e330a514ca324362c0bb62894d8d2343363ed57ff03"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9d4211f080920629a90c9e31c51e326fb70cfae38f18d4128b9913c23642bace"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9e7ec9dc75cadd392fd687cc9b8ccf7dd59ada0a991e0d14ae0fad9ecdba00c3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a266cf55ee5cf63c1803432a61c6386e750e0012ca49d12d26ccb0ffd80b343a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a3cc63af3d639d1609143711837b926183418260aae89ed95193c07b25b99d33"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a56491babf0d976625807953bd192dd9de973fccb3270e77b1a795b152a26175"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a65339c24f2fb8d4419e06ceec1bda98bdcff727b3b533a81d5af6bb2dd34520"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ab874ebcc5c12c31c859a9e9fe159d688df1f7a099818ef8a35906264a8f5d6b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b525488d5addf5d59ff4610cd8b1deab9dc97fe0fb3fb74533d7f65e9792bd92"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b9fe0b8c65a1611053eb7fcaa7c022f655b7eebeb0ea034572615453cae6b843"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c0d68d972f6f6417b4e85e9522f3d57bb4fbc924379766ccd87254a31009c1cd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c24097c0462f66358c99dc83d3e1850e005f6293cfa1df1edb243428da1668bf"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c57e40928738c4a202852759f9e1ee2c7063429a9469ee1ac15651bbf7d69963"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c604dc2613c417130479cdd6e55c2faa691b6365aa82b3dafddfcecc2eaf1ac7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c680622f85979f2ff59b4ae44c1ecb5566b2f0f0ffe5d0dc8b4bb6a0e916dabb"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d276f23e2371deb5ee68dd252cc9c2402b806b54d8d2cc7efbb6c34c3a78d886"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d58fe9fa2056fed24f055b74d5dc808fa1f5d084c22e4118f0a08253fe677ffd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873bb4b1e42422de0a1a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e39017e1cef43d03b2ba427f60213e4b36dbc6fb092235fa3de3a510ce064d3c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e956541cc7a3fff2bb5b17aeb6c5bb42c86c8e6dafb5ebdd41a05e72e702076b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ed9b957abb12f6ffcd92d5db32fa3ffd4e4a8423d80ddd51b4efa63b42f6a76b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "efe68ed09903cca9ab4117c2b9ea6ee8d369818808945bb5a7fa8009b5630b45"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f1a4a85b419f5cb6470dd4be5f766bc59532f11b9c22c076b58a0348f05dca5f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f5c410f9e2ffc9286279a46f2e8c107edaf3b1123510af59c828a9c15b23c9db"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f617e4e5c619fef5284335b24e3af3a77ce08dc5c389ff4b25033bb2749032b7"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "bandit",
+   "version": "1.9.4",
+   "scope": "excluded",
+   "purl": "pkg:pypi/bandit@1.9.4",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "b589e5de2afe70bd4d53fa0c1da6199f4085af666fde00e8a034f152a52cd628"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f89ffa663767f5a0585ea075f01020207e966a9c0f2b9ef56a57c7963a3f6f8e"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements-sast.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "markdown-it-py",
+   "version": "4.2.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/markdown-it-py@4.2.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "04a21681d6fbb623de53f6f364d352309d4094dd4194040a10fd51833e418d49"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements-sast.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "mdurl",
+   "version": "0.1.2",
+   "scope": "excluded",
+   "purl": "pkg:pypi/mdurl@0.1.2",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements-sast.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pygments",
+   "version": "2.21.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pygments@2.21.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements-sast.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pyyaml",
+   "version": "6.0.4",
+   "scope": "excluded",
+   "purl": "pkg:pypi/pyyaml@6.0.4",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "070c22b6f490d6cc30912be9fb9ab1af9c752769b39b53616f6510c3f038ee6a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "0a3a351f04dc124f9357512bdb80ac37cd1750cf1371da33e7cbb96d80ac865f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "0db75f402e99c25239003a499c214a61947b4ef5312af34711d4c63e5c179318"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1088ad740f50c13178dad16fbc2fa1f634c791d42c7009fdb390e38e5b90b788"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "12a155bc41509d71a2eb73e2191d9e400c1345ea99ac3d9946c31f40a4c840f8"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "131d11bd9b60d705a6388366d77ed67850995a4d2be85fe149785a257c17e531"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "132c3c7c37a8e6f334921b05cfea5d26e241d792dcbb4db0462129d25ca53b43"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "15c52bb238a15bb4fd7e6342a5ac71d594507667c7fe0e5a5abbc0f6875d1e91"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1631d566655f3af7d6c4a4485267830f6b680d3dc9704b659b3c3f4541b5a3fe"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "180ac792c958c2173f6e4467c55ae5f73ab1a9a624ee29fc7095c56d5e3a4055"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "18ea9bda247857fc0de05181675dc116b54c1b04ca3db71de5d2108c882823b7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1d2f08c122727c86f8303bb1dd45159ca1de1f2d68798e671ec46974e321008e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "1db4d51d3c2c9545dd44c614febc4594240754f74b30d8e501415b118347f0d1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2018fda285d1289527a389e1b4ace1e2d3af410930f949136b55ecb0747744d1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "2c11be5ab4d9f603a598b5ce93a2064ae38087bdf1b384c5397170054cda4e36"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "33506a2620f0e7c49858f09cb44e99f144878d03af3d9c10aa136e9a1d103bcd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "34edca7ab64b705ee7c80bf3f9ac609240677db11e83d9317191f483a4b5a433"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3c7129bcee5c88c1450802cc6a95b690ee7c51bfcc7a9b60bbd9549a7a4fcbe6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "41b4669c3a8fd5750e594dff59d3e62d40e321fec467b50449603710ed0a68f3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "45e37dd647db9d67b757444c74060c064ace5fdaa08f42bf4fda3812275d423e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "49e38a95e24738908ea852e61df0abc58d1e4d4f974ccdb2386eaee412bedc67"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4a2a8f27d24d4cdc05aa11df5f4c08e13f30d9e6674809b6a5ddcfcba49a653a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4a329472db6c8858ebd94f2214a54c8bff8f035a6cc7af1ab39cc1b33a5f0e56"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4d1e8d6e345b4b4424a05a11e699e999e65a88f422f73636f8a0b354bf219ffa"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4d30c2f186612bd2f9f07c08a4c96721af59cfc8da3ec7cb27dfa2834e8bb019"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "4d3bbc5e8a84a5a6775adecac786f489510a7159b1c343d6f31426d888cfdd6e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "50588147ab2c6a59b5f990a4905db80899a6c2bd197e046a6201f1e67587e794"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "52460c6dd874b22d49fda228fac59da74d7a7b06175ffcc80bfa3ba5389d7f73"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "5246a0feaaac497b09c9462aa926280ae02fc8791b0099c0a925ebd7c7f249a6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "54c23934cf166bb2090d73d82b1388aadb1cead5e73885223dcfa4a459a22d43"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "573debb9fe3075423d4f823795a678580e597218c25baef178d532b124a25a25"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "609e8efaffa5662da16b7d53eef76fc4eedbbe56fce5829b67ba808a6e35d399"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "60e9da2772e259307650e03c24f50e3bc2d9fa5ed1ba44c47582e13b0e7708d1"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "61eef2f08e977b725f37a8d1663f5a222c6f09207ac0794030d5fca062e7c96e"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "622aa875fa6533f25fedcffe23079357d65a690d462200afed5d8e9d0e01ebee"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "62c5b5669b05dabf991a705f3a3601f57b65e95121a1d3e3a4ae4446c8632865"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "67da066ca12eb60114ea87f2ecbcca622fff0c205c743cc900437127564fabf6"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "69380d4bae12aab2a2c9532deff6a2841bc9fda47c333691bd2368b696301768"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "6ac167ebebc0c387290406a337b9b5c8c343fa5f7928d5941e45a94b8ba3aa39"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "71bb5b87465d88d1dfc577115af6d435bff9b26f2512936f610c26aa55966028"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "730788375056c43d3ac15bd894c9cd2fb7a931a38b302f408620c64b3ef176ed"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "7335809813ec838d9cd334b1744cda33deb141c9ef23a9c0df371c37980d3851"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "78be5a1b05a5d1fd46d0290393e5deeb581fa617585462c1b84f7c6b0cb1e489"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "84e97378010f3da8daf673b82d39ed638098d236a1b760d61c0c1348a642bd70"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8708f6ab9c2581ffa05f66dae3206bb0385949650537d7295fc7ab0d6454dd70"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "872d2a592289061c1b987e335b3568a2616b474be02bd0608d8f551a385441cd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "88a089e6424a8a256321270620d5a4328ad5227fb2061b07d33f596894336914"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "8e0cd755ce5e9009fd95f9c553e5942478feb8f7dffa19435641fcdc3c20e8ca"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "914b19e17814315fbcca52031bf79b68237f3d87a948c584a667b18b468e4df7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "93bfb2459195406a518e2f487a9bbf01df240175f31e06f5a252ac6734c7bbf0"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "93da48af92c84c4236578e330a514ca324362c0bb62894d8d2343363ed57ff03"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9d4211f080920629a90c9e31c51e326fb70cfae38f18d4128b9913c23642bace"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9e7ec9dc75cadd392fd687cc9b8ccf7dd59ada0a991e0d14ae0fad9ecdba00c3"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a266cf55ee5cf63c1803432a61c6386e750e0012ca49d12d26ccb0ffd80b343a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a3cc63af3d639d1609143711837b926183418260aae89ed95193c07b25b99d33"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a56491babf0d976625807953bd192dd9de973fccb3270e77b1a795b152a26175"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "a65339c24f2fb8d4419e06ceec1bda98bdcff727b3b533a81d5af6bb2dd34520"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ab874ebcc5c12c31c859a9e9fe159d688df1f7a099818ef8a35906264a8f5d6b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b525488d5addf5d59ff4610cd8b1deab9dc97fe0fb3fb74533d7f65e9792bd92"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "b9fe0b8c65a1611053eb7fcaa7c022f655b7eebeb0ea034572615453cae6b843"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c0d68d972f6f6417b4e85e9522f3d57bb4fbc924379766ccd87254a31009c1cd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c24097c0462f66358c99dc83d3e1850e005f6293cfa1df1edb243428da1668bf"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c57e40928738c4a202852759f9e1ee2c7063429a9469ee1ac15651bbf7d69963"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c604dc2613c417130479cdd6e55c2faa691b6365aa82b3dafddfcecc2eaf1ac7"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "c680622f85979f2ff59b4ae44c1ecb5566b2f0f0ffe5d0dc8b4bb6a0e916dabb"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d276f23e2371deb5ee68dd252cc9c2402b806b54d8d2cc7efbb6c34c3a78d886"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "d58fe9fa2056fed24f055b74d5dc808fa1f5d084c22e4118f0a08253fe677ffd"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873bb4b1e42422de0a1a"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e39017e1cef43d03b2ba427f60213e4b36dbc6fb092235fa3de3a510ce064d3c"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e956541cc7a3fff2bb5b17aeb6c5bb42c86c8e6dafb5ebdd41a05e72e702076b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "ed9b957abb12f6ffcd92d5db32fa3ffd4e4a8423d80ddd51b4efa63b42f6a76b"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "efe68ed09903cca9ab4117c2b9ea6ee8d369818808945bb5a7fa8009b5630b45"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f1a4a85b419f5cb6470dd4be5f766bc59532f11b9c22c076b58a0348f05dca5f"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f5c410f9e2ffc9286279a46f2e8c107edaf3b1123510af59c828a9c15b23c9db"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "f617e4e5c619fef5284335b24e3af3a77ce08dc5c389ff4b25033bb2749032b7"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements-sast.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "rich",
+   "version": "15.0.0",
+   "scope": "excluded",
+   "purl": "pkg:pypi/rich@15.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements-sast.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "stevedore",
+   "version": "5.9.1",
+   "scope": "excluded",
+   "purl": "pkg:pypi/stevedore@5.9.1",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "5c8ff3a9f336cc1a06ac0f597bc79d11a2f950bfd32e290ca56b5a301fafafbf"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "e97a2667923efda926e8713fde6a73616df68210a3cbc6f02b48967b676fd8bf"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "requirements-sast.txt"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@cacheable/memory",
+   "version": "2.2.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40cacheable/memory@2.2.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "0932caa8b22d442122c4401ec03dff8fd0c1dffa3dea0a533c3e1e275bfe0c63a5c594599dc45090662aaa70060ac71877a44d7977c67a2b82a61b0fb6ac887d"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@cacheable/utils",
+   "version": "2.5.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40cacheable/utils@2.5.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "6ee8a980e5439243d7351e7ec41a43c3b664da7d44bd4eea04908d51c2fbae143ffe47e93973c0bd0e75d4eb34be92d8275a599efb9d372b6442dda1b2ddf0a8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint-community/eslint-utils",
+   "version": "4.10.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint-community/eslint-utils@4.10.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "72e69d73154513cb032ba89625bb3c4a7d1abf636b8764121908559415bd01a007a87c235ac6474fc2c9e211463e1ec048157675e15d33b1ff0cf8ee96687cae"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "eslint-visitor-keys",
+   "version": "3.4.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/eslint-visitor-keys@3.4.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "c2973e2d77a2ca28acc4f944914cd4eacbf24b57eb20edcc8318f57ddcbb3e6f1883382e6b1d8ddc56bf0ff6a0d56a9b3a9add23eb98eb031497cfdad86fa26a"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint-community/regexpp",
+   "version": "4.12.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint-community/regexpp@4.12.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "47be9429bbeca88ebc0c92554d5caa14aa94f7c08de3e07e69cc4d7c40362056ab4b33f44a3b4a7ffdfe7c5897cd3cafe458f73f12e41877b6c2755658cc686d"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint/config-array",
+   "version": "0.23.7",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint/config-array@0.23.7",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "231d6d9998c0eff3a613b44e01f3917bcde1567aa50f32e96551c58c742de66bcb9b5534dea31ec696b12aa1482f7eb6415df64a83da66a98a42bded76a158db"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint/config-helpers",
+   "version": "0.7.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint/config-helpers@0.7.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "0ce6ddfca294b14f85685bf83cbc5245e9e95df41698f5d73f7a4f67afcad4f0ab32edaf42930332e41efc1a987a82dccfcae8d1b54317547138981f54476153"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint/core",
+   "version": "1.2.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint/core@1.2.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "330704d4ff806780ba0d69698a7fce98e039e2698867ffb166e26241de12c81dbda00263377d145bdc2428da6d5b672da78704b2f8652d8fc2b10d6ea070e5a1"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint/js",
+   "version": "10.0.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint/js@10.0.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "cde47d939a5de20c6367469b46821ac5d73b2379c392da17664daa3aff6008d5b1de6570127df65518722da46c0e22634ecd31abf4fc99f3edcae5eeec658170"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint/object-schema",
+   "version": "3.0.5",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint/object-schema@3.0.5",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "bea4da504831ce6f980d274495a77a3e24685f8b7c5460e30adb74e739f89d4f35d14231fee34457bfe5649e8ac054e12993b33b1cd7cb8f1d6be368ec765a33"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@eslint/plugin-kit",
+   "version": "0.7.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40eslint/plugin-kit@0.7.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "2243befca114bf06d5a62511660f8fef317be33e49c5ed14809c559e2f91b681d0e8866279768ed3692669da266a9feafa5e9b73f8dd3c61aa4e386e667bb3d5"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@humanfs/core",
+   "version": "0.19.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40humanfs/core@0.19.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "5215cd9be08531671b0a15f2c05c249a1aa3b373d10a67126bf85f0602c86fba10e4735bd704b489c5ac1ad48050d81e7c7788f9e06b03c2357f199b1ec19dbc"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@humanfs/node",
+   "version": "0.16.8",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40humanfs/node@0.16.8",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "804d5e40d67747efa44f3154a5d1a5a66cbc903643fcc2f21ea0f0aa3915408d0931d2350f9d6ccb51fde7c3cd5d890cdab01a73b7b9fc29c8299ac7b4f87705"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@humanfs/types",
+   "version": "0.15.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40humanfs/types@0.15.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "659d70d1aa10930b94b82ed87feeec75e68d7ea42288b71245b7c8d3ca00c6a2eda5742bf402155fb032ec72c3ba22d801a14fbbca0160dabf4088bd5111c9dd"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@humanwhocodes/module-importer",
+   "version": "1.0.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40humanwhocodes/module-importer@1.0.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "6f1bde57857cbf961be277054d3deb3d281904ea429237cad32e28555549c08b8354144c0d7acfc9744bf7cf22e5aa7d9bd6e7c8412359f9b95a4066b5f7cb7c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@humanwhocodes/retry",
+   "version": "0.4.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40humanwhocodes/retry@0.4.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "6d5d13828f4ae217cf09e93e68c027f35469a452afdb248341e328499baf4c04b2c0d4e7549080ac2644d855aaa6f21ab4abbb54c44b5a547511acef5610f285"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@isaacs/nonrecursive-glob-match",
+   "version": "1.1.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "18f9bf0dbbe4e512e68519f15c86bb9d3a4ad31b65e04d308f432c96cb8d889d45211394fb6fbd960502fdd805ec4cb84025a17c4b20c6294c44c09d1cf7c37f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@keyv/bigmap",
+   "version": "1.3.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40keyv/bigmap@1.3.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "59bcc4f6c76642d2b2f2facd3daf41467c19879505e2cd4a4e648ad0a5152e8dde7dfe4195034d5839c53a8b8da4a7cf2839e6b3dc729c98ec3188cc693fda15"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@keyv/serialize",
+   "version": "1.1.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40keyv/serialize@1.1.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "7579f715984fbf4512fbb76d26c222d91f9ceea5988917a8121e73527b5609fe284a930d89bf050e14a879dea6dd0c99771e612bb88b164624deb371c2df2f4c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@types/esrecurse",
+   "version": "4.3.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40types/esrecurse@4.3.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "c490406c389fa398697df0c1b8797463ccb0b306e2029fd68bb63f1ad0204a5672200069a72babc55b9e38f13c2d440ec5d9608ba66a71eeeea04a6a3537a253"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@types/estree",
+   "version": "1.0.10",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40types/estree@1.0.10",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "953c8e32739c991073742bfaff8cd4642ac4855d31aea422519059b5571b98b1c15ca2e737cabcf6fff029117f4341dbc15b2a6c81b7a391c3a0597db1db8cfa"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@types/json-schema",
+   "version": "7.0.15",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40types/json-schema@7.0.15",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "e7e7cff0ff0c14d0be0326420f1ac1da991914f1b3a90594ce949ebae54bbe6f1531ca2b3586af06aa057312bc6d0cf842c6e7e2850411e9b8c032df732b061c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-aix-ppc64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-aix-ppc64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "31328a91607ba7fd04f718b5775b47b59e4f88b90610c22af3ca4ad82b9b6633ac2ed6132ea8602208bacdea456bef461d9ea1d3934c0a443118a88f5ccc57b5"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-darwin-arm64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-darwin-arm64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "828c336abf4cc12fda456a7a7f76b8294ab34630198ceb2618d08ce8b713817ba6f9d05f82c05530df8082f38209b82e5f289c93a2c986906ccf131e6c9f2cc8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-darwin-x64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-darwin-x64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "499f716489ea02936534673db345b5552b24b5848e7bd705a8d388aa63751acf129a48ca65816dd35ec6e15c0fc404889ce0ee01d6d35bbb1788551ff3ddd180"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-freebsd-arm64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-freebsd-arm64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "5b9347e32fc9d29948212e5bdb1bd312453b245c72a9d3003a07fe225865d2f1d05ca3b9759a3177e0bf8c4b6ae7a738177c24ef5441e013114365dd23e6f061"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-freebsd-x64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-freebsd-x64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "50c183c79b13a73370dd688f79b1fb97dd0859f26080477e7a01edfeaea9eff0a6df3aa857b5719065edfb70f13c8c3c09c9af001d23dec5557db857f8ce13a7"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-arm",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-arm@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "81f7d3df13f3f6c47b8ff6091319323e7b6b2343f610ff576cec96ced876fc6b3446cb4afbdd1105c3b49dc5e85f2fdb798965d525f0f38e8d7f6cdd9c4cf441"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-arm64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-arm64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "421e1e538ff2df20e39df8e3c8f62284c8f9fce0c8966b7e073bb5ece23e7e24910d6e7b4265394a237addec4f44d24f294cdc73520d6b535776b27e32a1e351"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-loong64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-loong64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "b841dc93d8bc8680335cf8984626f53bb9a23a7cf6dd2c4879597a1782d7a31faaa2fd4adf98c77045ba5472af648fa9caf97b7d910fe0c094e4b62f22ad46b9"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-mips64el",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-mips64el@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "4782af00c9c4e375b941ea9bd0bcb9e8ede658c588020b0ccb3dfa0c26b271de676e0ffd9339b4962c3726871f46ac8963428f9b31636ecc28cd7c96d039c860"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-ppc64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-ppc64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "0ce471e5bdec77fe12ede6b2c66e0542ff80ec2ae45081916878b023ca221d3008d5f00f5a1178274bc09640bc6e20251d2555c31310ded8d9dbf0d56e742288"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-riscv64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-riscv64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "c1fd23a840ce8eb3d19cac18472c890d1a35d4a31bbcc16b53eab8cea2b20a1383073be591b84d41f2af2f14027304e974369748765356e8742680ab28250c1d"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-s390x",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-s390x@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "224c097372fbca1cad59dfdec23cb13437ce9acc029bd1963094ffb9efdd53869935bc1979801eb6ae365722e6b264a3be85fbcfbe17e996980adcc0af412e1b"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-linux-x64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-linux-x64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "11875fd9c360eeb8025899f109d27e177577f4ef2285bdfb78702ed4b2bca00162ce04d06cf38aef31c75db3edf2b5f6e023aa3835de237b087f47c25c6ec7fc"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-netbsd-arm64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-netbsd-arm64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "fa9a25605e0c174e1a3e93b9153907ada9fdc94403497ab2e468920caa6c965e63cb7977fa0f502e1a5fdfd4fe78fb5e7e15cb386acb9744088e440fe959de94"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-netbsd-x64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-netbsd-x64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "f18213d041ccff776ad7464e545fc0ee973f61232d6dc79c72de2b5ad7b1ae74821ce3dca42d8a4cb5df4c247abc3a674a2635da178d6f51a237fc2ef93fc5c8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-openbsd-arm64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-openbsd-arm64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "00f4fcf829589ee626d6ef7e920197a0c8f65735b37329b087680d4905724877e444318e4d592858b8c298e41268ef8fa2a439ec1d1f951a7d480fbb1a79e4cd"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-openbsd-x64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-openbsd-x64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "c97eecf90d03967d03b7db44cd9b008d75d1ffecad04cec096095aab278c3f142ccc9d4986525d67a8cb03e23395d1ed7e55fcd5e9bb9436a8d715eef9a45192"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-sunos-x64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-sunos-x64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "74b24319a2d9d43e073d09fadaed67f26043909444c0cb00902764c1de087aac3ec774d4c93b2a634622042b44e87e8ecf38069378ae677bc55914be13cfddd6"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-win32-arm64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-win32-arm64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "1b2975572e8eb167ac2f39aaf843f415bedbe0d89de76df602f700d9215c758ade95da4db58145a1f3e39edeb6cbd850cbb553699a7ae480898ee01045a55c21"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@typescript/typescript-win32-x64",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/%40typescript/typescript-win32-x64@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "d014371e40071e528b4a9d6a46f7f7494846a46b03ba107f8e0170ef982ecaa6f126a11a4b40b0fd514ef22da71e094953340246d30c47f20100a137113302e2"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "acorn",
+   "version": "8.19.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/acorn@8.19.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "a09940dd78919bb0b293aa850f6267f1a93d07b8d2cb4ab2d340033b7fbc7694f42d28c58a1418bf80b4d8b142498255dd0dfbc58c30472e66f88a48894cea5b"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "acorn-jsx",
+   "version": "5.3.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/acorn-jsx@5.3.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "aeaf6cf893617f4202863b435f196527b838d68664e52957b69d0b1f0c80e5c7a3c27eef2a62a9e293eb8ba60478fbf63d4eb9b00b1e81b5ed2229e60c50d781"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ajv",
+   "version": "6.15.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/ajv@6.15.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "7e0171ec77e8abad32b4ad9cec386717c8c8bf362038cc5fba08cb3923078cb20f81e9ea6bb4bba1a6a001352af7d995e8862f376b51982d309d3617ea23db33"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "balanced-match",
+   "version": "4.0.4",
+   "scope": "excluded",
+   "purl": "pkg:npm/balanced-match@4.0.4",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "04bae011c453c17da8ea01b118e08dc8cbc64a9df96287ee633c3d87520c4d198aaadb40659554ebb6dd6fd3ebdaf50703cfa3de2dad25f8cee82ebee26c864c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "brace-expansion",
+   "version": "5.1.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/brace-expansion@5.1.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "10b858dc911eac805b8605beae1d3ff2096464068caa7d71dc102fa77c9350b4841a8ccc2bfe4f4fa59374182c76f26ac309afecc01034ec9d7d86ef2b55607f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "cacheable",
+   "version": "2.5.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/cacheable@2.5.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "eb473200ecad89bfcecc1c3524d4a8495fdba0ad40b47af20c88ef54193b5db378ba07e4337f92af2edf1233603cc1a03a3b9a64f029f2bb99d02c5a7f0caaf6"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "cross-spawn",
+   "version": "7.1.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/cross-spawn@7.1.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "f013cadabfac2960bcb038a74702f0ac532ada55d3041c33618101f4b882ce77ccbab3a2e053af41f96add738b186f873dd3125697be93fb3debe02d0c43a03e"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "debug",
+   "version": "4.4.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/debug@4.4.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "446c305a7c10be455f6af295b76d8518bc3ec5849dcc04709b4aeee83853540dee994e6165cdbc57790ee2cb6062bcab4e52e9baf808f468a28e5b408cd6dca8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "deep-is",
+   "version": "0.1.4",
+   "scope": "excluded",
+   "purl": "pkg:npm/deep-is@0.1.4",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "a083f392c993838fccae289a6063bea245c34fbced9ffc37129b6fffe81221d31d2ac268d2ee027d834524fcbee1228cb82a86c36c319c0f9444c837b7c6bf6d"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "escape-string-regexp",
+   "version": "4.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/escape-string-regexp@4.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "4eda5c349dd7033c771aaf2c591cc96956a346cd2e57103660091d6f58e6d9890fcf81ba7a05050320379f9bed10865e7cf93959ae145db2ae4b97ca90959d80"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "eslint",
+   "version": "10.16.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/eslint@10.16.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "5eedcf44b1bfc02699599db482413151c36a2f69965ac5d347e2e59f74a87f863d5ae03aefc7c7f61ae543c07a50dc1b4e7b0a74374160e7768f1b7271755319"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "eslint-plugin-no-unsanitized",
+   "version": "4.1.5",
+   "scope": "excluded",
+   "purl": "pkg:npm/eslint-plugin-no-unsanitized@4.1.5",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "3120788573d5150ac8f307aacecea0ce5eeb78fda4fea4a3b42a0bdaf50c4837a3208abd60bd592afab9fce4415da6ff3ef7c106b58eda35af898a4bfb81a17e"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "eslint-scope",
+   "version": "9.1.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/eslint-scope@9.1.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "c52f741f9d5c2b0d2396dc66be61f2d886a2d4b22aadf6f0e7b6fbf70fc9ecc7ef0df90890567e923eb30b7063b54c21d79d07b1249dc5765cb2ebfbda688315"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "eslint-visitor-keys",
+   "version": "5.0.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/eslint-visitor-keys@5.0.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "b43e34787c40df98743c421935e223907a034786238c9a77e1b88cd260efa6505efff981f881c2a870c657ba7117eecc9254ef8a085c08f3d90bbca75b28dd4c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "espree",
+   "version": "11.2.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/espree@11.2.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "ee9dc3ad5108a295b50756af0062ee0928758ee6dcd351f624773c078aaa19b966839808f72ba60600028d6a3826521cd38b9fba0e3127749023c1e44bf460cf"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "esquery",
+   "version": "1.7.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/esquery@1.7.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "029e86d16430714fcb1ecbcbc0e3757c0417f59a7403663a63f709065f6bfc96d6f74672838ff36c6eb3cca6b639300b10b6ab60798abb41a1a4ce443beed3d2"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "esrecurse",
+   "version": "4.3.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/esrecurse@4.3.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "2a67ca2f76fa1be457bcff0dd6faf74ead642ffa021609f63585c4b6a3fcfcbde929aa540381bc70555aa05dd2537db7083e17ca947f7df8a81e692d8bafd36a"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "estraverse",
+   "version": "5.3.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/estraverse@5.3.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "30c74046e54443388d4de243f0380caa6870475d41450fdc04ffa92ed61d4939dfdcc20ef1f15e8883446d7dfa65d3657d4ffb03d7f7814c38f41de842cbf004"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "esutils",
+   "version": "2.0.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/esutils@2.0.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "915b1ca97938382a7af126747648042958baffc8a3df4d0a0564c9ab7d8ffdd61e5934b02b8d56c93c5a94dd5e46603967d514fcb5fd0fb1564a657d480631ea"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "fast-deep-equal",
+   "version": "3.1.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/fast-deep-equal@3.1.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "7f7a90f68432f63d808417bf1fd542f75c0b98a042094fe00ce9ca340606e61b303bb04b2a3d3d1dce4760dcfd70623efb19690c22200da8ad56cd3701347ce1"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "fast-json-stable-stringify",
+   "version": "2.1.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/fast-json-stable-stringify@2.1.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "96177fc05f8b93df076684c2b6556b687b5f8795d88a32236a55dc93bb1a52db9a9d20f22ccc671e149710326a1f10fb9ac47c0f4b829aa964c23095f31bf01f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "fast-levenshtein",
+   "version": "2.0.6",
+   "scope": "excluded",
+   "purl": "pkg:npm/fast-levenshtein@2.0.6",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "0c25eee887e1a9c92ced364a6371f1a77cbaaa9858e522599ab58c0eb29c11148e5d641d32153d220fcf62bcf2c3fba5f63388ca1d0de0cd2d6c2e61a1d83c77"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "file-entry-cache",
+   "version": "11.1.5",
+   "scope": "excluded",
+   "purl": "pkg:npm/file-entry-cache@11.1.5",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "f8f1531c84c8d3c2481a19cda46348f13f229d4a6065f93718d12a7d3f51db3655da21578370afab34a5fee121b3b4d21ae8d84442c400dc83bd2f058fbf92ed"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "find-up",
+   "version": "5.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/find-up@5.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "efcfcf5d3d7094b2c3813cc3b3bb23abd873cf4bd70fece7fbbc32a447b87d74310a6766a9f1ac10f4319a2092408dda8c557dd5b552b2f36dac94625ba9c69e"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "flat-cache",
+   "version": "6.1.23",
+   "scope": "excluded",
+   "purl": "pkg:npm/flat-cache@6.1.23",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "7fef8163da5393ef7cdf12b514bce52e998cd22d33fa31e6c7740448691444c5ee8d0673d64e70cf05fa8639d0f20a1a0f407eb189c32b5c99e8c4f265f51aa8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "flatted",
+   "version": "3.5.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/flatted@3.5.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "ab3a7cf12b79aacb0e912ea19d612fb05a84e921a842d6a631cea084da36b3689d1a7debbc797f99d98b290af97a065e55ca877d5097b4fa18f833f47e5ccf4e"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "glob-parent",
+   "version": "6.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/glob-parent@6.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "5f1c08f043a1550816a7a8832feddbd2bf3a7f877a017eb3494e791df078c9d084b972d773915c61e3aefa79c67ed4b84c48eeff5d6bb782893d33206df9afe0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "globals",
+   "version": "17.15.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/globals@17.15.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "3b204e74f9f3bbd076945a6e9acf7fe30732347c7885a0316365f93e03bd2ea0af5c980a60c32bff5cb84d4ee89bfbd3cb8798a91b157acd594c910960a6a9f1"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "hashery",
+   "version": "1.5.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/hashery@1.5.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "899c8a1bdebf2703f3d4de79be3d887b6bd76e1bb8e34cdf51f26f4b012a11b78b96e93b3676a97c6a9aecb1f498eb270f14c5f39331f3f77247a1dfa9c6e66d"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "hookified",
+   "version": "1.15.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/hookified@1.15.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "32f1bf725b000ead463ccd8a1a8da7c9f6965729fd9da3e25eba887b88d88d735942ddb7f245b2386aecc9cfc3991010f917bac9ea3ac97ff2a0d086e4a00456"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ignore",
+   "version": "5.3.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/ignore@5.3.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "86c053354a904c3c245ad71d608da2d3a63f9d4044b0d10324a8d676280bbde832f240ee2404bcb91969924710a721172f467fa630f2e4706632344227682afa"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "imurmurhash",
+   "version": "0.1.4",
+   "scope": "excluded",
+   "purl": "pkg:npm/imurmurhash@0.1.4",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "2665cc67ac2ebc398b88712697dca4cea3ba97015ba1fd061b822470668435d0910c398c5679f2eece47b0880709b6aad30d8cc8f843aa48535204b62d4d8f1c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "is-extglob",
+   "version": "2.1.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/is-extglob@2.1.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "49b29b00d90deb4dd58b88c466fe3d2de549327e321b0b1bcd9c28ac4a32122badb0dde725875b3b7eb37e1189e90103a4e6481640ed9eae494719af9778eca1"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "is-glob",
+   "version": "4.0.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/is-glob@4.0.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "c5e9526b21c7dfa66013b6568658bba56df884d6cd97c3a3bf92959a4243e2105d0f7b61f137e4f6f61ab0b33e99758e6611648197f184b4a7af046be1e9524a"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "isexe",
+   "version": "2.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/isexe@2.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "447c4c2e9f659ca1c61d19e0f5016144231b600715a67ebdb2648672addfdfac638155564e18f8aaa2db4cb96aed2b23f01f9f210d44b8210623694ab3241e23"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "json-schema-traverse",
+   "version": "0.4.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/json-schema-traverse@0.4.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "c5b6c21f9742614e53f0b704861ba1ec727cf075ee5b7aac237634cce64529f6441dca5688753f271ce4eb6f41aec69bfe63221d0b62f7030ffbce3944f7b756"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "json-stable-stringify-without-jsonify",
+   "version": "1.0.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/json-stable-stringify-without-jsonify@1.0.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "05d6e8cbe97bb40dce196e858f21475a43f92ee0728f54e4df72e3caad1ac72cdd93dfff2528b6bb77cfd504a677528dc2ae9538a606940bbcec28ac562afa3f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "keyv",
+   "version": "5.6.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/keyv@5.6.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "0980c3dd23adb07b725de10e458471daa06da432458d14c65d4b66344306cb360e2a3d53137b7271d961a3b900d547f1f4e616673839d901411802d38abcc34b"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "levn",
+   "version": "0.4.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/levn@0.4.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "f9b4f6b87e04e4b184ee1fe7ddebdc4bfb109495c2a48a7aca6f0e589e5e57afbaec3b2a97f2da693eea24102ddabcdfa1aff94011818710e2c7574cb7691029"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "locate-path",
+   "version": "6.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/locate-path@6.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "88f64ae9e6236f146edee078fd667712c10830914ca80a28a65dd1fb3baad148dc026fcc3ba282c1e0e03df3f77a54f3b6828fdcab67547c539f63470520d553"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "minimatch",
+   "version": "11.0.10",
+   "scope": "excluded",
+   "purl": "pkg:npm/minimatch@11.0.10",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "2f7fdc8e143913a95fb74542a7fda63b721cef8467bad2b2debcfb886c29ffac3584a70edbada0dab6df69c172c3a7818a0e4e748d27bb93e9b80d3f590b3d4f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ms",
+   "version": "2.1.3",
+   "scope": "excluded",
+   "purl": "pkg:npm/ms@2.1.3",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "e85973b9b4cb646dc9d9afcd542025784863ceae68c601f268253dc985ef70bb2fa1568726afece715c8ebf5d73fab73ed1f7100eb479d23bfb57b45dd645394"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "natural-compare",
+   "version": "1.4.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/natural-compare@1.4.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "396343f1e8b756d342f61ed5eb4a9f7f7495a1b1ebf7de824f0831b9b832418129836f7487d2746eec8408d3497b19059b9b0e6a38791b5d7a45803573c64c4b"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "optionator",
+   "version": "0.9.4",
+   "scope": "excluded",
+   "purl": "pkg:npm/optionator@0.9.4",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "e88a50ee6294c5171934b20e6d1d21cfb971b1aa5248860d649c173c6785d264d5a862852178f50d070ca13db64b744e70bc98febcf43d669667d6b25a669df6"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "p-limit",
+   "version": "3.1.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/p-limit@3.1.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "4d839a9ccdf01b0346b193767154d83c0af0e39e319d78f9aa6585d5b12801ce3e714fe897b19587ba1d7af8e9d4534776e1dcdca64c70576ec54e5773ab8945"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "p-locate",
+   "version": "5.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/p-locate@5.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "2da363b51594058fbecc1e6713f37071aa0cca548f93e4be647341d53cdd6cc24c9f2e9dca7a401aded7fed97f418ab74c8784ea7c47a696e8d8b1b29ab1b93f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "path-exists",
+   "version": "4.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/path-exists@4.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "6a4f50cb943b8d86f65b071ecb9169be0d8aa0073f64884b48b392066466ca03ec1b091556dd1f65ad2aaed333fa6ead2530077d943c167981e0c1b82d6cbbff"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "path-key",
+   "version": "3.1.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/path-key@3.1.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "a2399e374a9dfb2d23b3312da18e3caf43deab97703049089423aee90e5fe3595f92cc17b8ab58ae18284e92e7c887079b6e1486ac7ee53aa6d889d2c0b844e9"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "prelude-ls",
+   "version": "1.2.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/prelude-ls@1.2.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "be47033eb459a354192db9f944b18fa60fd698843ae6aa165a170629ffdbe5ea659246ab5f49bdcfca6909ab789a53aa52c5a9c8db9880edd5472ad81d2cd7e6"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "punycode",
+   "version": "2.3.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/punycode@2.3.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "bd8b7b503d54f5683ad77f2c84bb4b3af740bbef03b02fe2945b44547707fb0c9d712a4d136d007d239db9fe8c91115a84be4563b5f5a14ee7295645b5fabc16"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "qified",
+   "version": "0.10.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/qified@0.10.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "f8ec328208bd2314f578f28669f708f3bb9b4a6c6897ab26c09f910070d0971f7ef5c3f01560e22851423ee5a1afd8a09e51a967dbc340bc3aecde1d71354510"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "hookified",
+   "version": "2.2.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/hookified@2.2.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "a7f2e017344de457a80f70cb4ba6e451aa5ec9ee84e1223ac89b3a29eb4435dd7c4be141b61a98ab66a62545a9b79cf4110c301de9a27636393aa24610a9b9b8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "shebang-command",
+   "version": "2.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/shebang-command@2.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "907c6bdb366962d766acdd6a0e3aeb5ff675ad1d641bc0f1fa09292b51b87979af5ecc26704d614d6056614ce5ada630d7fc99a7a62e0d8efb62dbdb3747660c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "shebang-regex",
+   "version": "3.0.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/shebang-regex@3.0.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "efef9d161b5cc77df9dee05aabc0c347836ec417ad0730bb6503a19934089c711de9b4ab5dd884cb30af1b4ed9e3851874b4a1594c97b7933fca1cfc7a471bd4"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "type-check",
+   "version": "0.4.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/type-check@0.4.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "5e5794a1cf6ec065ea8d6c176944d9026ccc705679f39f10036befc7552be7121c8b15c83fef0b9c50e0469954df4bacead7aa765b2415fbbe69ee0aefd3a87b"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "typescript",
+   "version": "7.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/typescript@7.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "f0561abbdea8dcd28e85b8ca8bfa8dbc6fd6e63873c646dd9b9b23f406d9ff94f9b16aa7de12602df1b1dbbb11299593bf2cc23fc74b4414dfe6d05349155434"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "uri-js",
+   "version": "4.4.1",
+   "scope": "excluded",
+   "purl": "pkg:npm/uri-js@4.4.1",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "eeb294cb2df7435c9cf7ca50d430262edc17d74f45ed321f5a55b561da3c5a5d628b549e1e279e8741c77cf78bd9f3172bacf4b3c79c2acf5fac2b8b26f9dd06"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "which",
+   "version": "2.0.2",
+   "scope": "excluded",
+   "purl": "pkg:npm/which@2.0.2",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "04b2374e5d535b73ef97bd25df2ab763ae22f9ac29c17aac181616924a8cb676d782b303fb28fbae15b492e103c7325a6171a3116e6881aa4a34c10a34c8e26c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "word-wrap",
+   "version": "1.2.5",
+   "scope": "excluded",
+   "purl": "pkg:npm/word-wrap@1.2.5",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "04ddb607979a30c23d50cb63ac677983978260fa423c3532d052576d8b1a4f9cd8c6314e7244b9dd2403137a56915a16a475d56f706b61c10de13c1ae7907970"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "yocto-queue",
+   "version": "0.1.0",
+   "scope": "excluded",
+   "purl": "pkg:npm/yocto-queue@0.1.0",
+   "hashes": [
+    {
+     "alg": "SHA-512",
+     "content": "ad592cbec9cd09d27fa2119ceb180fc3237c7a1782c6c88b33c9b1b84fedfe6395a897b03ee3b59a22e94c74224604ca08b7b12f831e00555a82db3b1e6359d9"
+    }
+   ],
+   "properties": [
+    {
+     "name": "source",
+     "value": "tools/js/package-lock.json"
+    }
+   ]
+  }
+ ]
+}
