@@ -5753,6 +5753,21 @@
    "note": "Змінні кадру знову пишуться на корінь #track — стиль усього піддерева перераховується щокадру (Ціна кадру, KINEMATICS.md)."
   },
   {
+   "id": "M-UI-action-not-yellow",
+   "task": "дизайн-система 19.12",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "{--r-btn-top:#FFD43B;--r-btn-bot:#FFBF0F;",
+     "replace": "{--r-btn-top:#F9FAFF;--r-btn-bot:#E0EBFE;"
+    }
+   ],
+   "oracle": [
+    "tests/test_reference_palette.py::test_no_colour_outside_the_blue_reference_on_any_interface_element"
+   ],
+   "note": "головна дія знову біла — рішення «жовтий лише дія» втрачено"
+  },
+  {
    "id": "M-UI-bundle-drops-requisites",
    "task": "AUDIT-1218",
    "edits": [
@@ -5826,6 +5841,21 @@
     "tests/test_conversion_path_1218.py::test_from_a_region_page_and_the_shelter_page_the_request_opens_ready_for_the_number"
    ],
    "note": "Область зі сторінки області не підставляється — клієнт пише її вручну."
+  },
+  {
+   "id": "M-UI-quiet-ring-dim",
+   "task": "дизайн-система 19.12",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": ":is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#FFFFFF}",
+     "replace": ":is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#6DACF9}"
+    }
+   ],
+   "oracle": [
+    "tests/test_form_plane_1219.py::test_quiet_card_button_focus_ring_stays_visible_on_the_brighter_cobalt"
+   ],
+   "note": "кільце фокуса тихої кнопки знову #6DACF9 — 2,91:1 на кобальті"
   },
   {
    "id": "M-UI-tall-hero-on-slow-net",
