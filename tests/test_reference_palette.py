@@ -106,7 +106,7 @@ PROBE = r"""(skip, allow = null) => {
           n++;
           const [L, A, B] = lab(+m[1], +m[2], +m[3]), C = Math.hypot(A, B), h = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360;
           const err = allow && el.matches(allow) && C >= 0.08 && L >= 0.7 && h >= 15 && h <= 40;
-          const act = el.matches(ACT) && C >= 0.1 && L >= 0.75 && h >= 70 && h <= 105;
+          const act = !pseudo && /^(backgroundColor|backgroundImage|boxShadow)$/.test(p) && el.matches(ACT) && !el.matches(':disabled,[aria-disabled=true]') && C >= 0.1 && L >= 0.75 && h >= 70 && h <= 105;
           if (!err && !act && !(C < 0.03 && (L > 0.9 || L < 0.12)) && !(C >= 0.015 && h >= 215 && h <= 295))
             bad.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo || ''} ${p} ${m[0]}`);
         }
@@ -129,14 +129,20 @@ def test_no_colour_outside_the_blue_reference_on_any_interface_element(page_fact
     assert page.evaluate('document.documentElement.dataset.theme') == 'sky'
     out = audit(page)
     assert out['n'] > 400, out['n']                               # перевірка справді бачить інтерфейс
+    # рішення 19.12: головна дія справді жовта (не лише «дозволено») — на базі до рішення вона біла
+    hero = page.evaluate("getComputedStyle(document.querySelector('#hero .btn:not(.btn--ghost)')).backgroundImage")
+    assert re.findall(r'rgb\((\d+), (\d+), (\d+)\)', hero)[:2] == [('255', '212', '59'), ('255', '191', '15')], hero
     assert out['bad'] == [], out['bad'][:12]
     # контроль чутливості: підкинуті червоний, сірий і золото мусять бути спіймані
     page.evaluate("document.querySelector('#cina').style.backgroundColor = 'rgb(200, 30, 30)'")
     page.evaluate("document.querySelector('.foot').style.backgroundImage = 'linear-gradient(rgb(90,90,90),rgb(60,60,60))'")
     page.evaluate("document.querySelector('#roboty h2').style.color = 'rgb(253, 197, 1)'")
     page.evaluate("document.querySelector('#zapyt .btn:not(.btn--ghost):not(.ai-go)').style.background = 'rgb(210, 40, 40)'")   # червоний на дії
+    page.evaluate("document.querySelector('.btn--ghost').style.background = 'rgb(255, 205, 40)'")                   # жовтий на другорядній
+    page.evaluate("document.querySelector('#hero .btn').style.color = 'rgb(255, 210, 50)'")                           # жовтий текст на дії
     caught = ' '.join(audit(page)['bad'])
-    assert all(c in caught for c in ('rgb(200, 30, 30)', 'rgb(90, 90, 90)', 'rgb(253, 197, 1)', 'rgb(210, 40, 40)'))
+    assert all(c in caught for c in ('rgb(200, 30, 30)', 'rgb(90, 90, 90)', 'rgb(253, 197, 1)', 'rgb(210, 40, 40)',
+                                     'rgb(255, 205, 40)', 'rgb(255, 210, 50)'))
 
 
 STATES = {

@@ -35,3 +35,19 @@ def test_keyboard_focus_on_the_type_choice_is_visible(page_factory):
         focused = pg.evaluate(shadow)
         assert pg.evaluate("() => document.activeElement.matches(':focus-visible')"), w
         assert focused != idle and 'inset' in focused, (w, idle, focused)
+
+
+def test_quiet_card_button_focus_ring_stays_visible_on_the_brighter_cobalt(page_factory):
+    """Рецензія 19.12: тло карток посвітлішало до #0063D8…, кільце фокуса #6DACF9 мало 2,91:1 (< 3:1, WCAG 1.4.11).
+    Кільце тихих кнопок карток — біле: ≥ 3:1 до найсвітлішого тла картки (обчислено тут же)."""
+    pg = page_factory(w=390, h=844, mobile=True, reduced=True)
+    pg.evaluate("document.querySelector('#tekhnika').scrollIntoView()")
+    pg.focus('#tekhnika .unit .btn--sm')
+    pg.keyboard.press('Shift+Tab'); pg.keyboard.press('Tab')          # фокус з клавіатури → :focus-visible
+    ring = pg.evaluate("""() => { const e = document.activeElement, s = getComputedStyle(e);
+      return [e.matches('.unit .btn--sm'), s.outlineStyle, s.outlineColor] }""")
+    lum = lambda c: sum(w * ((v / 255) / 12.92 if v / 255 <= .04045 else ((v / 255 + .055) / 1.055) ** 2.4) for w, v in zip((.2126, .7152, .0722), c))
+    rgb = tuple(int(x) for x in ring[2][4:-1].split(','))
+    lightest_card = (0x00, 0x63, 0xD8)
+    assert ring[0] and ring[1] == 'solid', ring
+    assert (lum(rgb) + .05) / (lum(lightest_card) + .05) >= 3, ring

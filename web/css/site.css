@@ -1782,7 +1782,7 @@ html:has(#passport[open]){overflow:hidden}
 
 .shelter__body{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
 @media (min-width:900px){.shelter__body{grid-template-columns:1fr 1fr}}
-.shelter__img{display:block;width:100%;height:auto;border-radius:18px}
+.shelter__img{display:block;width:100%;height:auto;border-radius:20px}
 .shelter__facts{list-style:none;margin:0;padding:0;display:grid;gap:14px;font:400 18px/1.5 var(--f-b)}
 .shelter__facts b{font:800 22px/1.2 var(--f-d);margin-right:8px}
 .shelter__price{margin:24px 0 0;font:400 18px/1.5 var(--f-b)}
@@ -1808,3 +1808,5 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#lead .seg label:has(input:checked),.chip[aria-pressed=true]){background:var(--act);color:#111B37}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate{min-height:44px;margin:-2px 0 -10px;color:#F2F5FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab,.fact span){color:#F2F5FF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#FFFFFF}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.legal,.nf) .row:has(.btn+.btn){display:grid;grid-template-columns:1fr 1fr;gap:12px}
