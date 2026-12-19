@@ -1108,6 +1108,21 @@
    "note": "Перевірка зелена, хоча джерело змінилось, а згенерований файл — ні: «три копії правди» повертаються (наказ А4)."
   },
   {
+   "id": "M-DATA-ec240-copypaste",
+   "task": "дані парку 19.12",
+   "edits": [
+    {
+     "file": "data/catalog.json",
+     "find": "\"v\": \"23,5 т\"",
+     "replace": "\"v\": \"22 т\""
+    }
+   ],
+   "oracle": [
+    "tests/test_catalog_specs_verified.py::test_verified_models_are_within_the_manufacturer_range"
+   ],
+   "note": "Volvo EC240 знову 22 т (копія з JCB)"
+  },
+  {
    "id": "M-DATA-publishes-price",
    "task": "WEB-07.T",
    "edits": [
