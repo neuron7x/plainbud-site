@@ -611,7 +611,7 @@
 
   /* ───── СТРІЧКИ НА ТЕЛЕФОНІ (19.12): каталог, роботи, матеріали — горизонтально; ← / →, «N / M», стрілки клавіатури ───── */
   const railMQ = matchMedia('(max-width: 699px)');
-  function rail(box, item, label) {
+  function phoneRail(box, item, label) {
     if (!box) return () => {};
     const prev = el('button', { class: 'rail__btn', type: 'button', 'aria-label': `${label}: попередня` }, '←');
     const next = el('button', { class: 'rail__btn', type: 'button', 'aria-label': `${label}: наступна` }, '→');
@@ -1297,8 +1297,9 @@
       el('h3', { class: 'cine__w' }, c.word),
       el('p', { class: 'cine__l' }, c.line))));
     // 19.12: постери (до 320 КБ) — лише за 200 px до екрана; після стрічок секція ближче, і loading=lazy брав їх ще на старті (Save-Data +1 МБ)
-    const lz = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.src = e.target.dataset.src; lz.unobserve(e.target); } }), { rootMargin: '0px 0px 200px 0px' }) : null;
-    $$('img[data-src]', list).forEach(im => (lz ? lz.observe(im) : (im.src = im.dataset.src)));
+    const showPoster = (/** @type {HTMLImageElement} */ im) => { im.src = im.dataset.src || ''; };
+    const lz = 'IntersectionObserver' in window ? new IntersectionObserver((es, ob) => es.forEach(e => { if (e.isIntersecting) { showPoster(/** @type {HTMLImageElement} */ (e.target)); ob.unobserve(e.target); } }), { rootMargin: '0px 0px 200px 0px' }) : null;
+    $$('img[data-src]', list).forEach(im => (lz ? lz.observe(im) : showPoster(/** @type {HTMLImageElement} */ (im))));
     const cr = $('#cineCredits');
     const ext = (href, text) => el('a', { href: httpsUrl(href), target: '_blank', rel: 'noopener' }, text);
     if (cr) fill(cr, el('details', { class: 'credits' }, el('summary', null, 'Джерела ілюстративних кадрів «Масштабу»'),
@@ -1418,7 +1419,7 @@
     profile();
     applyTheme(doc.dataset.theme);
     renderPark(); renderJobs(); renderBrief(); renderMats(); renderProof(); renderCine(); loadBusiness();
-    resetParkRail = rail($('#park'), '.unit', 'Техніка'); rail($('#jobs'), '.job', 'Роботи'); rail($('#mats .tiles'), '.tile', 'Матеріали');
+    resetParkRail = phoneRail($('#park'), '.unit', 'Техніка'); phoneRail($('#jobs'), '.job', 'Роботи'); phoneRail($('#mats .tiles'), '.tile', 'Матеріали');
     doc.classList.add('reveal-ready');   // клас кореня — до виміру: його інвалідація зливається з єдиним перерахунком старту
     reveal();
     measure(); lastY = sy; beltPos = sy; render();
