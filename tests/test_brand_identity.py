@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import urllib.parse
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,9 +78,9 @@ def test_supplied_iban_has_valid_ukrainian_length_and_checksum():
     assert int(digits) % 97 == 1
 
 
-def test_unconfirmed_domain_and_social_accounts_are_not_inherited():
+def test_owner_domain_and_only_confirmed_social_accounts():
     source = business()
-    assert source.get('url') is None
+    assert source.get('url') == 'https://plainbud.com.ua'   # власник купив домен 19.12.2026 (nic.ua, plainbud.com.ua)
     # Підтверджені власником акаунти — рівно ці (знімок профілю й вказівка «підтягнути на сайт», 17.12.2026);
     # решта — null, доки власник не підтвердить: успадковані з PBT чи вигадані адреси не з'являються.
     confirmed = {'instagram': 'https://www.instagram.com/plainbud.ua/'}
@@ -88,7 +89,7 @@ def test_unconfirmed_domain_and_social_accounts_are_not_inherited():
     doc = Document((ROOT / 'web/index.html').read_text(encoding='utf-8'))
     for entry in doc.jsonld:
         if entry.get('@type') == 'LocalBusiness':
-            assert not entry.get('url')
+            assert entry.get('url') == 'https://plainbud.com.ua/'
             assert entry.get('sameAs') == list(confirmed.values())             # лише підтверджені, нічого понад
     links = [attrs.get('href', '') for tag, attrs in doc.nodes if tag in ('a', 'link')]
     assert not any('pbt-spectehnika.com.ua' in value for value in links)
@@ -122,7 +123,7 @@ def test_public_brand_assets_exist_and_retired_logos_are_not_referenced():
     assert any(value.endswith('/plainbud-logo-nav.webp') for value in assets)
     for value in assets:
         assert not any(old in value for old in ('pbt-logo', 'pbt-mark', 'og-pbt'))
-        file = ROOT / 'web' / value.lstrip('/')
+        file = ROOT / 'web' / urllib.parse.urlsplit(value).path.lstrip('/')   # og:image — абсолютна адреса на домені
         assert file.is_file() and file.stat().st_size > 0, value
     missing = Document((ROOT / 'web/404.html').read_text(encoding='utf-8'))
     assert 'ПЛЕЙНБУД' in ''.join(missing.title)
