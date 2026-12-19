@@ -4819,7 +4819,7 @@
    "edits": [
     {
      "file": "web/css/site.css",
-     "find": "#chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;",
+     "find": "#chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;",
      "replace": "#chips{display:flex;gap:8px;"
     }
    ],

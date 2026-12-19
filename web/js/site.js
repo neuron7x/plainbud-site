@@ -609,20 +609,21 @@
     requestAnimationFrame(step);
   }
 
-  /* ───── СТРІЧКИ НА ТЕЛЕФОНІ (19.12): каталог, роботи, матеріали — горизонтально; ← / →, «N / M», стрілки клавіатури ───── */
   const railMQ = matchMedia('(max-width: 699px)');
   function phoneRail(box, item, label) {
     if (!box) return () => {};
     const prev = el('button', { class: 'rail__btn', type: 'button', 'aria-label': `${label}: попередня` }, '←');
     const next = el('button', { class: 'rail__btn', type: 'button', 'aria-label': `${label}: наступна` }, '→');
-    const out = el('span', { class: 'rail__n', 'aria-live': 'polite' });
-    box.after(el('div', { class: 'rail' }, prev, out, next));
+    const out = el('span', { class: 'rail__n', 'aria-hidden': 'true' }), say = el('span', { class: 'sr', 'aria-live': 'polite' });
+    box.after(el('div', { class: 'rail' }, prev, out, say, next));
     const cards = () => $$(item, box).filter(c => !c.hidden);
+    let sayT = 0;
     const step = () => { const c = cards(); return c.length > 1 ? c[1].offsetLeft - c[0].offsetLeft : box.clientWidth || 1; };
     const sync = () => {
       const n = cards().length, i = n ? Math.min(n, Math.round(box.scrollLeft / step()) + 1) : 0;
       if (out.textContent !== `${i} / ${n}`) out.textContent = `${i} / ${n}`;
       prev.disabled = i <= 1; next.disabled = i >= n;
+      clearTimeout(sayT); sayT = setTimeout(() => { say.textContent = `${label}: ${i} з ${n}`; }, 250);
     };
     const go = d => box.scrollBy({ left: d * step(), behavior: motion() ? 'smooth' : 'auto' });
     prev.addEventListener('click', () => go(-1));
@@ -630,7 +631,7 @@
     box.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(e.key === 'ArrowRight' ? 1 : -1); } });
     let raf = 0;
     box.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); }, { passive: true });
-    const mode = () => {                                          // на ПК — звичайна сітка: без зупинки Tab і без ролі стрічки
+    const mode = () => {
       if (railMQ.matches) { box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', label); }
       else { for (const a of ['tabindex', 'role', 'aria-label']) box.removeAttribute(a); }
       sync();
@@ -685,7 +686,7 @@
       requestAnimationFrame(() => setTimeout(() => {
         if (b.getAttribute('aria-pressed') !== 'true') return;          // за цей кадр обрали інший чип — його обробник і застосує
         $$('.unit', grid).forEach((u, i) => { u.hidden = !(cat === 'all' || u.dataset.cat === cat); if (!u.hidden) { u.classList.remove('is-in'); u.style.setProperty('--d', `${(i % 8) * 50}ms`); requestAnimationFrame(() => requestAnimationFrame(() => u.classList.add('is-in'))); } });
-        resetParkRail();                                                 // стрічка телефона: на початок, «1 / N» нового набору
+        resetParkRail();
         requestAnimationFrame(() => setTimeout(measure, 0));             // Ф7: розкладку міряємо ПІСЛЯ того, як новий фільтр намальовано (рецензія PR 188: rAF — ще до paint)
       }, 0));
     });
@@ -1292,12 +1293,11 @@
     if (!sec || !list || !C || !C.chapters) return;
     const chs = C.chapters, total = String(chs.length).padStart(2, '0');
     fill(list, chs.map((c, i) => el('li', { class: 'cine__ch', id: `cine-${c.id}`, 'data-i': i },
-      el('figure', null, el('img', { [D.cinePosters ? 'src' : 'data-src']: cposter(c.id), alt: `${c.word}: ${c.line}`, width: 1920, height: 1080, decoding: 'async' })),
+      el('figure', null, el('img', { [!D.cinePosters && slowNet() ? 'data-src' : 'src']: cposter(c.id), alt: `${c.word}: ${c.line}`, width: 1920, height: 1080, loading: 'lazy', decoding: 'async' })),
       el('p', { class: 'cine__n num' }, `${String(i + 1).padStart(2, '0')} / ${total}`),
       el('h3', { class: 'cine__w' }, c.word),
       el('p', { class: 'cine__l' }, c.line))));
-    // 19.12: постери (до 320 КБ) — лише за 200 px до екрана; після стрічок секція ближче, і loading=lazy брав їх ще на старті (Save-Data +1 МБ)
-    const showPoster = (/** @type {HTMLImageElement} */ im) => { im.src = im.dataset.src || ''; };
+    const showPoster = (/** @type {HTMLImageElement} */ im) => { const u = im.dataset.src || ''; if (attrOk('src', u)) im.src = u; };
     const lz = 'IntersectionObserver' in window ? new IntersectionObserver((es, ob) => es.forEach(e => { if (e.isIntersecting) { showPoster(/** @type {HTMLImageElement} */ (e.target)); ob.unobserve(e.target); } }), { rootMargin: '0px 0px 200px 0px' }) : null;
     $$('img[data-src]', list).forEach(im => (lz ? lz.observe(im) : showPoster(/** @type {HTMLImageElement} */ (im))));
     const cr = $('#cineCredits');
@@ -1419,7 +1419,7 @@
     profile();
     applyTheme(doc.dataset.theme);
     renderPark(); renderJobs(); renderBrief(); renderMats(); renderProof(); renderCine(); loadBusiness();
-    resetParkRail = phoneRail($('#park'), '.unit', 'Техніка'); phoneRail($('#jobs'), '.job', 'Роботи'); phoneRail($('#mats .tiles'), '.tile', 'Матеріали');
+    resetParkRail = phoneRail($('#park'), '.unit', 'Техніка'); phoneRail($('#mats .tiles'), '.tile', 'Матеріали');
     doc.classList.add('reveal-ready');   // клас кореня — до виміру: його інвалідація зливається з єдиним перерахунком старту
     reveal();
     measure(); lastY = sy; beltPos = sy; render();

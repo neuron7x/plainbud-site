@@ -1811,20 +1811,19 @@ html:has(#passport[open]){overflow:hidden}
 /* Ергономіка 19.12: на сенсорі самостійна ціль ≥ 44×44, вигляд той самий */
 @media (pointer:coarse){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brand,.foot li a,.foot__phone,.foot__legal a,.form__foot small a){display:inline-flex;align-items:center;min-height:44px;min-width:44px}:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.foot summary,.request-faq summary,.brief__flex){display:flex;align-items:center;min-height:44px}:is(:root[data-theme="sky"],:root:not([data-theme])) .foot ul li{min-height:44px;display:flex;flex-direction:column;justify-content:center}}
 @media (prefers-reduced-motion:no-preference){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass):active{transform:scale(.98)}}
-/* Стрічки на телефоні (19.12, рев'ю макета v2): категорії — сітка 2×4 під «Уся техніка»; картки — горизонтальна стрічка зі snap,
-   край наступної видно; фото техніки 16:9 — картка з «У заявку» над нижньою панеллю; ← / → і «N / M» — site.js rail() */
 .rail{display:none}
 @media (max-width:699px){
-:is(:root[data-theme="sky"],:root:not([data-theme])) #chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible;-webkit-mask-image:none;mask-image:none;padding:0;margin:0 0 16px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) #chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;-webkit-mask-image:none;mask-image:none;padding:0;margin:0 0 16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #chips .chip{justify-content:space-between;text-align:left;width:100%}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #chips .chip:first-child{grid-column:1/-1}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles){display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:2px var(--gut) 6px;margin-inline:calc(-1*var(--gut));scroll-padding-inline:var(--gut);scrollbar-width:none;overscroll-behavior-x:contain}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles)::-webkit-scrollbar{display:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles)>*{flex:0 0 calc(100% - 52px);scroll-snap-align:start;margin:0}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#jobs,#mats .tiles)>.rv{opacity:1;transform:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles){display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:2px var(--gut) 6px;margin-inline:calc(-1*var(--gut));scroll-padding-inline:var(--gut);scrollbar-width:none;overscroll-behavior-x:contain}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles)::-webkit-scrollbar{display:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles)>*{flex:0 0 calc(100% - 52px);scroll-snap-align:start;scroll-snap-stop:always;margin:0}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles):focus-visible{outline-offset:-3px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles)>.rv{opacity:1;transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #park .unit figure{aspect-ratio:16/9}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn{width:48px;height:48px;border:0;border-radius:var(--r-ctl);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(220,232,255,.32);color:#FFFFFF;font:600 20px/1 var(--f-b)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn{width:48px;height:48px;border:0;border-radius:var(--r-ctl);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(220,232,255,.32);color:var(--r-text);font:600 20px/1 var(--f-b)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn:disabled{opacity:.4}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail__n{color:#F2F5FF;font:600 15px/1 var(--f-b);font-variant-numeric:tabular-nums}
 }

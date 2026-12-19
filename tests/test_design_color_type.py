@@ -78,6 +78,7 @@ def test_catalog_cards_remain_readable_and_actionable_on_small_screens(page_fact
     cards = page.locator('.unit')
     assert cards.count() == 32
     problems = cards.evaluate_all('''cards => cards.flatMap(card => {
+      card.scrollIntoView({block: 'nearest', inline: 'start'});   // 19.12: на телефоні каталог — стрічка; картку показано, як людина
       const rect = el => el.getBoundingClientRect();
       const c = rect(card), body = rect(card.querySelector('.unit__body'));
       const title = rect(card.querySelector('h3')), foot = rect(card.querySelector('.unit__foot'));
