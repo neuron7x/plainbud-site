@@ -45,3 +45,16 @@ def test_no_decorative_ordinal_numbers_remain(page_factory):
     got = pg.evaluate("""() => ({job: document.querySelectorAll('.job__n').length, cine: document.querySelectorAll('.cine__n').length,
       rail: [...document.querySelectorAll('.track__stops a')].map(a => getComputedStyle(a, '::after').content).filter(c => /\\d/.test(c))})""")
     assert got == {'job': 0, 'cine': 0, 'rail': []}, got
+
+
+def test_catalog_photo_frames_match_the_4_by_3_photos(page_factory):
+    """Аудит 19.12: на телефоні рамка 16:9 (рейка) і 16:10 (≤559 px) зрізала 25 % / 17 % висоти всіх 32 фото парку (4:3).
+    Спростування: будь-яке фото парку не 4:3, або рамка картки парку на 390/560/1440 відхиляється від 4:3 більше ніж на 1 %."""
+    from PIL import Image
+    for f in sorted((ROOT / 'web' / 'media' / 'park').glob('*.webp')):
+        w, h = Image.open(f).size
+        assert abs(w / h - 4 / 3) < 0.01, (f.name, w, h)
+    for w, h, mob in ((390, 844, True), (560, 900, True), (1440, 900, False)):
+        pg = page_factory(w=w, h=h, mobile=mob, reduced=True)
+        ratios = pg.evaluate("[...document.querySelectorAll('#park .unit figure')].map(f => {const r = f.getBoundingClientRect(); return r.width / r.height})")
+        assert ratios and all(abs(r / (4 / 3) - 1) < .01 for r in ratios), (w, sorted(set(round(r, 3) for r in ratios)))

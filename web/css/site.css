@@ -683,7 +683,7 @@ svg.brand__logo{overflow:visible}
 }
 /*§6*/
 @media (max-width:559px){
-  .unit figure{aspect-ratio:16/10}
+  .unit figure{aspect-ratio:4/3}
   .unit__cat{display:none}
   .unit__body{padding:14px 16px 4px;gap:10px}
   .unit__specs{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
@@ -1819,7 +1819,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles)>*{flex:0 0 calc(100% - 52px);scroll-snap-align:start;scroll-snap-stop:always;margin:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles):focus-visible{outline-offset:-3px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(#park,#mats .tiles)>.rv{opacity:1;transform:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #park .unit figure{aspect-ratio:16/9}
+:is(:root[data-theme="sky"],:root:not([data-theme])) #park .unit figure{aspect-ratio:4/3}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn{width:48px;height:48px;border:0;border-radius:var(--r-ctl);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(220,232,255,.32);color:var(--r-text);font:600 20px/1 var(--f-b)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .rail__btn:disabled{opacity:.4}
