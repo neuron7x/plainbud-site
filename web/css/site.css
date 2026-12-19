@@ -1809,4 +1809,4 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .unit__estimate{min-height:44px;margin:-2px 0 -10px;color:#F2F5FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab,.fact span){color:#F2F5FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#FFFFFF}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.legal,.nf) .row:has(.btn+.btn){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.legal,.nf) .row:has(.btn+.btn){display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
