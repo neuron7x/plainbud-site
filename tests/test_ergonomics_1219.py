@@ -5,7 +5,6 @@
 поле всередині підпису, що сам ≥ 44); (2) з'явився горизонтальний скрол; (3) лабораторна затримка взаємодії
 (Event Timing, ЦП ×4) на ключових діях заявки перевищує 200 мс. Ціль догортається й оглядається перед торканням —
 рендер прокрутки не приписується натисканню (людина не торкається того, чого ще не бачить)."""
-import pytest
 
 
 CLICKABLE = r"""(min) => {
@@ -89,8 +88,7 @@ def _worst_interaction(page_factory):
     return max(d for _, d, _ in got), sorted(got, key=lambda x: -x[1])[:5]
 
 
-@pytest.mark.perf
-def test_key_interactions_respond_within_200ms_on_a_4x_slower_cpu(page_factory):
+def test_lab_key_interactions_respond_within_200ms_on_a_4x_slower_cpu(page_factory):
     """Медіана 3 прогонів ≤ 200 мс (стійка до одного викиду, але не пропускає регресію, що є у 2 з 3). Біжить
     наодинці (make perf, крок gate): у паралельному прогоні виключено conftest-ом — там міряли б сусідів."""
     runs = sorted(_worst_interaction(page_factory) for _ in range(3))

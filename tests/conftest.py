@@ -44,14 +44,15 @@ def pytest_configure(config):
 
 
 def pytest_collection_modifyitems(config, items):
-    """Виміри продуктивності (@pytest.mark.perf) — лише наодинці (make perf): у паралельному прогоні сусідні браузери
-    крадуть ЦП (INP 104 мс наодинці проти 216–336 мс у -n 4) — замір шуму, не коду. Не пропуск: gate має крок perf."""
+    """Лабораторні виміри (test_lab_*) — лише наодинці (make perf): у паралельному прогоні сусідні браузери
+    крадуть ЦП (INP 104 мс наодинці проти 216–336 мс у -n 4) — замір шуму, не коду. Не пропуск: gate має крок perf.
+    Префікс назви, а не мітка: стара база (red_on_base) не знає нової мітки і падала б на зборі, а не на твердженні."""
     if not (getattr(config.option, 'numprocesses', None) or os.environ.get('PYTEST_XDIST_WORKER')):
         return
-    perf = [i for i in items if i.get_closest_marker('perf')]
+    perf = [i for i in items if i.name.startswith('test_lab_')]
     if perf:
         config.hook.pytest_deselected(items=perf)
-        items[:] = [i for i in items if not i.get_closest_marker('perf')]
+        items[:] = [i for i in items if not i.name.startswith('test_lab_')]
 
 
 @pytest.fixture(scope='session')

@@ -14,7 +14,7 @@ test:           ## API + безпека + браузер (3 в'юпорти) + W
 	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PY) -m pytest -q -p no:cacheprovider $(PYTEST_PAR)
 
 perf:           ## лабораторні виміри (INP ≤ 200 мс, ЦП ×4) наодинці — паралельні браузери крадуть ЦП
-	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PY) -m pytest -q -p no:cacheprovider -m perf
+	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PY) -m pytest -q -p no:cacheprovider -k test_lab_
 
 test-api:       ## лише API/безпека
 	$(PY) -m pytest -q -p no:cacheprovider tests/test_api.py tests/test_leads.py tests/test_hardening.py
