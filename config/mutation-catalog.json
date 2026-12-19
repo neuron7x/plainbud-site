@@ -4814,6 +4814,36 @@
    "note": "Чужий origin перевіряється лише після вивантаження всього набору."
   },
   {
+   "id": "M-RAIL-chips-scroll-axis",
+   "task": "стрічки 19.12",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "#chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;",
+     "replace": "#chips{display:flex;gap:8px;"
+    }
+   ],
+   "oracle": [
+    "tests/test_rails_1219.py::test_phone_page_is_compact_and_every_category_is_on_screen"
+   ],
+   "note": "категорії знову стрічкою за краєм"
+  },
+  {
+   "id": "M-RAIL-filter-no-reset",
+   "task": "стрічки 19.12",
+   "edits": [
+    {
+     "file": "web/js/site.js",
+     "find": "        resetParkRail();",
+     "replace": "        void 0;"
+    }
+   ],
+   "oracle": [
+    "tests/test_rails_1219.py::test_buttons_counter_filter_and_keyboard_drive_the_catalog_rail"
+   ],
+   "note": "фільтр не скидає стрічку на 1 / N"
+  },
+  {
    "id": "M-RATE-net48-commit-not-charged",
    "task": "AUDIT-1218",
    "edits": [
