@@ -514,7 +514,7 @@
     const list = secTops.filter(s => names[s.id]);
     trackStops.replaceChildren(...list.map((s, i) => {
       const li = document.createElement('li'), a = document.createElement('a');
-      a.href = '#' + s.id; a.tabIndex = -1; a.dataset.n = String(i + 1).padStart(2, '0'); a.dataset.name = names[s.id];
+      a.href = '#' + s.id; a.tabIndex = -1; a.dataset.name = names[s.id];
       li.style.left = (clamp(s.top / docMax, 0, 1) * 100).toFixed(2) + '%'; li.append(a); return li;
     }));
   }
@@ -1291,10 +1291,9 @@
   function renderCine() {
     const sec = $('#masshtab'), list = $('#cine'), rail = $('#cineRail'), C = window.PBT_CINE;
     if (!sec || !list || !C || !C.chapters) return;
-    const chs = C.chapters, total = String(chs.length).padStart(2, '0');
+    const chs = C.chapters;
     fill(list, chs.map((c, i) => el('li', { class: 'cine__ch', id: `cine-${c.id}`, 'data-i': i },
       el('figure', null, el('img', { [!D.cinePosters && slowNet() ? 'data-src' : 'src']: cposter(c.id), alt: `${c.word}: ${c.line}`, width: 1920, height: 1080, loading: 'lazy', decoding: 'async' })),
-      el('p', { class: 'cine__n num' }, `${String(i + 1).padStart(2, '0')} / ${total}`),
       el('h3', { class: 'cine__w' }, c.word),
       el('p', { class: 'cine__l' }, c.line))));
     const showPoster = (/** @type {HTMLImageElement} */ im) => { const u = im.dataset.src || ''; if (attrOk('src', u)) im.src = u; };

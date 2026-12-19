@@ -25,10 +25,11 @@ def test_card_resolutions(ext):
     clips = sorted(p for p in V.glob(f'*.{ext}') if p.stem.startswith(('job-', 'proof-')))
     assert len(clips) == 11
     restored = {'job-zemlia', 'job-trans'}
+    framed43 = {'job-voda', 'job-lis', 'job-demont'}   # 19.12: вирізка 4:3 з вертикального кадру — техніку видно цілком
     measured = {p.stem: dims(p) for p in clips}
-    assert restored <= measured.keys()
-    bad = {name: size for name, size in measured.items()
-           if size != ((1280, 720) if name in restored else (960, 540))}
+    assert restored <= measured.keys() and framed43 <= measured.keys()
+    want = lambda n: (1280, 720) if n in restored else (960, 720) if n in framed43 else (960, 540)
+    bad = {name: size for name, size in measured.items() if size != want(name)}
     assert not bad, bad
 
 

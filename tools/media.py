@@ -110,15 +110,16 @@ FIELD_SOURCES = {
 }
 HERO_WIDE = [('field-water-wide', 7.2, 24.0, '1280:720:0:0')]
 JOB, J = '960:540', 1.6
+JOB43 = '960:720'   # 19.12: картки «Робіт» 4:3 — машину видно цілком (смуга 16:9 з вертикального кадру різала стрілу й ківш)
 BUILDS = {
     'hero-wide': (HERO_WIDE, '1920:1080', 4.4),
     'hero-wide-720': (HERO_WIDE, '1280:720', 2.43),
     'hero-tall': ([('field-water-tall', 11.5, 28.3, '720:1280:0:0')], '1080:1920', 3.1),
-    'job-voda': ([('compilation', 36.0, 40.0, W)], JOB, J),
+    'job-voda': ([('compilation', 36.0, 40.0, '576:432:0:230')], JOB43, J),
     'job-zemlia': ([('field-earth', 6.0, 12.0, '1280:720:0:0')], '1280:720', 1.84),
     'job-trans': ([('field-trailer', 18.0, 24.0, '1280:720:0:0')], '1280:720', 1.84),
-    'job-lis': ([('compilation', 12.0, 14.5, W), ('compilation', 16.0, 18.0, W)], JOB, J),
-    'job-demont': ([('compilation', 3.0, 9.0, '576:324:0:300')], JOB, J),
+    'job-lis': ([('compilation', 12.0, 14.5, '576:432:0:110'), ('compilation', 16.0, 18.0, '576:432:0:110')], JOB43, J),
+    'job-demont': ([('compilation', 3.0, 9.0, '576:432:0:110')], JOB43, J),
     'proof-amph': ([('amph3', 0.5, 6.5, PROOF_AMPH_CROP)], JOB, J),
     'proof-long': ([('longreach', 2.0, 8.0, '480:270:48:350')], JOB, J),
     'proof-trailer': ([('trailer', 2.0, 8.0, '576:324:0:180')], JOB, J),
