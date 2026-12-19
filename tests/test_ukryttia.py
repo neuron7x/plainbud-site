@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from ukryttia_claims import (GOLDEN, ROOT, STRUCTURAL, business, css_violations, extract, norm, passport_tokens, shelter_rules,
+from ukryttia_claims import (GOLDEN, ROOT, SELF_URL, STRUCTURAL, business, css_violations, extract, norm, passport_tokens, shelter_rules,
                              topic_mentions, untraced, words)
 
 PAGE = ROOT / 'web' / 'ukryttia' / 'index.html'
@@ -180,7 +180,7 @@ def test_images_exist_with_true_dimensions_and_alt():
         assert len(re.search(r'alt="([^"]*)"', tag).group(1)) > 20
 
 
-DOM = """([scope, structural]) => {
+DOM = """([scope, structural, self]) => {
   const root = scope ? document.getElementById(scope) : document;
   const norm = s => s.replace(/[\\u00a0\\u202f\\u2009\\u2007]/g, ' ').replace(/\\s+/g, ' ').trim();
   const text = [], attrs = [], pseudo = [], hidden = [];
@@ -195,7 +195,8 @@ DOM = """([scope, structural]) => {
   }
   const els = scope ? [root, ...root.querySelectorAll('*')] : [...document.querySelectorAll('*')];
   for (const el of els) {
-    const tech = el.tagName === 'META' && (['viewport', 'theme-color'].includes(el.getAttribute('name')) || el.hasAttribute('charset'));
+    const tech = el.tagName === 'META' && (['viewport', 'theme-color'].includes(el.getAttribute('name')) || el.hasAttribute('charset')
+      || (!!self && el.getAttribute('property') === 'og:url' && el.getAttribute('content') === self));   // og:url лише на саму себе
     for (const a of el.attributes) if (a.value && !structural.includes(a.name.toLowerCase()) && !tech) attrs.push(norm(a.value));
     for (const where of ['::before', '::after', '::marker']) {
       const c = getComputedStyle(el, where).content;
@@ -208,7 +209,7 @@ DOM = """([scope, structural]) => {
 
 
 def _dom(pg, scope):
-    return pg.evaluate(DOM, [scope, sorted(STRUCTURAL)])
+    return pg.evaluate(DOM, [scope, sorted(STRUCTURAL), SELF_URL if scope is None else None])
 
 
 HOME_DOM_MENTIONS = ['Укриття', 'Укриття', 'Укриття']   # шкала прокрутки, «Розділи» в підвалі, станція гусениці (site.js)
@@ -279,3 +280,17 @@ def test_order_link_from_the_page_opens_the_form_with_the_shelter_subject(page_f
     for field in ('hours', 'km', 'place', 'date', 'name', 'comment', 'contact'):      # посилання підставляє лише тему й вид
         assert pg.eval_on_selector(f'#{field}', 'e => e.value') == '', field
     assert not pg.errors, pg.errors
+
+
+def test_only_the_pages_own_canonical_and_og_url_are_allowed():
+    """19.12 домен: canonical/og:url дозволено лише на власну адресу сторінки; чужа адреса, підробка з іншим доменом
+    чи те саме всередині блоку головної — заборонене (fail-closed)."""
+    assert SELF_URL == 'https://plainbud.com.ua/ukryttia/'
+    own = f'<link rel="canonical" href="{SELF_URL}"><meta property="og:url" content="{SELF_URL}">'
+    assert extract(own)['bad'] == [] and extract(own)['attrs'] == [] and extract(own)['links'] == []
+    for evil in ('<link rel="canonical" href="https://plainbud.com.ua.evil.example/ukryttia/">',
+                 '<link rel="canonical" href="https://plainbud.com.ua/">',
+                 '<link rel="alternate" href="https://plainbud.com.ua/ukryttia/">'):
+        assert extract(evil)['bad'], evil
+    assert extract('<meta property="og:url" content="https://evil.example/">')['attrs'] == ['https://evil.example/']
+    assert extract(f'<section id="ukryttia"><link rel="canonical" href="{SELF_URL}"></section>', 'ukryttia')['bad']

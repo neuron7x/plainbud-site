@@ -26,7 +26,7 @@ def test_fleet_without_specs_has_existing_category_purpose(page_factory):
     page = page_factory(reduced=True)
     assert page.locator("#park dl:empty").count() == 0
     missing = page.evaluate("PBT.fleet.filter(unit => !unit.specs.length).map(unit => ({id: unit.id, name: unit.name}))")
-    assert len(missing) == 4
+    assert sorted(u['id'] for u in missing) == ['dm-1', 'dm-3', 'dm-4']   # 19.12: Extec C12+ має паспортні величини; решта — модель невідома
     for unit in missing:
         card = page.locator(f'#park [data-id="{unit["id"]}"]')
         if 'мульчер' in unit['name'].lower():

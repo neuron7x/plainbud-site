@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PASSPORT = ROOT / 'docs' / 'UKRYTTIA_PASSPORT.txt'
 PASSPORT_SHA256 = 'a09e926db538e53f7b074a8ea7677c01d140a1d43486345089003a7e7e164165'   # pdftotext -raw паспорта
 GOLDEN = ROOT / 'tests' / 'ukryttia_golden.json'
+_SITE = json.loads((ROOT / 'config' / 'business.json').read_text(encoding='utf-8')).get('url')
+SELF_URL = f"{_SITE.rstrip('/')}/ukryttia/" if _SITE else None   # власна адреса сторінки укриття
 SPACES = (' ', ' ', ' ', ' ')
 KERNING = {'п ервинне': 'первинне', 'ц іна п ід к люч': 'ціна під ключ', 'п ід к люч': 'під ключ'}   # розрядка pdftotext
 # Структурні атрибути (шляхи, класи, розміри, службові ролі) не є твердженнями; решта (alt, title, aria-*, data-*,
@@ -78,6 +80,11 @@ class Extract(HTMLParser):
                 self.bad.append('svg: лише декоративна хвиля головної з aria-hidden="true"')
         elif self.in_svg and tag not in self.SVG_OK:
             self.bad.append(f'svg/{tag}')
+        # 19.12: домен власника — canonical і og:url сторінки дозволені лише на саму себе (адреса з config/business.json);
+        # будь-яка інша адреса, інший rel чи те саме всередині блоку головної — як і раніше, заборонене.
+        if not self.scope_id and ((tag == 'link' and a.get('rel') == 'canonical' and a.get('href') == SELF_URL)
+                                  or (tag == 'meta' and a.get('property') == 'og:url' and a.get('content') == SELF_URL)) and SELF_URL:
+            return
         if tag == 'link' and (self.scope_id or a.get('rel') not in ('stylesheet', 'icon')):
             self.bad.append(f'link rel={a.get("rel")}')
         if 'hidden' in a or 'inert' in a:

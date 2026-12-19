@@ -4,7 +4,7 @@ import pytest
 
 
 @pytest.mark.parametrize("ident,known_mass", [("e-1", True), ("e-3", True),
-                                              ("b-4", True), ("nav-1", False)])
+                                              ("b-4", True), ("nav-1", True), ("dm-1", False)])
 def test_intake_preserves_documented_mass_without_deriving_delivery(page_factory, ident, known_mass):
     page = page_factory(reduced=True)
     assert page.locator("#cKind").count() == 1
