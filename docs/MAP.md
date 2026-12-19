@@ -137,7 +137,7 @@ Telegram. Заявка збережена до доставки; збій кан
 ## 9. Перевірка зміни
 
 1. Гілка від свіжого `main` (будь-яка назва, крім `main`); прямий пуш у `main` закритий правилами GitHub.
-2. Локально: `make gate` = `js → sky → crane → data → contacts → assets → regions → fallback → test → bundle → media-audit`,
+2. Локально: `make gate` = `js → sky → crane → data → contacts → assets → regions → fallback → test → perf → bundle → media-audit`,
    далі дерево мусить бути чистим. Повний прогін — близько 30 хв; на машині власника його не запускати без його слова —
    CI на GitHub робить те саме.
 3. **Новий або змінений тест мусить бути червоним на базі** (`tools/red_on_base.py`): на базу кладеться вся тека
