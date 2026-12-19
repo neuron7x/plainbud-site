@@ -6203,6 +6203,51 @@
    "note": "Кожна невдала проба відкриває нове issue: 4 на годину — тривога тоне в шумі."
   },
   {
+   "id": "M-UX-desktop-inflated",
+   "task": "ергономіка 19.12",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "@media (pointer:coarse){:is(",
+     "replace": "@media all{:is("
+    }
+   ],
+   "oracle": [
+    "tests/test_ergonomics_1219.py::test_desktop_mouse_layout_is_not_inflated"
+   ],
+   "note": "зони 44 px роздувають ПК"
+  },
+  {
+   "id": "M-UX-rail-width-transition",
+   "task": "ергономіка 19.12",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "transform:scaleX(.5);transform-origin:100% 50%;transition:transform .4s var(--ease)}",
+     "replace": "transform:scaleX(.5);transform-origin:100% 50%;transition:transform .4s var(--ease),width .4s}"
+    }
+   ],
+   "oracle": [
+    "tests/test_ergonomics_1219.py::test_no_transition_animates_layout_properties"
+   ],
+   "note": "повернено анімацію ширини — перерахунок розкладки"
+  },
+  {
+   "id": "M-UX-touch-targets-shrink",
+   "task": "ергономіка 19.12",
+   "edits": [
+    {
+     "file": "web/css/site.css",
+     "find": "@media (pointer:coarse){:is(",
+     "replace": "@media (pointer:fine){:is("
+    }
+   ],
+   "oracle": [
+    "tests/test_ergonomics_1219.py::test_every_standalone_touch_target_is_at_least_44px_on_phones"
+   ],
+   "note": "зони ≥ 44 px не діють на сенсорі"
+  },
+  {
    "id": "M-VENDOR-byte-changed",
    "task": "SUPPLY-CHAIN",
    "edits": [
