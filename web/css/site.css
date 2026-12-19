@@ -842,6 +842,7 @@ main section[id]{scroll-margin-top:88px}
 }
 @media (max-height:420px) and (orientation:landscape){
   .motion-toggle{max-width:100px;padding-inline:9px;white-space:normal;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
+  .hero__center{padding-right:118px}   /* смуга кнопки руху (100 + 18): статистика не заходить під неї */
 }
 
 @media (max-width:440px) and (max-height:700px) and (orientation:portrait){
@@ -1711,8 +1712,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .request-faq details p{font-size:16px}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .brand__name span{font-size:12px}
 /*§К7*/
-:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep){--a-night:linear-gradient(352deg,#011F5F 0%,#003393 28%,#005BC3 52%,#0043B5 76%,#033BA6 100%);--a-aurora:radial-gradient(14% 560px at 101% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep):nth-of-type(even){--a-night:linear-gradient(172deg,#011F5F 0%,#003393 28%,#005BC3 52%,#0043B5 76%,#033BA6 100%);--a-aurora:radial-gradient(14% 560px at -1% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep){--a-night:linear-gradient(352deg,#011145 0%,#00216F 28%,#003393 52%,#0043AA 76%,#0051B6 100%);--a-aurora:radial-gradient(14% 560px at 101% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) main>:is(.on-light,.on-deep):nth-of-type(even){--a-night:linear-gradient(172deg,#011145 0%,#00216F 28%,#003393 52%,#0043AA 76%,#0051B6 100%);--a-aurora:radial-gradient(14% 560px at -1% 38%,rgba(15,70,206,.9),rgba(15,70,206,.3) 45%,rgba(15,70,206,0) 78%),radial-gradient(54% 300px at 50% 103%,rgba(15,70,206,.7),rgba(13,43,115,0) 80%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile)::before{background:radial-gradient(120% 50% at 0 0,rgba(140,200,255,.28),rgba(140,200,255,0) 64%),linear-gradient(135deg,#0063D8 0%,#0047B9 38%,#0051B9 62%,#0056C5 100%)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit,.job,.tile){--fr-a:#D6E3FF;--fr-b:rgba(150,180,255,.22)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit__cat,.job__n,.tile__group),:is(:root[data-theme="sky"],:root:not([data-theme])) .chip[aria-pressed=true]{
