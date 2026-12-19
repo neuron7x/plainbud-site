@@ -1272,11 +1272,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme]))[data-quality=full] .hero__beams{display:block;inset:-12%;z-index:1;opacity:.24;background:var(--a-film);background-size:240px 240px;mix-blend-mode:overlay;animation:film .7s steps(1) infinite}
 @keyframes film{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,-2%)}80%{transform:translate(5%,4%)}}
 /* заголовок героя */
-.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line{clip-path:inset(-30% -6% -14% -6%)}
-.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w{transform:translateY(.95em) skewY(5deg);transform-origin:0 100%;transition:transform 1.05s cubic-bezier(.16,1,.3,1)}
-.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero.is-lit h1 .w{transform:none}
 /* LCP */
-.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .line:first-child .w{transform:none;transition:none}
 /* поява блоків */
 .js.reveal-ready:is(:root[data-theme="sky"],:root:not([data-theme])) .rv{transform:translateY(30px);transition:opacity .6s cubic-bezier(.16,1,.3,1) min(var(--d),160ms),transform .8s cubic-bezier(.16,1,.3,1) min(var(--d),160ms)}
 .js.reveal-ready:is(:root[data-theme="sky"],:root:not([data-theme])) .rv--scale{transform:translateY(30px) scale(.955)}
@@ -1296,7 +1292,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-cine.is-pinned .cine__ch.is-cur > *{transform:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .s-cine.is-pinned .cine__ch.is-cur .cine__w{letter-spacing:var(--t-cine-tracking)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .cine__v{transition:opacity 1.4s cubic-bezier(.16,1,.3,1),transform 9s linear}
-@media (prefers-reduced-motion:reduce){.js :is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w{transform:none}:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__beams{display:none!important}}
+@media (prefers-reduced-motion:reduce){:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__beams{display:none!important}}
 [data-quality=static]:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w,[data-motion=paused]:is(:root[data-theme="sky"],:root:not([data-theme])) .hero__center h1 .w{transform:none!important}
 
 /* sky:begin — згенеровано tools/sky.py, руками не правити */
@@ -1811,7 +1807,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.field label,.field .lab,.fact span){color:#F2F5FF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.unit .btn.btn--sm,.tile .btn.btn--sm,.job .job__go):focus-visible{outline-color:#FFFFFF}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.legal,.nf) .row:has(.btn+.btn){display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brief__flex,.form__foot small a){display:inline-flex;align-items:center;min-height:24px}   /* WCAG 2.5.8 AA для миші: були 20 і 17 px */
+:is(:root[data-theme="sky"],:root:not([data-theme])) .brief__flex{display:flex;align-items:center;min-height:24px}:is(:root[data-theme="sky"],:root:not([data-theme])) .form__foot small a{display:inline-flex;align-items:center;min-height:24px}   /* WCAG 2.5.8 AA для миші: були 20 і 17 px */
 /* Ергономіка 19.12: на сенсорі самостійна ціль ≥ 44×44, вигляд той самий */
-@media (pointer:coarse){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brand,.foot li a,.foot__phone,.foot__legal a,.foot summary,.request-faq summary,.form__foot small a,.brief__flex){display:inline-flex;align-items:center;min-height:44px;min-width:44px}}
-@media (prefers-reduced-motion:no-preference){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass){transition-property:background,color,box-shadow,transform;transition-duration:.25s,.25s,.25s,.12s}:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass):active{transform:scale(.98)}}
+@media (pointer:coarse){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.brand,.foot li a,.foot__phone,.foot__legal a,.form__foot small a){display:inline-flex;align-items:center;min-height:44px;min-width:44px}:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.foot summary,.request-faq summary,.brief__flex){display:flex;align-items:center;min-height:44px}:is(:root[data-theme="sky"],:root:not([data-theme])) .foot ul li{min-height:44px;display:flex;flex-direction:column;justify-content:center}}
+@media (prefers-reduced-motion:no-preference){:is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn,.chip,.dock a,.job__go,.unit__pass):active{transform:scale(.98)}}

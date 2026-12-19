@@ -13,6 +13,9 @@ run:            ## сайт + API заявок: http://127.0.0.1:$(PORT)/
 test:           ## API + безпека + браузер (3 в'юпорти) + WCAG 2.2 AA (axe)
 	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PY) -m pytest -q -p no:cacheprovider $(PYTEST_PAR)
 
+perf:           ## лабораторні виміри (INP ≤ 200 мс, ЦП ×4) наодинці — паралельні браузери крадуть ЦП
+	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PY) -m pytest -q -p no:cacheprovider -m perf
+
 test-api:       ## лише API/безпека
 	$(PY) -m pytest -q -p no:cacheprovider tests/test_api.py tests/test_leads.py tests/test_hardening.py
 
@@ -71,7 +74,7 @@ fallback:       ## перелік техніки й матеріалів без 
 contacts:       ## реквізити у web/index.html (tel:, пошта, адреса, ЄДРПОУ, JSON-LD) мусять дорівнювати виходу tools/contacts_build.py із config/business.json (fail-closed)
 	$(PY) tools/contacts_build.py --check
 
-gate: js sky crane data contacts assets regions fallback test bundle media-audit ## релізний гейт: тести + збірка + бюджет медіа; дерево чисте
+gate: js sky crane data contacts assets regions fallback test perf bundle media-audit ## релізний гейт: тести + збірка + бюджет медіа; дерево чисте
 	@status="$$(git status --porcelain)"; test -z "$$status" || { echo "дерево брудне після гейта"; printf '%s\n' "$$status"; exit 1; }; echo "GATE PASS"
 
 clean:
@@ -83,4 +86,4 @@ ops-install:    ## systemd --user: сервіс + сторож здоров'я +
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ —/'
 
-.PHONY: js sky crane data assets regions fallback mutation assurance accept run test test-api test-site media stock shots media-audit bundle gate clean ops-install help
+.PHONY: js sky crane data assets regions fallback mutation assurance accept run test perf test-api test-site media stock shots media-audit bundle gate clean ops-install help

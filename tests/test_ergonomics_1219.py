@@ -5,6 +5,8 @@
 поле всередині підпису, що сам ≥ 44); (2) з'явився горизонтальний скрол; (3) лабораторна затримка взаємодії
 (Event Timing, ЦП ×4) на ключових діях заявки перевищує 200 мс. Ціль догортається й оглядається перед торканням —
 рендер прокрутки не приписується натисканню (людина не торкається того, чого ще не бачить)."""
+import pytest
+
 
 CLICKABLE = r"""(min) => {
   const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -87,20 +89,16 @@ def _worst_interaction(page_factory):
     return max(d for _, d, _ in got), sorted(got, key=lambda x: -x[1])[:5]
 
 
+@pytest.mark.perf
 def test_key_interactions_respond_within_200ms_on_a_4x_slower_cpu(page_factory):
-    """Найкращий із 3 прогонів: гейт ганяє тести в 4 потоки, і сусідні процеси крадуть ЦП (виміряно 272 мс під
-    навантаженням проти 104 мс наодинці). Регресія, що відтворюється в кожному прогоні, усе одно червона."""
-    runs = []
-    for _ in range(3):
-        worst, top = _worst_interaction(page_factory)
-        runs.append((worst, top))
-        if worst <= 200:
-            break
-    assert min(w for w, _ in runs) <= 200, runs
+    """Медіана 3 прогонів ≤ 200 мс (стійка до одного викиду, але не пропускає регресію, що є у 2 з 3). Біжить
+    наодинці (make perf, крок gate): у паралельному прогоні виключено conftest-ом — там міряли б сусідів."""
+    runs = sorted(_worst_interaction(page_factory) for _ in range(3))
+    assert runs[1][0] <= 200, runs
 
 
 def test_no_transition_animates_layout_properties():
-    """Рух лише через transform/opacity: перехід top/left/width/height/margin/padding перераховує розкладку щокадру.
+    """Рух лише через transform/opacity: перехід top/left/width/height/margin/padding (і `all`, що їх включає) перераховує розкладку щокадру.
     Згенерований блок крана (tools/crane.py; кран прихований) — поза цим правилом."""
     import re
     from pathlib import Path
@@ -108,5 +106,5 @@ def test_no_transition_animates_layout_properties():
     css = re.sub(r'/\* crane:begin.*?/\* crane:end \*/', '', css, flags=re.S)
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     bad = [m.group(0)[:120] for m in re.finditer(r'transition(?:-property)?\s*:[^;}]*', css)
-           if re.search(r'(?<![\w-])(top|left|right|bottom|width|height|margin|padding)(?![\w-])', m.group(0))]
+           if re.search(r'(?<![\w-])(top|left|right|bottom|width|height|margin|padding|all)(?![\w-])', m.group(0))]
     assert bad == [], bad

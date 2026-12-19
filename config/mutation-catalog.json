@@ -6223,8 +6223,8 @@
    "edits": [
     {
      "file": "web/css/site.css",
-     "find": ":is(.brief__flex,.form__foot small a){display:inline-flex;align-items:center;min-height:24px}",
-     "replace": ":is(.brief__flex,.form__foot small a){display:inline-flex;align-items:center;min-height:0}"
+     "find": ".brief__flex{display:flex;align-items:center;min-height:24px}",
+     "replace": ".brief__flex{display:flex;align-items:center;min-height:0}"
     }
    ],
    "oracle": [
