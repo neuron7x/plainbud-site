@@ -17,3 +17,21 @@ def test_the_request_form_is_one_plane_with_one_control_height_and_symmetric_but
         g = pg.evaluate(GEOM)
         assert g == {'quickBg': 'rgba(0, 0, 0, 0)', 'glow': 'none', 'heights': [52], 'segW': 1, 'segH': [52],
                      'btnW': 1, 'lefts': 1, 'rights': 1}, (w, g)
+
+
+def test_keyboard_focus_on_the_type_choice_is_visible(page_factory):
+    """Рецензія 19.12: правило «одна площина» з #lead гасило box-shadow і кільце фокусу сегмента зникало
+    (WCAG 2.4.7). Tab до вибору виду — на обраній клітинці є кільце, і воно інше, ніж без фокусу."""
+    for w, h, mob in ((390, 844, True), (1440, 900, False)):
+        pg = page_factory(w=w, h=h, mobile=mob)
+        shadow = "() => getComputedStyle(document.querySelector('#lead .seg label:has(input:checked)')).boxShadow"
+        idle = pg.evaluate(shadow)
+        pg.focus('#contact')
+        pg.keyboard.press('Tab')                   # кнопка «Передзвоніть мені» неактивна — Tab веде до вибору
+        for _ in range(4):
+            if pg.evaluate("() => document.activeElement.name") == 'type':
+                break
+            pg.keyboard.press('Tab')
+        focused = pg.evaluate(shadow)
+        assert pg.evaluate("() => document.activeElement.matches(':focus-visible')"), w
+        assert focused != idle and 'inset' in focused, (w, idle, focused)

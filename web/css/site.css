@@ -1379,10 +1379,8 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip{box-shadow:inset 0 0 0 1px var(--v-edge);color:var(--r-text)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip:not([aria-pressed=true]):hover{background:rgba(64,93,255,.14);box-shadow:inset 0 0 0 1px rgba(150,170,235,.85)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .chip .num{opacity:1;color:inherit}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .seg{background:var(--r-void);border:1px solid var(--v-edge);border-radius:999px;padding:4px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{border-radius:999px;color:var(--r-sub)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label:has(input:checked){background:linear-gradient(135deg,var(--r-icon-a),var(--r-cobalt));color:#FFFFFF;box-shadow:0 8px 22px -10px rgba(64,93,255,.9)}
-@media (max-width:699px){:is(:root[data-theme="sky"],:root:not([data-theme])) .seg{border-radius:18px}:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{border-radius:14px}}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .seg{gap:1px;padding:0;overflow:hidden;border:1px solid var(--v-edge);border-radius:var(--r-ctl,10px);background:var(--v-edge)}
+:is(:root[data-theme="sky"],:root:not([data-theme])) .seg label{display:grid;place-items:center;padding:0 8px;border-radius:0;background:var(--r-void);color:var(--r-sub);box-shadow:none}
 :is(:root[data-theme="sky"],:root:not([data-theme])) :is(.btn--ghost,.on-light .btn--ghost,.hero .btn--ghost){border-radius:999px;color:#FFFFFF;background:rgba(5,13,39,.55);box-shadow:inset 0 0 0 1.5px rgba(150,170,235,.75)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) .on-light .btn:not(.btn--ghost):hover{background:#FFFFFF;color:var(--r-void)}
 /*§23*/
@@ -1805,10 +1803,7 @@ html:has(#passport[open]){overflow:hidden}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #lead legend{padding:0}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #lead .quick__or{text-align:left;color:var(--r-sub)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #lead :is(input,select,.btn,.seg label){min-height:52px}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #lead :is(.field input,.field select,.field textarea,.btn,.seg){border-radius:var(--r-ctl)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .seg{gap:1px;padding:0;overflow:hidden;background:var(--v-edge)}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .seg label{display:grid;place-items:center;padding:0 8px;border-radius:0;background:var(--r-void);box-shadow:none}
-:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .seg label:has(input:checked){background:var(--r-cobalt);box-shadow:none}
+:is(:root[data-theme="sky"],:root:not([data-theme])) #lead :is(.field input,.field select,.field textarea,.btn){border-radius:var(--r-ctl)}
 :is(:root[data-theme="sky"],:root:not([data-theme])) #lead .grid2:has(#hours){grid-template-columns:1fr 1fr}
 @media (max-width:599px){:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .btn{width:100%}:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .form__foot{display:grid;grid-template-columns:1fr;gap:12px}}
 @media (min-width:600px){:is(:root[data-theme="sky"],:root:not([data-theme])) #lead .btn{width:248px}}
