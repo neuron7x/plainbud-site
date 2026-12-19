@@ -27,6 +27,18 @@ VERIFIED = {
     'ak-2': ('Довжина стріли', 11.0, 41.0, 'LT 1055/1: основна стріла 11,0–41,0 м (специфікація LT 1055/1)'),
     'ak-3': ('Довжина стріли', 11.6, 44.5, 'XCMG QY70K-I: 11,6–44,5 м (cranepedia)'),
     'ak-4': ('Довжина стріли', 12.3, 66.0, 'Liebherr LTM 1120-4.1: телескоп 12,3–66 м (Liebherr PDF)'),
+    # друга звірка 19.12 (особисто, PDF виробників): заміна витрат палива без підстави на паспортні величини
+    'nav-1': ('Маса', 26.2, 26.22, 'Cat 972K: експлуатаційна маса 26 212 кг; GP-ківш 4,8 м³ (Cat 972K spec sheet, Zeppelin)'),
+    'nav-3': ('Глибина копання', 4.72, 5.97, 'JCB 3CX: 4,72–4,75 м стандарт, 5,97 м Extradig (JCB 3CX brochure); маса 7 370 кг (std dipper, GP shovel)'),
+    'nav-4': ('Висота підйому', 12.89, 13.78, 'JCB 540-140 Hi-Viz: 12,89 м / 13,78 м (стабілізатори прибрані / виставлені); макс. 4 000 кг (JCB brochure)'),
+}
+# Нечислові або складені величини — точний рядок, звірений із джерелом.
+EXACT = {
+    ('nav-1', 'Місткість ковша'): '4,8\u00a0м³',
+    ('nav-3', 'Маса'): '7,4\u00a0т',
+    ('nav-4', 'Вантажопідйомність'): '4\u00a0т',
+    ('dm-2', 'Продуктивність'): 'до 400\u00a0т/год',          # Sandvik QJ340 (C-12+): 400 MTPH
+    ('dm-2', 'Завантажувальний отвір'): '1200×750\u00a0мм',   # Sandvik QJ340: feed opening 1200×750 mm
 }
 
 
@@ -76,3 +88,8 @@ def test_long_reach_figures_are_named_reach_not_boom():
     """Повний виліт довгої стріли (15–17 м) — не «довжина стріли» (сама стріла 8,6–10,7 м)."""
     pe = [u for uid, u in FLEET.items() if uid.startswith('pe-')]
     assert pe and all(any(s['k'] == 'Виліт стріли' for s in u['specs']) for u in pe), [u['specs'] for u in pe]
+
+
+def test_exact_specs_match_the_manufacturer_documents():
+    bad = {key: spec(*key) for key, want in EXACT.items() if spec(*key) != want}
+    assert bad == {}, bad

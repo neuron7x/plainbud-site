@@ -66,6 +66,8 @@ def test_phone_machine_card_shows_the_whole_frame_not_a_strip(page_factory, widt
         return {uw: ur.width, fw: fr.width, fh: fr.height, pl: pr.left, pr: pr.right, pw: pr.width, fl: fr.left, frr: fr.right,
                 over: document.documentElement.scrollWidth - innerWidth} })()""")
     assert got['fw'] >= got['uw'] - 4, got                       # кадр на всю ширину картки (рамка 1 px з боків)
-    assert got['fw'] / got['fh'] >= 1.5, got                      # видно машину, а не вузьку смужку
+    # видно машину, а не вузьку смужку. 09.12 — пропорція ≥ 1,5 (16:10); власник 19.12: «має бути видно всю техніку» —
+    # 16:10 зрізав 17 % висоти кожного фото 4:3. Тепер рамка = пропорція фото (усі фото парку 4:3), зрізу 0 %.
+    assert abs(got['fw'] / got['fh'] - 4 / 3) < .015, got
     assert got['fl'] <= got['pl'] and got['pr'] <= got['frr'] and got['pw'] <= got['fw'] * .4, got
     assert got['over'] <= 0, got
