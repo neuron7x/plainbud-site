@@ -6,4 +6,4 @@ numpy==2.5.5
 # Паралельний pytest (аудит CI 13.12: 87 % гейта — браузерні тести послідовно; -n 4 на 108 тестах 343 → 103 с).
 pytest-xdist==3.9.0
 # Provenance workflow parser (tests/test_supply_chain.py та ін.); той самий реліз і хеші, що в requirements-sast.txt.
-pyyaml==6.0.4
+pyyaml==6.0.5
